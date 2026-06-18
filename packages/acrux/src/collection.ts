@@ -3,9 +3,9 @@ import { useValidation } from "./issues";
 import { useClonedReactive } from "./utils";
 import type { BaseData, BaseId, Removal, Upsert } from "./base";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
-import { type Ref, computed } from "vue";
+import { type Ref, computed, ref } from "vue";
 
-export type SortedCollectionOptions<T extends BaseData, VariantT extends T = T> = {
+export type CachedCollectionOptions<T extends BaseData, VariantT extends T = T> = {
   newItem: () => T;
   fetchFn: () => Promise<VariantT[]>;
   sortFn?: (a: VariantT, b: VariantT) => number;
@@ -15,14 +15,27 @@ export type SortedCollectionOptions<T extends BaseData, VariantT extends T = T> 
   upsertSchema: StandardSchemaV1;
 };
 
-export const useSortedCollection = <T extends BaseData, VariantT extends T = T>(
-  opts: SortedCollectionOptions<T, VariantT>,
+export const useCachedCollection = <T extends BaseData, VariantT extends T = T>(
+  opts: CachedCollectionOptions<T, VariantT>,
 ) => {
   const sortFn = opts.sortFn ?? ((a, b) => a.id.localeCompare(b.id));
   const resolveFn = opts.resolveFn ?? ((item) => item as VariantT);
 
-  const [items, status, reload] = useAsyncState(opts.fetchFn, [], { immediate: true });
+  // 最近一次成功拉取的时间戳（首屏与每次 reload 成功后更新）。
+  const lastFetched = ref(0);
+  const [items, status, reload] = useAsyncState(opts.fetchFn, [], {
+    immediate: true,
+    onSuccess: () => (lastFetched.value = Date.now()),
+  });
   const sorted = computed(() => items.value.sort(sortFn));
+
+  /**
+   * 按需刷新：数据距上次成功拉取超过 maxAge(毫秒) 时才重新 reload，否则跳过。
+   * 走正常 reload 流程，status.loading 照常显示。
+   */
+  const refreshIfStale = async (maxAge: number) => {
+    if (Date.now() - lastFetched.value > maxAge) await reload();
+  };
 
   const _upsert = async (item: VariantT) => {
     const index = items.value.findIndex((i) => i.id === item.id);
@@ -79,5 +92,7 @@ export const useSortedCollection = <T extends BaseData, VariantT extends T = T>(
     useItem,
     useRemoval,
     useUpsert,
+    /** 距上次成功拉取超过 maxAge(ms) 则重新 reload（loading 照常显示）。 */
+    refreshIfStale,
   };
 };

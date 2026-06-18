@@ -16,7 +16,7 @@
 
 把 Hono RPC 调用包装成 `(...args) => Promise<Dto>`。
 
-### `useSortedCollection(opts)`
+### `useCachedCollection(opts)`
 
 内存排序集合 → `{ useAll, useItem, useRemoval, useUpsert }`。
 

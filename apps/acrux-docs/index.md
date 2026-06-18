@@ -16,7 +16,7 @@ hero:
 
 features:
   - title: "@acrux/core"
-    details: 前端抽象层 —— useAsyncState / useSortedCollection / useValidation，元组式 API。
+    details: 前端抽象层 —— useAsyncState / useCachedCollection / useValidation，元组式 API。
     link: /packages/core
   - title: "@acrux/server"
     details: 服务端 createCrudRoutes 工厂 + HTTP / 校验工具，与前端集合对称。

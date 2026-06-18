@@ -30,7 +30,7 @@ export interface CrudOptions<TTable extends CrudTable, TCreate extends object, T
 }
 
 /**
- * 生成标准 6-endpoint CRUD 路由，前端 `useSortedCollection` 的服务端镜像。
+ * 生成标准 6-endpoint CRUD 路由，前端 `useCachedCollection` 的服务端镜像。
  *
  * `GET /` · `GET /:id` · `POST /` (create) · `PUT /` (upsert) · `PUT /:id` (update) · `DELETE /:id`
  */

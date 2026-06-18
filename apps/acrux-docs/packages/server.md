@@ -10,7 +10,7 @@
 
 ### `createCrudRoutes(opts)`
 
-从 drizzle 表 + zod create/upsert schema 生成标准 6-endpoint CRUD 路由，是前端 `useSortedCollection` 的服务端镜像。`db` 实例注入，不内部 import。
+从 drizzle 表 + zod create/upsert schema 生成标准 6-endpoint CRUD 路由，是前端 `useCachedCollection` 的服务端镜像。`db` 实例注入，不内部 import。
 
 ```ts
 import { createCrudRoutes } from "@acrux/server";
