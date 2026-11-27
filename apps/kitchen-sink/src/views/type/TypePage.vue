@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { useTypeStore } from "@/stores/types";
 import TypeList from "./TypeList.vue";
-import TypeEditor from "./TypeEditor.vue";
 import { PageEntry } from "@/components/acrux-ui/page";
 import { useFormModel } from "@/components/acrux-ui/actions";
 
 const { useAll } = useTypeStore();
-const { create } = useFormModel(TypeEditor);
+const { create } = useFormModel(() => import("./TypeEditor.vue"));
 
 const [items, status, refresh] = useAll();
 </script>
@@ -18,8 +17,8 @@ const [items, status, refresh] = useAll();
     :loading="status.loading"
     :error="status.error"
     :items="items"
-    :on-retry="() => refresh()"
-    :on-create="create"
+    @retry="refresh"
+    @create="create"
   >
     <TypeList />
   </PageEntry>

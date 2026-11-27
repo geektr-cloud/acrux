@@ -3,7 +3,6 @@ import { computed, ref, watch } from "vue";
 import { useMemoStore } from "@/stores/memos";
 import { useTypeStore } from "@/stores/types";
 import MemoList from "./MemoList.vue";
-import MemoEditor from "./MemoEditor.vue";
 import { PageEntry } from "@/components/acrux-ui/page";
 import { IconBtn } from "@/components/acrux-ui/base";
 import { useFormModel } from "@/components/acrux-ui/actions";
@@ -12,7 +11,7 @@ import { ChevronLeft, ChevronRight } from "@lucide/vue";
 
 const store = useMemoStore();
 const { useAll } = store;
-const { create } = useFormModel(MemoEditor);
+const { create } = useFormModel(() => import("./MemoEditor.vue"));
 
 const [items, status, refresh, page] = useAll();
 
@@ -41,15 +40,20 @@ const rangeLabel = computed(() => `第 ${page.page} / ${page.pages} 页 · 共 $
     :loading="status.loading"
     :error="status.error"
     :items="items"
-    :on-retry="() => refresh()"
-    :on-create="create"
+    @retry="refresh"
+    @create="create"
   >
     <template #actions>
-      <Input v-model="search" class="w-48" placeholder="搜索标题/内容..." aria-label="搜索 memo 标题或内容" />
+      <Input
+        v-model="search"
+        class="w-full min-w-0 sm:w-48"
+        placeholder="搜索标题/内容..."
+        aria-label="搜索 memo 标题或内容"
+      />
       <select
         v-model="typeId"
         aria-label="按分类筛选"
-        class="dark:bg-input/30 border-input h-8 rounded-none border bg-transparent px-2.5 py-1 text-xs outline-none"
+        class="dark:bg-input/30 border-input h-8 w-full min-w-0 rounded-none border bg-transparent px-2.5 py-1 text-xs outline-none sm:w-auto"
       >
         <option value="">全部分类</option>
         <option v-for="t in types" :key="t.id" :value="t.id">{{ t.name || t.id.slice(0, 8) }}</option>
@@ -58,20 +62,22 @@ const rangeLabel = computed(() => `第 ${page.page} / ${page.pages} 页 · 共 $
 
     <MemoList />
 
-    <div v-if="items.length > 0" class="flex items-center justify-between pt-2 text-xs text-zinc-500">
+    <div v-if="items.length > 0" class="flex items-center justify-between pt-2 text-xs text-muted-foreground">
       <span>{{ rangeLabel }}</span>
       <div class="flex items-center gap-2">
         <IconBtn
-          :as="ChevronLeft"
+          :icon="ChevronLeft"
           variant="secondary"
           aria-label="上一页"
+          title="上一页"
           :disabled="!page.hasPrev"
           @click="page.go(page.page - 1)"
         />
         <IconBtn
-          :as="ChevronRight"
+          :icon="ChevronRight"
           variant="secondary"
           aria-label="下一页"
+          title="下一页"
           :disabled="!page.hasNext"
           @click="page.go(page.page + 1)"
         />

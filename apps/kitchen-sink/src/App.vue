@@ -10,8 +10,12 @@ const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
 const navLinkClass = (active: boolean) =>
-  ["no-underline transition-colors", active ? "text-cyan-400" : "text-zinc-400 hover:text-cyan-400"].join(" ");
+  [
+    "no-underline transition-colors",
+    active ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
+  ].join(" ");
 const memosActive = computed(() => route.name === "home" || route.name === "memo-detail");
+const uiDemoActive = computed(() => route.name === "ui-demo");
 
 const onLogout = async () => {
   await auth.logout();
@@ -20,28 +24,51 @@ const onLogout = async () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-zinc-950 text-zinc-100">
+  <div class="min-h-screen bg-background text-foreground">
     <ModalsContainer />
     <header
       v-if="auth.authenticated"
-      class="sticky top-0 z-10 flex h-14 items-center gap-6 border-b border-zinc-800/80 bg-zinc-950/95 px-4 backdrop-blur supports-backdrop-filter:bg-zinc-950/80"
+      class="sticky top-0 z-10 flex h-14 items-center gap-4 border-b border-border bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/80 sm:gap-6"
     >
       <RouterLink
         to="/"
-        class="text-lg font-semibold tracking-tight text-zinc-100 no-underline transition-colors hover:text-cyan-400"
+        class="shrink-0 text-lg font-semibold tracking-tight text-foreground no-underline transition-colors hover:text-primary"
       >
         Memos
       </RouterLink>
-      <nav class="flex items-center gap-4 text-sm">
-        <RouterLink to="/" :class="navLinkClass(memosActive)"> Memos </RouterLink>
-        <RouterLink to="/types" :class="navLinkClass(route.name === 'types')"> 分类 </RouterLink>
-        <RouterLink to="/attachments" :class="navLinkClass(route.name === 'attachments')"> 附件 </RouterLink>
+      <nav class="flex min-w-0 items-center gap-3 overflow-x-auto text-sm sm:gap-4">
+        <RouterLink to="/" :class="navLinkClass(memosActive)" :aria-current="memosActive ? 'page' : undefined">
+          Memos
+        </RouterLink>
+        <RouterLink
+          to="/types"
+          :class="navLinkClass(route.name === 'types')"
+          :aria-current="route.name === 'types' ? 'page' : undefined"
+        >
+          分类
+        </RouterLink>
+        <RouterLink
+          to="/attachments"
+          :class="navLinkClass(route.name === 'attachments')"
+          :aria-current="route.name === 'attachments' ? 'page' : undefined"
+        >
+          附件
+        </RouterLink>
+        <RouterLink to="/ui" :class="navLinkClass(uiDemoActive)" :aria-current="uiDemoActive ? 'page' : undefined">
+          组件示例
+        </RouterLink>
       </nav>
-      <div class="ml-auto">
-        <IconBtn v-if="auth.authenticated && route.name !== 'login'" :as="LogOut" title="登出" @click="onLogout" />
+      <div class="ml-auto shrink-0">
+        <IconBtn
+          v-if="auth.authenticated && route.name !== 'login'"
+          :icon="LogOut"
+          aria-label="登出"
+          title="登出"
+          @click="onLogout"
+        />
       </div>
     </header>
-    <main class="bg-zinc-950">
+    <main class="bg-background">
       <RouterView v-if="auth.authenticated || route.name === 'login'" />
     </main>
   </div>

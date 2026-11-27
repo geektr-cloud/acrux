@@ -1,19 +1,17 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import Route from "@/components/acrux-ui/display/Route.vue";
 import { useMemoStore } from "@/stores/memos";
 import { useTypeStore } from "@/stores/types";
-import MemoEditor from "./MemoEditor.vue";
-import { Icon, IconBtn } from "@/components/acrux-ui/base";
+import { EmptyValue, Icon, IconBtn } from "@/components/acrux-ui/base";
 import { useConfirmPopover, useFormModel } from "@/components/acrux-ui/actions";
-import { CopyTag, DateFormatter } from "@/components/acrux-ui/display";
+import { CopyTag, DateFormatter, Route } from "@/components/acrux-ui/display";
 import { File, SquarePen, Trash2 } from "@lucide/vue";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const { useAll, useRemoval } = useMemoStore();
 const [items] = useAll();
-const { update } = useFormModel(MemoEditor);
+const { update } = useFormModel(() => import("./MemoEditor.vue"));
 
 // typeId → 分类（名称 + 颜色）映射，用缓存集合解析。
 const { useAll: useAllTypes } = useTypeStore();
@@ -31,8 +29,8 @@ const removal = useConfirmPopover({
 <template>
   <div v-if="items.length > 0">
     <removal.ConfirmPopover />
-    <Table>
-      <TableCaption>当前页 {{ items.length }} 条 memo</TableCaption>
+    <Table tabindex="0" role="region" aria-labelledby="memo-table-caption">
+      <TableCaption id="memo-table-caption">当前页 {{ items.length }} 条 memo，可用方向键滚动表格</TableCaption>
       <TableHeader>
         <TableRow>
           <TableHead>标题 / 内容</TableHead>
@@ -47,40 +45,44 @@ const removal = useConfirmPopover({
         <TableRow v-for="row in items" :key="row.id">
           <TableCell class="max-w-[40ch] truncate">
             <Route :to="{ name: 'memo-detail', params: { id: row.id } }">
-              {{ row.title || row.content || "(空)" }}
+              {{ row.title || row.content || "空白 memo" }}
             </Route>
           </TableCell>
           <TableCell>
             <Badge v-if="row.typeId" variant="secondary" class="gap-1.5">
               <span
                 v-if="typeMap.get(row.typeId)?.color"
-                class="inline-block size-2 rounded-full border border-zinc-600"
+                class="inline-block size-2 rounded-full border border-border"
                 :style="{ backgroundColor: typeMap.get(row.typeId)!.color }"
               />
-              {{ typeMap.get(row.typeId)?.name ?? "未知" }}
+              {{ typeMap.get(row.typeId)?.name ?? "未知分类" }}
             </Badge>
-            <span v-else class="text-zinc-500">—</span>
+            <span v-else class="text-muted-foreground">未分类</span>
           </TableCell>
           <TableCell>
             <CopyTag v-for="tag in row.tags" :key="tag" :value="tag" variant="secondary" class="mr-1 inline-flex" />
+            <EmptyValue v-if="row.tags.length === 0" />
           </TableCell>
           <TableCell>
             <Badge v-if="row.pinned" variant="default" class="mr-1">置顶</Badge>
             <Badge v-if="row.archived" variant="outline">归档</Badge>
+            <EmptyValue v-if="!row.pinned && !row.archived" />
           </TableCell>
-          <TableCell class="text-zinc-500">
+          <TableCell class="text-muted-foreground">
             <DateFormatter :value="row.updatedAt" format="distance" />
           </TableCell>
           <TableCell>
-            <IconBtn as-child>
+            <IconBtn as-child aria-label="查看 memo 详情" title="查看 memo 详情">
               <RouterLink :to="{ name: 'memo-detail', params: { id: row.id } }">
-                <Icon :as="File" />
+                <Icon :icon="File" />
               </RouterLink>
             </IconBtn>
-            <IconBtn :as="SquarePen" @click="update(row.id)" />
+            <IconBtn :icon="SquarePen" aria-label="编辑 memo" title="编辑 memo" @click="update(row.id)" />
             <IconBtn
-              :as="Trash2"
+              :icon="Trash2"
               class="text-destructive hover:text-destructive"
+              aria-label="删除 memo"
+              title="删除 memo"
               @click="(e: MouseEvent) => removal.open(e, row.id)"
             />
           </TableCell>

@@ -63,8 +63,36 @@ _Avoid_: 把三种形态合并成一个通用分页接口
 ## 组件分发
 
 **acrux-ui**:
-`apps/kitchen-sink/src/components/acrux-ui/` 下按角色分组的展示层组件，既是参考应用真实使用的界面，也是 shadcn-vue registry 的权威源。
+`apps/kitchen-sink/src/components/acrux-ui/` 下按五组组织的应用组件层，既是参考应用真实使用的界面，也是 shadcn-vue registry 的权威源。
 _Avoid_: 把它当成独立的 npm 包
+
+**应用模式层 (Application pattern layer)**:
+acrux-ui 的层级定位：位于 shadcn 基础原语与业务视图之间，承载默认布局、交互、加载/错误/空态与可访问性，让页面只处理实体与业务文案。
+_Avoid_: 基础原语、业务页面、通用组件库
+
+**基础原语层 (Primitive layer)**:
+`apps/kitchen-sink/src/components/ui/` 中的 shadcn 单控件原语，只提供单个控件的结构与变体，不承载应用流程。
+_Avoid_: 把 acrux-ui 的应用模式当作基础原语
+
+**五组 (Five groups)**:
+acrux-ui 的稳定分组：`base` 是跨组小型行为原语；`display` 负责数据呈现与复制/展开/下载/二维码等附属动作；`fields` 负责受控值编辑与选择；`page` 负责布局及 loading/error/empty/content；`actions` 负责确认、删除与模态表单等多步流程。
+_Avoid_: 把 display 限定为严格只读；按临时目录随意增减组
+
+**暗色优先 (Dark-first)**:
+以暗色作为默认与验收基准的设计取向。它不排斥浅色，但 acrux-ui 不主动提供主题切换，也不承诺浅色已经验收。
+_Avoid_: dark-only、浅色优先、主题可切换组件库
+
+**语义 token (Semantic token)**:
+按用途命名的颜色与主题变量，例如 `background`、`foreground`、`muted`、`border`、`primary`、`destructive`。组件只依赖语义 token，不拥有具体色阶。
+_Avoid_: zinc/red/cyan 色阶、组件内置色值
+
+**紧凑密度 (Compact density)**:
+acrux-ui 唯一的密度档：正文、表格、控件与辅助信息使用 12px，卡片/区块标题与页面描述使用 14px，页面标题使用 24px，控件高度只有 24/28/32px 三档。
+_Avoid_: comfortable/compact 密度矩阵、按页面自定义密度
+
+**方角 (Square corners)**:
+acrux-ui 的视觉签名：控件、卡片、popover、Badge/chip 与代码块使用直角；Switch、Loader 等功能性圆形除外；不启用闲置的 radius 档位体系。
+_Avoid_: 圆角主题、按组件选择 radius 档位
 
 **Registry item**:
 registry 的安装单位，按 acrux-ui 的文件夹分组：`base`、`display`、`fields`、`page`、`actions`。一次安装得到该组的完整源码。
@@ -87,5 +115,5 @@ _Avoid_: 用 manifest 指构建产物
 _Avoid_: 把 consumer 当成 workspace 包
 
 **Dogfood**:
-参考应用真实使用自己要发布的 acrux-ui 组件，使 registry 源持续经过实际运行、类型检查和 lint。
-_Avoid_: 把 dogfood 理解成测试套件
+参考应用真实使用自己要发布的 acrux-ui 组件，或为其提供可执行示例与测试，使 registry 源持续经过运行、类型检查和 lint。不要求每个组件都进入主业务流程。
+_Avoid_: 把 dogfood 理解成测试套件；要求所有组件都出现在主流程

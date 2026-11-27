@@ -51,10 +51,10 @@ export type AsyncCursorList<T> = [...AsyncState<T>, cursor: Cursor];
 /**
  * 删除操作元组
  * @template T
- * @typedef {[AsyncState<T>, AsyncStatus, () => Promise<void>]}
- *   - source: 异步元数据 (AsyncState<T>)
+ * @typedef {[AsyncStatus, () => Promise<void>, AsyncState<T | undefined>]}
  *   - status: 删除过程的异步状态 (AsyncStatus)
  *   - remove: 执行删除操作的函数 (() => Promise<void>)
+ *   - source: 被删除实体的异步状态 (AsyncState<T | undefined>)
  */
 export type Removal<T> = [status: AsyncStatus, remove: () => Promise<void>, source: AsyncState<T | undefined>];
 

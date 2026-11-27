@@ -1,21 +1,21 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useAttachmentStore, MAX_SIZE } from "@/stores/attachments";
-import AttachmentEditor from "./AttachmentEditor.vue";
-import { Icon, IconBtn } from "@/components/acrux-ui/base";
+import { CopyBtn, Icon, IconBtn } from "@/components/acrux-ui/base";
 import { useConfirmPopover, useFormModel } from "@/components/acrux-ui/actions";
-import { CopyBtn, DateFormatter } from "@/components/acrux-ui/display";
+import { DateFormatter } from "@/components/acrux-ui/display";
+import { PageEntry } from "@/components/acrux-ui/page";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
-import { Upload, SquarePen, Trash2, FileX, FileText, RotateCcw } from "@lucide/vue";
+import { Upload, SquarePen, Trash2, FileText } from "@lucide/vue";
 import { attachment } from "@server/core/attachments";
 
 const store = useAttachmentStore();
 const { useAll, useRemoval, upload, blobUrl, previewUrl } = store;
 const [items, status, refresh, cursor] = useAll();
-const { update } = useFormModel(AttachmentEditor);
+const { update } = useFormModel(() => import("./AttachmentEditor.vue"));
 
 const removal = useConfirmPopover({
   message: "确定删除该附件？关联会一并移除，且不可恢复。",
@@ -52,83 +52,85 @@ const kindLabel = attachment.kindLabel;
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-8">
-    <header class="flex items-center justify-between">
-      <div>
-        <h1 class="text-2xl font-semibold">附件</h1>
-        <p class="mt-1 text-sm text-zinc-500">
-          文件库（cursor 分页浏览，单文件上限 {{ Math.round(MAX_SIZE / 1024) }}KB）
-        </p>
-      </div>
-      <div class="flex items-center gap-2">
-        <Button :disabled="uploading" @click="pickFile">
-          <Spinner v-if="uploading" />
-          <Upload v-else />
-          上传
-        </Button>
-        <input ref="fileInput" type="file" class="hidden" @change="onFile" />
-        <div class="bg-border mx-1 h-6 w-px" aria-hidden="true"></div>
-        <IconBtn variant="secondary" aria-label="刷新" :disabled="status.loading" @click="void refresh()">
-          <Spinner v-if="status.loading" />
-          <Icon v-else :as="RotateCcw" />
-        </IconBtn>
-      </div>
-    </header>
-
-    <p v-if="uploadError" class="text-sm text-red-500">{{ uploadError }}</p>
-
-    <removal.ConfirmPopover />
-
-    <Empty v-if="!status.loading && items.length === 0" class="py-24 text-ring">
-      <EmptyHeader>
-        <EmptyMedia>
-          <FileX class="size-10" />
-        </EmptyMedia>
-        <EmptyTitle>暂无附件</EmptyTitle>
-      </EmptyHeader>
-    </Empty>
-
-    <div v-else class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-      <Card v-for="a in items" :key="a.id" class="flex flex-col gap-2 overflow-hidden p-3">
-        <div class="flex h-28 items-center justify-center overflow-hidden rounded bg-zinc-900">
-          <img
-            v-if="kindOf(a.mime) === 'image'"
-            :src="previewUrl(a.id)"
-            :alt="a.filename"
-            class="h-full w-full object-contain"
-          />
-          <audio v-else-if="kindOf(a.mime) === 'audio'" :src="previewUrl(a.id)" controls class="w-full px-2" />
-          <FileText v-else class="size-10 text-zinc-500" />
-        </div>
-        <div class="min-w-0">
-          <a :href="blobUrl(a.id)" target="_blank" class="block truncate text-xs hover:underline" :title="a.filename">
-            {{ a.filename || a.id.slice(0, 8) }}
-          </a>
-          <div class="mt-0.5 flex items-center gap-1 text-[11px] text-zinc-500">
-            <span class="rounded bg-zinc-800 px-1 text-zinc-300">{{ kindLabel[kindOf(a.mime)] }}</span>
-            <span>{{ Math.round(a.size / 1024) }}KB</span>
-            <span>·</span>
-            <DateFormatter :value="a.createdAt" format="distance" />
-          </div>
-        </div>
-        <div class="flex items-center justify-end gap-1">
-          <CopyBtn :value="a.id" />
-          <IconBtn :as="SquarePen" @click="update(a.id)" />
-          <IconBtn
-            :as="Trash2"
-            class="text-destructive hover:text-destructive"
-            @click="(e: MouseEvent) => removal.open(e, a.id)"
-          />
-        </div>
-      </Card>
-    </div>
-
-    <div v-if="items.length > 0" class="flex justify-center pt-2">
-      <Button v-if="cursor.hasMore" variant="secondary" :disabled="status.loading" @click="void cursor.next()">
-        <Spinner v-if="status.loading" />
-        加载更多
+  <PageEntry
+    title="附件"
+    :description="`文件库（cursor 分页浏览，单文件上限 ${Math.round(MAX_SIZE / 1024)}KB）`"
+    :loading="status.loading && items.length === 0"
+    :error="status.error"
+    :items="items"
+    :empty-description="uploadError || '上传第一个文件后会显示在这里。'"
+    @retry="refresh"
+  >
+    <template #actions>
+      <Button :disabled="uploading" @click="pickFile">
+        <Spinner v-if="uploading" aria-hidden="true" />
+        <Icon v-else :icon="Upload" />
+        {{ uploading ? "上传中…" : "上传" }}
       </Button>
-      <span v-else class="text-xs text-zinc-500">没有更多了</span>
+      <input ref="fileInput" type="file" class="hidden" aria-label="选择要上传的附件文件" @change="onFile" />
+    </template>
+
+    <template #skeleton>
+      <div aria-hidden="true" class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+        <Skeleton v-for="i in 8" :key="i" class="h-48 w-full" />
+      </div>
+    </template>
+
+    <div class="flex flex-col gap-3">
+      <p v-if="uploadError" role="alert" class="text-xs text-destructive">{{ uploadError }}</p>
+
+      <removal.ConfirmPopover />
+
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+        <Card v-for="a in items" :key="a.id" size="sm" class="gap-2 p-3">
+          <div class="flex h-28 items-center justify-center overflow-hidden bg-muted">
+            <img
+              v-if="kindOf(a.mime) === 'image'"
+              :src="previewUrl(a.id)"
+              :alt="a.filename"
+              class="h-full w-full object-contain"
+            />
+            <audio v-else-if="kindOf(a.mime) === 'audio'" :src="previewUrl(a.id)" controls class="w-full px-2" />
+            <FileText v-else class="size-10 text-muted-foreground" aria-hidden="true" />
+          </div>
+          <div class="min-w-0">
+            <a
+              :href="blobUrl(a.id)"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="block truncate text-xs hover:underline"
+              :title="a.filename"
+            >
+              {{ a.filename || "未命名附件" }}
+            </a>
+            <div class="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+              <span class="bg-secondary px-1 text-secondary-foreground">{{ kindLabel[kindOf(a.mime)] }}</span>
+              <span>{{ Math.round(a.size / 1024) }}KB</span>
+              <span aria-hidden="true">·</span>
+              <DateFormatter :value="a.createdAt" format="distance" />
+            </div>
+          </div>
+          <div class="flex items-center justify-end gap-1">
+            <CopyBtn :value="a.id" label="复制附件 ID" />
+            <IconBtn :icon="SquarePen" aria-label="重命名附件" title="重命名附件" @click="update(a.id)" />
+            <IconBtn
+              :icon="Trash2"
+              class="text-destructive hover:text-destructive"
+              aria-label="删除附件"
+              title="删除附件"
+              @click="(e: MouseEvent) => removal.open(e, a.id)"
+            />
+          </div>
+        </Card>
+      </div>
+
+      <div class="flex justify-center pt-2">
+        <Button v-if="cursor.hasMore" variant="secondary" :disabled="status.loading" @click="void cursor.next()">
+          <Spinner v-if="status.loading" aria-hidden="true" />
+          加载更多
+        </Button>
+        <span v-else class="text-xs text-muted-foreground">没有更多了</span>
+      </div>
     </div>
-  </main>
+  </PageEntry>
 </template>

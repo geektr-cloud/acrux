@@ -1,67 +1,163 @@
 <script setup lang="ts">
-import { BackButton } from "@/components/acrux-ui/page";
-import { DataItem, DataView } from "@/components/acrux-ui/display";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import type { HTMLAttributes } from "vue";
+import { computed, getCurrentInstance, useAttrs } from "vue";
+import type { RouteLocationRaw } from "vue-router";
+import { FileX, Inbox, RotateCcw } from "@lucide/vue";
+import { cn } from "cn";
+import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { computed } from "vue";
-import { FileX, RotateCcw } from "@lucide/vue";
-import Button from "@/components/ui/button/Button.vue";
+import { Skeleton } from "@/components/ui/skeleton";
+import BackButton from "./BackButton.vue";
 
-const props = defineProps<{
-  loading?: boolean;
-  error?: unknown;
-  onRetry?: () => void;
+defineOptions({ inheritAttrs: false });
+
+const props = withDefaults(
+  defineProps<{
+    title: string;
+    description?: string;
+    loading?: boolean;
+    error?: unknown;
+    empty?: boolean;
+    class?: HTMLAttributes["class"];
+    backTo?: RouteLocationRaw;
+    backLabel?: string;
+    retryLabel?: string;
+    loadingLabel?: string;
+    emptyTitle?: string;
+    emptyDescription?: string;
+    errorTitle?: string;
+  }>(),
+  {
+    description: undefined,
+    loading: false,
+    error: undefined,
+    empty: false,
+    class: undefined,
+    backTo: undefined,
+    backLabel: undefined,
+    retryLabel: "重试",
+    loadingLabel: "加载中",
+    emptyTitle: "暂无数据",
+    emptyDescription: undefined,
+    errorTitle: "获取失败",
+  },
+);
+
+const emit = defineEmits<{
+  retry: [];
 }>();
 
-const errorMessage = computed(() => (props.error instanceof Error ? props.error.message : String(props.error ?? "")));
+const attrs = useAttrs();
+const instance = getCurrentInstance();
+
+const hasError = computed(() => Boolean(props.error));
+
+const errorMessage = computed(() => {
+  const value = props.error;
+  if (value == null) return "";
+  if (value instanceof Error) return value.message;
+  if (typeof value === "string") return value;
+  if (typeof value === "object" && "message" in value && typeof value.message === "string") {
+    return value.message;
+  }
+  return String(value);
+});
+
+// Declared emits are filtered out of useAttrs(), so read the raw vnode props.
+const hasRetry = () => {
+  const listener = instance?.vnode.props?.onRetry;
+  return Array.isArray(listener) ? listener.length > 0 : typeof listener === "function";
+};
 </script>
 
 <template>
-  <main class="mx-auto max-w-5xl px-4 py-8 flex flex-col gap-4">
-    <header>
-      <BackButton />
+  <section
+    v-bind="attrs"
+    data-slot="page-detail"
+    :aria-busy="loading ? 'true' : undefined"
+    :class="cn('mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-4 px-4 py-8', props.class)"
+  >
+    <header data-slot="page-detail-header" class="flex flex-col gap-3">
+      <BackButton class="self-start" :to="backTo" :label="backLabel" />
+      <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div class="min-w-0 flex-1">
+          <h1 class="text-2xl font-semibold break-words text-balance">{{ title }}</h1>
+          <p v-if="description" class="mt-1 text-sm break-words text-muted-foreground">
+            {{ description }}
+          </p>
+        </div>
+        <div
+          v-if="$slots.actions || (hasRetry() && !loading && !hasError)"
+          class="flex min-w-0 flex-wrap items-center justify-end gap-2"
+        >
+          <slot name="actions" />
+          <span
+            v-if="$slots.actions && hasRetry() && !loading && !hasError"
+            class="mx-1 h-6 w-px bg-border"
+            aria-hidden="true"
+          />
+          <Button
+            v-if="hasRetry() && !loading && !hasError"
+            variant="secondary"
+            size="icon"
+            :aria-label="retryLabel"
+            :title="retryLabel"
+            @click="emit('retry')"
+          >
+            <RotateCcw aria-hidden="true" />
+          </Button>
+        </div>
+      </div>
     </header>
-    <Card v-if="loading">
-      <CardHeader>
-        <CardTitle>
-          <Skeleton class="w-24 h-4" />
-        </CardTitle>
-        <CardAction>
-          <Skeleton class="w-48 h-8" />
-        </CardAction>
-      </CardHeader>
-      <CardContent>
-        <DataView>
-          <DataItem v-for="i in 5" :key="i">
-            <template #label>
-              <Skeleton class="w-24 h-4" />
-            </template>
-            <template #default>
-              <Skeleton class="w-full h-4" />
-            </template>
-          </DataItem>
-        </DataView>
-      </CardContent>
-    </Card>
-    <Card v-if="!loading && error">
-      <CardContent>
-        <Empty class="py-24 text-ring">
+
+    <div v-if="loading" data-slot="page-detail-loading" class="min-w-0">
+      <span role="status" class="sr-only">{{ loadingLabel }}</span>
+      <slot name="skeleton">
+        <div aria-hidden="true" class="flex flex-col gap-2">
+          <Skeleton class="h-8 w-1/3" />
+          <Skeleton v-for="i in 4" :key="i" class="h-5 w-full" />
+        </div>
+      </slot>
+    </div>
+
+    <div v-else-if="hasError" data-slot="page-detail-error" role="alert" class="min-w-0">
+      <slot name="error">
+        <Empty class="py-16">
           <EmptyHeader>
             <EmptyMedia>
-              <FileX class="size-10" />
+              <FileX class="size-10 text-muted-foreground" aria-hidden="true" />
             </EmptyMedia>
-            <EmptyTitle>获取失败</EmptyTitle>
-            <EmptyDescription v-show="errorMessage">
-              <p class="text-sm text-red-500/90">{{ errorMessage }}</p>
+            <EmptyTitle>{{ errorTitle }}</EmptyTitle>
+            <EmptyDescription v-if="errorMessage" class="text-destructive">
+              {{ errorMessage }}
             </EmptyDescription>
           </EmptyHeader>
-          <EmptyContent>
-            <Button v-if="onRetry" variant="secondary" @click="onRetry()"> <RotateCcw />重试 </Button>
+          <EmptyContent v-if="hasRetry()">
+            <Button variant="secondary" @click="emit('retry')">
+              <RotateCcw aria-hidden="true" />
+              {{ retryLabel }}
+            </Button>
           </EmptyContent>
         </Empty>
-      </CardContent>
-    </Card>
-    <slot />
-  </main>
+      </slot>
+    </div>
+
+    <div v-else-if="empty" data-slot="page-detail-empty" class="min-w-0">
+      <slot name="empty">
+        <Empty class="py-16">
+          <EmptyHeader>
+            <EmptyMedia>
+              <Inbox class="size-10 text-muted-foreground" aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>{{ emptyTitle }}</EmptyTitle>
+            <EmptyDescription v-if="emptyDescription">{{ emptyDescription }}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      </slot>
+    </div>
+
+    <div v-else data-slot="page-detail-content" class="min-w-0">
+      <slot />
+    </div>
+  </section>
 </template>

@@ -1,14 +1,12 @@
 # UI Registry
 
-shadcn-vue 组件 registry，以**源码分发**方式跨 app 复用 display / fields / page / actions 组件，消费端落地后仍可改源码。
+shadcn-vue 组件 registry，以**源码分发**方式跨 app 复用 acrux-ui 组件。消费端落地后仍可改源码。
 
-::: warning 占位内容
-内容待补全。
-:::
+> **文档状态**：本文描述已迁移到 v0 的当前源码与 manifest。组件层的目标规范见 [`docs/acrux-ui.md`](https://github.com/geektr-cloud/arcux/blob/main/docs/acrux-ui.md)；安装行为以当前源码与 manifest 为准，规范用于后续审计。
 
 ## 源与构建
 
-组件源码即 `kitchen-sink` 示例 app 自己安装并使用的副本（`apps/kitchen-sink/src/components/acrux-ui/**`）——kitchen-sink 存在的目的就是穷尽演练 acrux 的每一项能力，所以它的安装副本就是 registry 的**权威源**（dogfood）。清单是 `apps/kitchen-sink/registries/acrux-ui.json`。（该 app 对外/架构层叫 kitchen-sink，内部业务自我认知仍是 memos。）
+组件源码即 `kitchen-sink` 示例 app 自己安装并使用的副本（`apps/kitchen-sink/src/components/acrux-ui/**`），按 `base` / `display` / `fields` / `page` / `actions` 五组组织。kitchen-sink 存在的目的就是穷尽演练 acrux 的每一项能力，所以它的安装副本就是 registry 的**权威源**（dogfood）。清单是 `apps/kitchen-sink/registries/acrux-ui.json`。（该 app 对外/架构层叫 kitchen-sink，内部业务自我认知仍是 memos。）
 
 本站（acrux-docs）是 registry 的**宿主**。构建由 npm script 完成（不在 `.vitepress/config.ts` 里特殊处理）：`pnpm --filter acrux-docs build` 先跑 `registry:build`（委托 `kitchen-sink` 的 `shadcn-vue build -c . -o ../acrux-docs/public/r/acrux-ui/v0 registries/acrux-ui.json`，cwd=kitchen-sink 使 `src/components/...` 相对路径解析到该 app、输出 JSON 保持消费端剥前缀所需的形态），把产物落进本站静态目录 `public/r/acrux-ui/v0/`，再跑 `vitepress build`——VitePress 原样把 `public/` 拷进产物，于是同域托管在 `/r/acrux-ui/v0/*`。
 
@@ -20,27 +18,115 @@ shadcn-vue 组件 registry，以**源码分发**方式跨 app 复用 display / f
 https://acrux.geektr.cloud/r/acrux-ui/v0/{name}.json
 ```
 
-## 消费
+## 安装
 
 在消费端 `components.json` 配置命名空间：
 
 ```jsonc
 {
   "registries": {
-    "@acrux": "https://acrux.geektr.cloud/r/acrux-ui/v0/{name}.json"
-  }
+    "@acrux": "https://acrux.geektr.cloud/r/acrux-ui/v0/{name}.json",
+  },
 }
 ```
 
-然后安装组件（基础 shadcn 依赖会自动解析进消费端的 `@/components/ui`）：
+然后按组安装：
 
 ```bash
+npx shadcn-vue add @acrux/base
+npx shadcn-vue add @acrux/display
+npx shadcn-vue add @acrux/fields
 npx shadcn-vue add @acrux/page
+npx shadcn-vue add @acrux/actions
 ```
 
-## 当前 items
+一组一个 item，安装某组会得到该组完整源码。跨组 `@acrux/*` 依赖与基础 shadcn 组件由 manifest 的 `registryDependencies` 自动解析，落到消费端的 `@/components/ui`。
 
-- `display` — 只读数据展示组件组（DataView/DataItem/VSeparator、CopyBtn/CopyTag、Link/Route、MultiLine、DateFormatter、QrBtn/QrModal）。
-- `fields` — 复合输入组件组（MultiLineInput、JsonTextArea、EntitySelect）。
-- `page` — CRUD 页面外壳（PageEntry 列表壳、PageDetail 详情壳、BackButton）。依赖 `display`，安装时自动一并拉取。
-- `actions` — 破坏性/交互操作组（RemovalButton 删除确认按钮、ConfirmPopover + useConfirmPopover 行内锚定确认、useFormModel 模态表单）。
+## 依赖
+
+以下是当前 manifest 声明的直接依赖。安装时由 shadcn-vue 写入消费端，源码不会在运行时从 registry 拉取。
+
+- `base`：npm `cn`、`reka-ui`、`@lucide/vue`；registry `button`、`separator`。
+- `display`：npm `cn`、`date-fns`、`qrcode`、`vue-final-modal`、`vue-router`、`@lucide/vue`；registry `@acrux/base`、`badge`、`card`、`spinner`。
+- `fields`：npm `cn`、`reka-ui`、`@acrux/core`、`@lucide/vue`；registry `@acrux/base`、`button`、`input`、`popover`、`select`、`skeleton`、`textarea`。
+- `page`：npm `cn`、`vue-router`、`@lucide/vue`；registry `button`、`empty`、`skeleton`。
+- `actions`：npm `cn`、`reka-ui`、`@acrux/core`、`vue-final-modal`、`@lucide/vue`；registry `@acrux/base`、`button`、`card`、`popover`、`spinner`。
+
+## 主题与字体责任
+
+- Registry 不携带 `cssVars`、字体文件或全局 CSS，不覆盖应用的 `:root` / `.dark`。
+- 应用负责提供语义 token：`background`、`foreground`、`muted`、`border`、`primary`、`destructive` 等；组件按这些 token 取色。
+- 应用负责字体与明暗策略；registry 不绑定 Web Font，组件本身不提供主题切换。
+- 完整规则见目标规范第 4 节与第 16 节：[`docs/acrux-ui.md`](https://github.com/geektr-cloud/arcux/blob/main/docs/acrux-ui.md)。
+- 二维码 quiet zone 的固定白底是颜色规则的显式功能例外，见规范 9.5。
+
+## 五组与当前组件
+
+以下为当前源码的实际归属，不含未导出的内部文件。
+
+### base
+
+跨组小型行为原语。
+
+- `Icon` — lucide 图标适配与尺寸，默认按装饰图标处理，提供 `aria-label` / `aria-labelledby` 时升级为有语义的图片。
+- `IconBtn` — 单图标按钮（Button + Icon 组合），可用 `icon` prop 或默认插槽提供图标。
+- `CopyBtn` — 图标复制按钮，复制成功切到 `Check` 并带辅助技术可读状态。
+- `VSeparator` — 竖分隔，包装基础 `separator`。
+- `EmptyValue` — 普通空值的统一 `—` 占位，不可选中且光标显示 `not-allowed`。
+
+### display
+
+数据展示及复制、展开、下载、二维码等附属动作。该组不是严格只读。
+
+- `DataView` / `DataItem` — 定义列表容器与条目。
+- `CopyTag` — 可点击复制的标签 / Badge。
+- `Link` — 外链展示与复制。
+- `Route` — 路由链接展示。
+- `MultiLine` — 多行文本。
+- `DateFormatter` — 日期、时间与相对时间。
+- `Pem` — PEM 指纹、展开，以及可选的复制 / 下载。
+- `QrBtn` — 二维码按钮，内部懒加载 `QrModal`；白底规则见规范 9.5。
+- `Token` — 掩码 token、复制与可选轮换。
+- `UUID` — UUID 截短与复制。
+
+`CopyBtn` 与 `VSeparator` 已移到 `base`，display 内部从 `@acrux/base` 导入，不再属于本组文件。
+
+### fields
+
+受控值编辑与选择。
+
+- `MultiLineInput` — 字符串数组多行输入。
+- `JsonTextArea` — JSON 文本域与合法性标记。
+- `EntitySelect` — 实体多选 Popover；`cleanupEnabled` 控制是否显示 stale 清理入口。
+- `Select` — 单选下拉，支持清除与加载态。
+
+### page
+
+布局及 loading / error / empty / content 外壳。
+
+- `PageEntry` — 列表页外壳，`title` 必填；`items: []` 触发空态，`items: null` / `undefined` 不视为空。
+- `PageDetail` — 详情页外壳，`title` 必填；`empty?: boolean` 只作状态开关；`backTo` / `backLabel` 透传给 `BackButton`。
+- `BackButton` — 返回按钮。
+
+### actions
+
+确认、删除与模态表单等多步流程。
+
+- `RemovalButton` — 删除确认按钮，`message` 必填，成功后 emit `removed`。
+- `ConfirmPopover` / `useConfirmPopover` — 行内锚定确认。
+- `useFormModel` — 接收异步表单 loader（`() => import("./XxxEditor.vue")`），返回 create / update；表单通过 `close` 事件交回关闭意图，模态不自行导航；可选 `onClosed` 在模态关闭后回调。
+
+## 关键公共 API
+
+- `IconBtn`：`icon?: Component` 直接传图标组件；不传时用默认插槽。`as` / `asChild` 只做渲染委托。
+- `PageEntry`：emits `create`、`retry`；slots `actions`、`skeleton`、`error`、`empty`、默认内容。标题、描述与各状态文案均可通过 props 覆盖。
+- `PageDetail`：emits `retry`；slots `actions`、`skeleton`、`error`、`empty`、默认内容。`title` 必填，`empty` 控制空态；`backTo` / `backLabel` 传内部 `BackButton`。
+- `RemovalButton`：`message: string` 必填，`ctx: Removal<T>` 直接接 `useRemoval` 元组；成功后 emit `removed`，返回与刷新由调用方决定。
+- `useFormModel`：第一个参数是异步表单 loader，而非已加载组件；返回 `create` / `update`，表单通过 `close` 事件关闭；可选 `onClosed` 在关闭后回调，供调用方刷新数据。
+
+## 公共与内部边界
+
+- 只从组 barrel 导入；barrel 显式导出的才是公共 API。
+- `QrModal` 是 `display` 内部组件，由 `QrBtn` 懒加载，不从 barrel 导出。
+- `pem.ts` 是 `Pem` 的内部纯函数实现，暂不作为公共 API。
+- 内部 helper 没有兼容承诺；需要稳定能力时再显式导出。

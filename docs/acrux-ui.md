@@ -1,0 +1,287 @@
+# acrux-ui 目标规范
+
+> **状态：目标规范。** 本文是与维护者确认的目标设计，不代表当前源码已经全部符合。后续审计按本文逐项核对；实现状态以源码与 manifest 为准。
+>
+> 适用范围：`apps/kitchen-sink/src/components/acrux-ui/**`。公共安装与当前组件清单见 `apps/acrux-docs/packages/registry.md`，方向决策见 `docs/adr/0006-opinionated-acrux-ui.md`，领域术语见 `CONTEXT.md`。
+
+## 1. 定位
+
+acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件层，有明确的审美与工作流主张。
+
+- 领域无关，但工作流有主张：默认中文，CRUD 页面外壳与紧凑模式可以内置。
+- 不追求所有网站通用，不为假设的下游场景增加配置矩阵。
+- 设计主体只有 acrux-ui；kitchen-sink 是 dogfood 与验收样本，不是需要迁就的业务方。
+
+优先级从高到低：
+
+1. 信息清晰、可扫描。
+2. 操作高效、反馈明确。
+3. 密度与一致。
+4. 克制、耐久。
+5. 装饰。
+
+## 2. 三层职责
+
+- `src/components/ui/`：shadcn 单控件原语。只提供单个控件的结构、样式与变体，不承载应用流程。
+- `src/components/acrux-ui/`：有默认行为的应用模式层。承载默认布局、交互、加载/错误/空态与可访问性，让页面只处理实体与业务。
+- `src/views/`：业务编排层。只处理实体、业务文案、数据来源与页面组合。
+
+约束：
+
+- acrux-ui 不导入 `Memo`、`Type`、`Attachment` 等业务实体。
+- acrux-ui 只通过 `@/components/ui/*` 的公开 barrel 或公开 variant 使用基础组件，不依赖 `ui/` 内部文件路径。
+- 同一类手写应用模式在真实页面重复出现时，评估收进 acrux-ui；不预先为一次性场景造组件。
+
+## 3. 五组职责
+
+五组保留，一组对应一个 registry item。
+
+| 组        | 目标职责                                                         | 目标归属示例                                                            |
+| --------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `base`    | 跨组使用的小型行为原语。                                         | `Icon`、`IconBtn`、`CopyBtn`、`VSeparator`                              |
+| `display` | 数据呈现，以及复制、展开、下载、二维码等附属动作；不是严格只读。 | `DataView`、`CopyTag`、`Link`、`Route`、`Pem`、`Token`、`UUID`、`QrBtn` |
+| `fields`  | 受控值的编辑与选择。                                             | `MultiLineInput`、`JsonTextArea`、`EntitySelect`、`Select`              |
+| `page`    | 页面布局，以及 loading / error / empty / content 表达。          | `PageEntry`、`PageDetail`、`BackButton`                                 |
+| `actions` | 确认、删除、模态表单等多步操作流程。                             | `RemovalButton`、`ConfirmPopover` / `useConfirmPopover`、`useFormModel` |
+
+目标归属是规范状态，不代表迁移已经完成。未完成前，当前源码归属以 manifest 与实际文件为准。
+
+## 4. 视觉
+
+### 4.1 明暗策略
+
+- kitchen-sink 默认使用暗色。
+- acrux-ui **暗色优先，不是 dark-only**。
+- 不主动提供主题切换控件。
+- 不承诺浅色主题已经验收。
+
+### 4.2 颜色
+
+- 只使用语义 token：`background`、`foreground`、`muted` / `muted-foreground`、`border`、`input`、`ring`、`primary` / `primary-foreground`、`secondary`、`accent`、`destructive`、`card`、`popover` 等。
+- 禁止在组件内写死 `zinc-*`、`red-*`、`cyan-*` 等具体色阶。
+- 不引入 cyan 作为品牌色。
+- 二维码 quiet zone 的固定白底是颜色规则的显式功能例外，见 9.5。
+- 状态不能只靠颜色表达；错误、成功、选中、禁用等必须同时有文字、图标语义、`aria` 或结构差异。
+
+### 4.3 形状
+
+- 方角是 acrux-ui 的视觉签名。
+- 控件、卡片、popover、Badge / chip、代码块使用方角。
+- `Switch`、`Loader` 等功能性圆形控件是例外。
+- 不启用闲置的 radius 档位体系；不为“以后可能要用圆角”保留配置。
+
+### 4.4 密度与排版
+
+- 只做单一紧凑密度，不提供 comfortable / compact 矩阵。
+- 正文、表格、控件、辅助信息：`text-xs`（12px）。
+- 卡片/区块标题、页面描述：`text-sm`（14px）。
+- 页面标题：`text-2xl font-semibold`（24px）。
+- 控件高度只有 24 / 28 / 32px 三档。
+- 间距以 4px 为步进。
+- 页面内容默认 `max-w-5xl`。
+
+### 4.5 字体
+
+- 组件库不绑定 Web Font，不分发字体文件，也不注入字体 `@import`。
+- 应用负责提供字体栈，至少覆盖拉丁与 CJK 回退。
+
+## 5. 依赖与分发边界
+
+应用级依赖允许显式使用：
+
+- `vue-router`
+- `vue-final-modal`
+- `@acrux/core`
+- `@vueuse/core`
+
+其他第三方库按需在 manifest 声明，当前包括 `@lucide/vue`、`date-fns`、`qrcode` 等。依赖必须写入 manifest 与公共文档。
+
+约束：
+
+- `base` 保持最轻，不引入页面级依赖。
+- `display`、`fields` 避免依赖页面级能力。
+- 重模态（二维码、表单）走懒加载。
+- 不新增 adapter / headless 抽象层。
+- 导航等副作用由调用方明确选择；组件不隐式跳转，不替调用方决定返回目的地。
+
+## 6. 公共 API 与命名
+
+### 6.1 受控值
+
+- 公共 API 使用 `v-model` / `v-model:open`；组件内部优先用 `defineModel`。
+- `modelValue` 只表示当前值；校验、loading、error 用独立 props 或 slots，不塞进 `modelValue` 对象。
+- 用户意图用 emits，例如 `create`、`retry`、`close`；`onCreate` / `onRetry` 不再作为首选 API。
+- 需要 `await` 并显示 loading / error 的注入命令可以是函数 prop，例如 `onRotate?: () => Promise<unknown>`；组件负责 loading / error 呈现，调用方负责命令实现。
+- 组合式函数返回的组件与直接使用该组件保持同一语义：props、emits、slots 一致。
+
+### 6.2 命名
+
+- `value`：原始值。
+- `label`：展示文本。
+- `title`：标题或原生 tooltip。
+- `message`：确认文案。
+- `icon`：图标。
+- `as` / `asChild`：只做渲染委托，不承载业务语义。
+- 原生 `aria-*` 直接作为 attr 传入（如 `aria-label`），不再提供 `ariaLabel` 等 camelCase 别名 prop。
+- 文件名、barrel 导出名与 `defineOptions({ name })` 必须保持一致或有一处显式映射；不要出现三个互不相干的名字。
+- 保留 `IconBtn`、`CopyBtn`、`QrBtn` 等已公开名称；没有收益不改名。
+
+## 7. 样式扩展
+
+- 每个组件必须有明确的样式根（root element）。
+- `class` prop 通过 `cn` 与根元素内部 class 合并。
+- 单体组件的 `aria-*`、`data-*`、原生事件等 attrs 落在同一个根元素。
+- 复合 field（如 `EntitySelect`、`Select`）的 `class` / `data-*` 可落在样式根，但 `aria-label` 等表达控件语义的 attr 必须落在实际可交互元素上；不得为了形式上的“同根”把 aria 放到普通 `div`。
+- 关键结构加 `data-slot`，供消费端定位；不为每个内部元素都增加 class prop。
+- props 管语义状态（如 `variant`、`size`、`disabled`、`loading`）；`class` 管布局与局部视觉；slot 管内容结构。
+- 多根组件必须明确 attrs 的落点，不能依赖 Vue 默认分配。
+- `variant` 只保留少量语义选项；不要用多个 boolean 组合出变体爆炸。
+
+## 8. 无障碍
+
+无障碍是 Definition of Done，不满足不得视为完成。
+
+- 图标按钮必须提供 `aria-label`；`title` 只作补充，不替代可访问名称。
+- 可点击元素使用原生 `button` / `a`；禁止用 `span` / `p` 模拟；禁止 button 嵌套。
+- 模态必须有初始焦点、焦点陷阱、Escape 关闭与关闭后的焦点恢复。
+- 状态变化必须可感知：不能只靠颜色，也不能只靠瞬时图标；复制成功等状态要有辅助技术可读的文本，必要时使用 `aria-live`。
+- 所有操作都有键盘等价路径。
+- 默认可访问名称为简体中文，并可通过 prop 或 slot 覆盖。
+
+无障碍指南的逐项审计在后续步骤进行；本文是要求，不是已合规声明。
+
+## 9. 行为约定
+
+### 9.1 复制
+
+- 复制统一走 `base/CopyBtn`。
+- 图标从 `Copy` 切到 `Check` 作为轻反馈；不使用 toast。
+- 提供辅助技术可读的状态文本，例如视觉隐藏的 `role="status"`。
+- 文本、Badge、Token、UUID 等默认不是按钮；需要复制时在旁边放复制按钮。
+- 展示组件只决定传给 `CopyBtn` 的内容，不各自复制 `copied` 状态机或重置逻辑。
+
+### 9.2 空值
+
+- 普通空值统一使用低对比的 `—`，由 `base/EmptyValue` 渲染。
+- 空值占位不可选中（`select-none`），光标显示 `cursor-not-allowed`；只影响空值分支，实际文本与业务状态不受影响。
+- 未分类、未设置、未关联等业务状态使用文字表达。
+- 同一含义只选一种表达：普通空值用 `—`，业务状态用文字；不要在同一含义下混用 `Minus` 图标、空白、“无”、`—`。
+
+### 9.3 标识展示
+
+- `UUID` 显示末尾 `short` 位（默认 12），不默认展示完整 UUID。
+- 主键使用 UUIDv7 时，末尾 short 段足以快速区分不同记录；完整值通过复制获取。
+
+### 9.4 敏感值掩码
+
+- `Token` 长度大于 `prefix + suffix` 时保留前后缀，中间掩码。
+- 长度小于等于 `prefix + suffix` 时整体掩码；不因保留前后缀而暴露全部内容。
+
+### 9.5 二维码
+
+- quiet zone 固定白底，是第 4.2 节颜色规则的显式功能例外；二维码保持方角，其余区域仍只用语义 token。
+- 实现建议：先由 `qrcode` 生成 data URL，再用 `<img>` 呈现，不复制 canvas 绘制逻辑。
+
+### 9.6 实体选择
+
+- `EntitySelect` 的“全选”把当前筛选结果追加为增量选择，不清除已选中的其他项。
+- stale 判断基于未过滤的完整 items，而不是筛选后的可见集合。
+- items 为空时显示空态，不渲染空下拉。
+
+## 10. 页面外壳
+
+- `PageEntry` 与 `PageDetail` 共享 loading / error / empty 表达。
+- 默认使用中性骨架；表格、网格等由调用方通过 `skeleton` slot 提供与内容匹配的骨架，不固定 4x4。
+- `empty` / `error` slot 可替换默认表达。
+- 只有提供处理器时才显示重试；loading 时禁止重复刷新或重试。
+- `PageEntry` 提供 `actions` slot；`PageDetail` 提供标题与 `actions` 操作区。
+- `PageDetail` 的 `title` 必填；`empty?: boolean` 只作状态开关，内容由 `empty` slot 或默认表达提供。
+- `PageDetail` 的 `backTo` / `backLabel` 透传给内部 `BackButton`（对应其 `to` / `label`）；默认仍是返回，有历史时 `router.back()`，深链进入 error / empty 时由 `backTo` 提供可用返回。
+- loading / error / empty / content 四种状态互斥渲染，同一时刻只出现一种；两个外壳一致。
+- 页面壳不感知具体列表形态；网格、上传、看板等也复用同一 loading / error / empty / content 结构。
+
+## 11. 操作流程
+
+- 列表与详情的删除共用同一确认流程。
+- 删除失败保持确认开放并显示错误；成功后才关闭。
+- 成功后的返回、刷新、移除由调用方决定；`RemovalButton` 不固定执行 `router.back()`。
+- `BackButton` 可接受显式 fallback；仅当没有历史且没有 fallback 时禁用。
+- `useFormModel` 的 `id` / `close` 显式类型化；模态不推断业务路由，也不在内部自动跳转；调用方可在 `onClosed` 中刷新详情与关联，避免二次编辑 seed 旧值。
+
+## 12. 响应式与动效
+
+- 窄屏下标题与 actions 换行，不横向溢出。
+- 宽表格横向滚动，不把列压到不可读。
+- 网格按断点调整列数。
+- 不额外做复杂移动导航；导航形态由应用决定。
+- 动效只表达状态，短促，尊重 `prefers-reduced-motion`，不引起布局位移。
+
+## 13. 文案与本地化
+
+- 简体中文是默认文案。
+- 所有用户可见的默认文案（含 `aria-label`、确认文案、空态与错误态）都必须有 prop 或 slot 覆盖点。
+- 不引入 i18n 框架。
+- 日期可使用环境 locale 格式化，但不承诺多语言界面。
+
+## 14. 准入与 Dogfood
+
+满足以下任一条件才考虑入库：
+
+- 同一应用模式在真实页面重复出现。
+- 开发工具中独立成立的展示模式。
+
+同时必须满足：
+
+- 领域无关。
+- 符合本规范。
+- 有真实页面、可执行示例或测试作为 dogfood。
+- 通过组 barrel 暴露公共 API。
+
+其他约定：
+
+- 保留 `Pem`、`Token`、`UUID`；不为了凑数强塞 Memo 专用组件。
+- Dogfood 采用 kitchen-sink 内一个可执行组件示例页：覆盖五组，包含 `Pem`、`Token`、`UUID` 与 loading / error / empty 等关键状态。
+- 该示例页即可验收，不新增组件测试框架；dogfood 指真实使用或可执行示例，不要求全部进入主业务流程。
+- 不无验证地增加预备组件。
+
+## 15. 公共边界
+
+- 消费方只从组 barrel 导入，不从其他组的内部文件路径导入。
+- 只有显式导出的才是公共 API。
+- `QrModal` 是 `display` 内部组件，由 `QrBtn` 懒加载。
+- `pem.ts` 的纯函数暂为内部实现，不承诺兼容。
+- 内部 helper 没有兼容承诺；需要稳定能力时再显式导出。
+
+## 16. Registry 与主题责任
+
+- 按五组源码发布，一组一个 registry item，不拆单文件 item。
+- 不强制 `cssVars`、字体或全局 CSS。
+- 应用拥有主题、字体与明暗策略；组件只依赖语义 token，不拥有色值。
+- 应用负责提供 `background`、`foreground`、`muted`、`border`、`primary`、`destructive` 等 token；缺少这些 token 时组件不保证正确显示。
+- manifest 的描述、直接依赖、`registryDependencies` 与文件列表必须与源码一致；改源时同步 manifest。
+
+## 17. 文档职责
+
+- `CONTEXT.md`：稳定术语与边界，不写操作步骤。
+- `docs/acrux-ui.md`：唯一详细目标规范（本文）。
+- `docs/adr/`：高成本方向决策，细节链接本文。
+- `AGENTS.md`：操作规则与强制检查，不复制规范全文。
+- `apps/acrux-docs/packages/registry.md`：面向使用者的当前安装、依赖与源码说明，不复制内部规范全文。
+
+保持单一事实来源；变更时先改对应层，其他文档只链接或摘要。
+
+## 18. 审计清单
+
+审计时逐项确认：
+
+- [ ] 分层导入符合第 2 节；acrux-ui 不导入业务实体。
+- [ ] 五组归属符合目标；公共 API 只从组 barrel 导出。
+- [ ] 颜色只使用语义 token；没有具体色阶；状态不只靠颜色。
+- [ ] 方角、紧凑字号、控件高度、4px 步进、`max-w-5xl` 符合第 4 节。
+- [ ] 依赖已写入 manifest；`base` 最轻；重模态懒加载。
+- [ ] 受控值、emits、命名与组合式函数语义符合第 6 节。
+- [ ] 样式根、`class` + `cn`、attrs、`data-slot`、`variant` 符合第 7 节。
+- [ ] 无障碍 DoD 逐项满足第 8 节。
+- [ ] 复制、空值、标识、掩码、二维码、实体选择、页面壳、删除/返回/表单流程符合第 9–11 节。
+- [ ] 响应式、动效与中文文案覆盖符合第 12–13 节。
+- [ ] Dogfood 与准入条件符合第 14 节。

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { Field, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
-import { Label } from "@/components/ui/label";
+import { Field, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet, FieldTitle } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Switch } from "@/components/ui/switch";
 import { useMemoStore } from "@/stores/memos";
@@ -22,9 +21,13 @@ const [form, issues, status, submit] = useUpsert(id);
 const { useAll: useAllTypes } = useTypeStore();
 const [types, typesStatus] = useAllTypes();
 
+const saveErrorText = computed(() => (status.error instanceof Error ? status.error.message : "未知错误"));
+
 const onSave = async () => {
   if (!(await issues.validate())) return;
   await submit();
+  // VueUse 的 useAsyncState 会吞掉异常并写入 status.error，只能靠它判断成败。
+  if (status.error) return;
   emit("close");
 };
 </script>
@@ -61,7 +64,7 @@ const onSave = async () => {
         <FieldLabel for="link">链接</FieldLabel>
         <InputGroup>
           <InputGroupAddon>
-            <LinkIcon class="size-4" />
+            <LinkIcon class="size-4" aria-hidden="true" />
           </InputGroupAddon>
           <InputGroupInput
             id="link"
@@ -77,6 +80,7 @@ const onSave = async () => {
       <Field>
         <FieldLabel for="typeId">分类</FieldLabel>
         <Select
+          id="typeId"
           v-model="form.typeId"
           :items="types"
           :status="typesStatus"
@@ -86,12 +90,13 @@ const onSave = async () => {
         />
       </Field>
       <Field>
-        <FieldLabel>标签</FieldLabel>
+        <FieldTitle>标签</FieldTitle>
         <MultiLineInput v-model="form.tags" placeholder="如 idea / work" add-text="添加标签" />
       </Field>
       <Field :data-invalid="issues.errors('metadata').length > 0">
-        <Label>元数据 (JSON)</Label>
+        <FieldLabel for="metadata">元数据 (JSON)</FieldLabel>
         <JsonTextArea
+          id="metadata"
           v-model="form.metadata"
           @focus="issues.ingore('metadata')"
           @update:invalid="issues.set('metadata', $event ? ['JSON 格式无效'] : [])"
@@ -99,15 +104,16 @@ const onSave = async () => {
         <FieldError :errors="issues.errors('metadata')" />
       </Field>
       <Field orientation="horizontal" class="flex items-center justify-between">
-        <FieldLabel>置顶</FieldLabel>
-        <Switch v-model="form.pinned" />
+        <FieldLabel for="pinned">置顶</FieldLabel>
+        <Switch id="pinned" v-model="form.pinned" />
       </Field>
       <Field orientation="horizontal" class="flex items-center justify-between">
-        <FieldLabel>归档</FieldLabel>
-        <Switch v-model="form.archived" />
+        <FieldLabel for="archived">归档</FieldLabel>
+        <Switch id="archived" v-model="form.archived" />
       </Field>
     </FieldGroup>
   </FieldSet>
+  <p v-if="status.error" role="alert" class="mt-2 text-xs text-destructive">保存失败：{{ saveErrorText }}</p>
   <div class="mt-4 flex justify-end gap-2">
     <Button :disabled="status.loading" @click="onSave">保存</Button>
     <Button variant="secondary" :disabled="status.loading" @click="emit('close')">取消</Button>

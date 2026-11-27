@@ -200,10 +200,20 @@ export const usePaginatedCollection = <T extends BaseData, VariantT extends T = 
     await execute();
   };
 
+  // 详情页等场景拿到的条目可能不在当前分页内：seed 注入本地副本，供 useItem / useUpsert 初始化表单。
+  // 只作为 items 的兜底，不写入当前页列表；列表中的同 id 条目始终优先。
+  const seeded = ref<Record<BaseId, VariantT>>({});
+  const seed = (item: VariantT) => {
+    seeded.value = { ...seeded.value, [item.id]: item };
+  };
+
   const useAll = (): AsyncPaginatedList<VariantT[]> => [items, status, reload, page];
 
   const useItem = (id: Ref<BaseId | undefined>): AsyncState<VariantT | undefined> => [
-    computed(() => (id.value ? items.value.find((i) => i.id === id.value) : undefined)),
+    computed(() => {
+      if (!id.value) return undefined;
+      return items.value.find((i) => i.id === id.value) ?? seeded.value[id.value];
+    }),
     status,
     reload,
   ];
@@ -233,7 +243,7 @@ export const usePaginatedCollection = <T extends BaseData, VariantT extends T = 
     return [form, issues, upsertStatus, upsertExecute, itemAs];
   };
 
-  return { useAll, useItem, useRemoval, useUpsert, reload, page, filter };
+  return { useAll, useItem, useRemoval, useUpsert, reload, page, filter, seed };
 };
 
 // ── cursor 分页 ──────────────────────────────────────────────────────────────
@@ -280,7 +290,9 @@ export const useCursorCollection = <T extends BaseData, VariantT extends T = T>(
     return reset ? res.items : [...items.value, ...res.items];
   };
 
-  const [items, status, execute] = useAsyncState<VariantT[]>(loadFn, [], { immediate: true });
+  // resetOnExecute 必须关闭：next() 依赖旧 items 做追加，不能由 useAsyncState 在请求前清空。
+  // refresh() 通过 loadMode="reset" 让 loadFn 返回替换数组，语义仍是整体替换。
+  const [items, status, execute] = useAsyncState<VariantT[]>(loadFn, [], { immediate: true, resetOnExecute: false });
 
   // 清空游标，从头重新拉取首屏（语义上的「刷新」）。
   const refresh = async () => {

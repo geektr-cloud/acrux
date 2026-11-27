@@ -12,9 +12,13 @@ const id = computed(() => props.id);
 const { useUpsert } = useTypeStore();
 const [form, issues, status, submit] = useUpsert(id);
 
+const saveErrorText = computed(() => (status.error instanceof Error ? status.error.message : "未知错误"));
+
 const onSave = async () => {
   if (!(await issues.validate())) return;
   await submit();
+  // VueUse 的 useAsyncState 会吞掉异常并写入 status.error，只能靠它判断成败。
+  if (status.error) return;
   emit("close");
 };
 </script>
@@ -52,6 +56,7 @@ const onSave = async () => {
       </Field>
     </FieldGroup>
   </FieldSet>
+  <p v-if="status.error" role="alert" class="mt-2 text-xs text-destructive">保存失败：{{ saveErrorText }}</p>
   <div class="mt-4 flex justify-end gap-2">
     <Button :disabled="status.loading" @click="onSave">保存</Button>
     <Button variant="secondary" :disabled="status.loading" @click="emit('close')">取消</Button>

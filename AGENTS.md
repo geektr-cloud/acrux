@@ -96,13 +96,14 @@ SQLite 注意：`ALTER TABLE ADD COLUMN ... NOT NULL DEFAULT '<literal>'` 可用
   - `const [form, issues, status, submit] = useUpsert(idRef)`
   - `useRemoval(idRef)` → `Removal<T>` 元组，直接传给 `<RemovalButton :ctx="removal" />`
 - 基础 hook：`useAsyncState(promise, initial, opts?)` → `[Ref<T>, { loading, error }, reload]`；`useHonoApi(fn)` 把 Hono RPC 调用包成异步函数；`useValidation(form, schema)` 暴露 `errors` / `valid` / `validate`。
-- 页面外壳：`<PageEntry>` 接收 `loading` / `error` / `items` / `onRetry` / `onCreate`（另有 `title` / `description` 与 `#actions` 插槽）；`<PageDetail>` 接收 `loading` / `error` / `onRetry`。它们是 props，不是 emit 事件。
-- acrux-ui 五组：`base/`（`Icon`、`IconBtn` 等原子件）、`display/`（只读展示）、`fields/`（复合输入）、`page/`（页面外壳与返回）、`actions/`（删除确认、模态表单）。优先用组内组件与 barrel，不要重复裸 `<Button size="icon">` + svg。
+- 页面外壳：`<PageEntry>` / `<PageDetail>` 的 `title` 必填；`loading` / `error` 与各状态文案 props 控制呈现，`PageEntry` 用 `items` 判空，`PageDetail` 用 `empty` 开关，`backTo` / `backLabel` 透传给 `BackButton`。用户意图走 emits（`PageEntry` 的 `create` / `retry`，`PageDetail` 的 `retry`）；默认插槽放内容，另有 `actions` / `skeleton` / `error` / `empty` 插槽。目标 API 见 [`docs/acrux-ui.md`](docs/acrux-ui.md)。
+- acrux-ui 五组（目标职责，详见 [`docs/acrux-ui.md`](docs/acrux-ui.md)）：`base/` 是跨组小型行为原语；`display/` 负责数据呈现与复制/展开/下载/二维码等附属动作；`fields/` 负责受控值编辑与选择；`page/` 负责布局及 loading/error/empty/content；`actions/` 负责确认、删除与模态表单等多步流程。优先用组 barrel，不要重复裸 `<Button size="icon">` + svg。
 - shadcn 基础组件在 `src/components/ui/`（被 ESLint ignore）。`shadcn-vue add` 或手改 `ui/**` 后**立刻** `pnpm --filter kitchen-sink lint`，把 shadcn 自带的格式重写折叠掉。
-- Vue 组件名默认必须多词（`vue/multi-word-component-names`）。acrux-ui 的单词组件可用 `<!-- eslint-disable vue/multi-word-component-names -->` 显式豁免（如 `Select.vue`），或给文件取多词名后在 barrel 改导出名（如 `LucideIcon.vue` → `Icon`）。
+- Vue 组件名默认必须多词（`vue/multi-word-component-names`）。acrux-ui 的单词组件用 `<!-- eslint-disable vue/multi-word-component-names -->` 显式豁免（如 `Icon.vue`、`Select.vue`），或在 barrel 用别名导出多词文件名。
 
 ## acrux-ui registry
 
+- **规范**：唯一详细目标是 [`docs/acrux-ui.md`](docs/acrux-ui.md)。新增或修改组件必须遵守：只用语义 token（不写 zinc/red/cyan 等色阶）；保持方角与单一紧凑密度；图标按钮提供 `aria-label`；只从组 barrel 暴露公共 API；不引入规范外的依赖或抽象。该文是目标规范，当前源码未全部达标，审计按文逐项修正。
 - **权威源**：`apps/kitchen-sink/src/components/acrux-ui/**`（五组）。它在 kitchen-sink 里真实使用（dogfood），因此也被该 app 直接类型检查与 lint。
 - **清单**：`apps/kitchen-sink/registries/acrux-ui.json`，按文件夹一项（`base`、`display`、`fields`、`page`、`actions`）。`files[].path` 形如 `src/components/acrux-ui/<group>/...`；跨组依赖写成 `@acrux/<item>`，基础 shadcn 依赖用裸名（`button`、`table`）；npm 依赖（`@acrux/core`、`date-fns` 等）放 `dependencies`。
 - **构建**：`pnpm --filter kitchen-sink registry:build`，`cwd` 固定在 kitchen-sink，产物写入 `apps/acrux-docs/public/r/acrux-ui/v0/`。`acrux-docs` 的 `dev` / `build` 会先跑它再跑 VitePress，顺序不能反。
