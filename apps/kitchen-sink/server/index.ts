@@ -2,11 +2,18 @@ import { Hono } from "hono";
 import { env } from "cloudflare:workers";
 
 import { memoRoutes } from "@server/core/memos/routes";
+import { typeRoutes } from "@server/core/types/routes";
+import { attachmentRoutes } from "@server/core/attachments/routes";
 import { authRoutes } from "@server/core/auth/routes";
 import { requireAuth } from "@server/middlewares/auth";
 import { ErrorHandler } from "@acrux/server";
 
-export const app = new Hono().use("/api/*", requireAuth).route("/api/auth", authRoutes).route("/api/memos", memoRoutes);
+export const app = new Hono()
+  .use("/api/*", requireAuth)
+  .route("/api/auth", authRoutes)
+  .route("/api/memos", memoRoutes)
+  .route("/api/types", typeRoutes)
+  .route("/api/attachments", attachmentRoutes);
 
 export type AppType = typeof app;
 

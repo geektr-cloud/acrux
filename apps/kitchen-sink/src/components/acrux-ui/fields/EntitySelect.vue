@@ -1,9 +1,10 @@
 <script setup lang="ts" generic="T">
 import { computed, ref } from "vue";
 import { Check, Pencil, SquareCheck, Trash2 } from "@lucide/vue";
+import { Icon } from "@/components/acrux-ui/base";
 import type { AsyncStatus } from "@acrux/core";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { IconBtn } from "@/components/acrux-ui/base";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -94,7 +95,7 @@ const selectAll = () => {
             >
           </template>
           <span v-else class="text-xs text-muted-foreground">{{ placeholder ?? "未选择" }}</span>
-          <Pencil class="size-3 shrink-0 text-muted-foreground" />
+          <Icon :as="Pencil" size="xs" class="text-muted-foreground" />
           <span
             v-if="staleIds.length"
             role="button"
@@ -102,7 +103,7 @@ const selectAll = () => {
             title="清理失效项"
             @click.stop="cleanupStale"
           >
-            <Trash2 class="size-3" />
+            <Icon :as="Trash2" size="xs" />
             清理失效项
           </span>
         </button>
@@ -110,9 +111,7 @@ const selectAll = () => {
       <PopoverContent align="start" side="bottom" class="w-80 max-h-80 flex flex-col">
         <div class="flex items-center gap-1">
           <Input v-model="search" class="h-6 text-xs flex-1" placeholder="搜索..." />
-          <Button variant="ghost" size="icon" class="h-6 w-6 shrink-0" title="全选" @click="selectAll">
-            <SquareCheck class="size-3.5" />
-          </Button>
+          <IconBtn :as="SquareCheck" size="icon-xs" class="shrink-0" title="全选" @click="selectAll" />
         </div>
         <div class="overflow-y-auto flex-1 -mx-1">
           <button

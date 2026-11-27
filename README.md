@@ -1,84 +1,118 @@
-# cfworker-template
+# Arcux
 
-A pnpm-workspace template for building **Cloudflare Workers** apps: a Vue 3 SPA served from the same Worker that exposes a [Hono](https://hono.dev) JSON API, backed by D1 (SQLite) via [Drizzle ORM](https://orm.drizzle.team). It ships with a small frontend abstraction layer (`@acrux/*`), a shadcn-vue component registry, and a VitePress docs site.
+Arcux 是一个 pnpm monorepo，沉淀一套 **Cloudflare Workers 上的全栈类型安全 CRUD 范式**：Vue 3 SPA 与 Hono JSON API 跑在同一个 Worker 里，D1（SQLite）+ Drizzle 负责持久化；前端的集合抽象与服务端的路由工厂抽成 `@acrux/*` workspace 包复用；展示层组件通过 shadcn-vue registry 以源码分发。
 
-## What's in the box
+仓库里同时包含一个穷尽演示这些能力的参考应用、一个托管文档与 registry 的 VitePress 站点，以及可复用的抽象包。
 
-This is a single Cloudflare Worker per app:
-
-- **Vue 3 SPA** (Vite, Tailwind 4, shadcn-vue + reka-ui) served via the `ASSETS` binding.
-- **Hono API** mounted at `/api/*`, type-safe end to end via Hono RPC.
-- **D1 + Drizzle** for storage, with schemas that double as the client-side zod validation source.
-- **Signed-cookie auth gate** in front of `/api/*`.
-
-## Monorepo layout
-
-pnpm workspace globbing `apps/*` + `packages/*`. The root `package.json` delegates scripts to the apps via `--filter` and fans out via `-r`.
+## 仓库布局
 
 ```
 apps/
-  kitchen-sink/   the reference app — Vue 3 SPA + Hono API + D1. Exercises every acrux
-                  feature and is the canonical SOURCE for the UI component registry.
-                  (Deploys as the `memos` worker → memos.geektr.cloud.)
-  acrux-docs/     VitePress docs site; also builds + hosts the registry JSON
-                  under /r/acrux-ui/v0/ → acrux.geektr.cloud
+  kitchen-sink/   参考应用：Vue 3 SPA + Hono API + D1，现有 memo / type /
+                  attachment 三类实体。部署为 `memos` Worker
+                  （memos.geektr.cloud），同时是 acrux-ui registry 的权威源。
+  acrux-docs/     VitePress 文档站；构建并同域托管 registry JSON
+                  （acrux.geektr.cloud/r/acrux-ui/v0/）。
+  acme-hub/       独立 checkout 的 registry 消费者，被 .gitignore 排除，
+                  不属于本仓库内容。
 packages/
-  acrux/          @acrux/core           frontend collection / async abstraction layer
-  acrux-server/   @acrux/server         createCrudRoutes factory + HTTP/validation helpers
-  eslint-config/  @acrux/eslint-config  shared ESLint flat config + Prettier config
+  acrux/          @acrux/core           Vue 集合 / 异步 / 校验抽象（元组式 API）
+  acrux-server/   @acrux/server         CRUD / 分页 / cursor 路由工厂 + HTTP / 校验工具
+  eslint-config/  @acrux/eslint-config  共享 ESLint flat config + Prettier 配置
 ```
 
-Extracted packages are **source-only** (`exports` points at `src/index.ts`; no build step — Vite + vue-tsc resolve the `.ts` directly). `@acrux/server` carries no `cloudflare:workers` coupling.
+`@acrux/core`、`@acrux/server` 是 **source-only** 包：`exports` 直接指向 `src/index.ts`，没有构建步骤，Vite 与 vue-tsc 直接编译源码。
 
-## Requirements
+## 要求
 
-- **pnpm** (see `packageManager` in `package.json`)
-- **Node** `^20.19` or `>=22.12`
+- **pnpm** `11.5.0`（见根 `package.json` 的 `packageManager`）
+- **Node** `^20.19.0` 或 `>=22.12.0`
 
-## Getting started
+## 快速开始
 
 ```sh
 pnpm install
-pnpm dev          # Vite dev server with @cloudflare/vite-plugin (Workers runtime + D1 local)
 ```
 
-`pnpm dev` runs real Worker code through `@cloudflare/vite-plugin` — there's no separate Node server.
+首次启动前，先把本地 D1 的迁移按顺序应用一次（每个 `apps/kitchen-sink/drizzle/<migration>/migration.sql` 只需执行一次）：
 
-## Scripts (from repo root)
+```sh
+cd apps/kitchen-sink
+pnpm exec wrangler d1 execute main --local --file=drizzle/<migration>/migration.sql
+```
 
-| Command | What it does |
-| --- | --- |
-| `pnpm dev` | Dev server (Workers runtime + local D1) for `kitchen-sink` |
-| `pnpm build` | `vue-tsc --build` type-check + `vite build` |
-| `pnpm preview` | Build, then `wrangler dev` against the built bundle |
-| `pnpm deploy` | Build + `wrangler deploy` |
-| `pnpm type-check` | `pnpm -r type-check` across all packages |
-| `pnpm lint` | `pnpm -r lint` (each package runs `eslint --fix` then `prettier --write`) |
-| `pnpm test` / `pnpm test:run` | `pnpm -r test` (vitest, for pure-logic modules) |
-| `pnpm docs:dev` / `docs:build` / `docs:deploy` | The `acrux-docs` VitePress site |
+本地 Worker 需要 `API_TOKEN`。在 `apps/kitchen-sink/.dev.vars`（已被 git 忽略）中配置，例如：
 
-App-specific scripts (e.g. `cf-typegen`, `registry:build`) live in `apps/kitchen-sink` — run them with `pnpm --filter kitchen-sink <script>` or `cd apps/kitchen-sink`.
+```sh
+API_TOKEN=dev-token
+```
 
-## Database (D1 + Drizzle)
+然后启动开发服务器：
 
-Schema lives in `apps/kitchen-sink/server/db/schema.ts`; types are derived via `$inferSelect` / `$inferInsert` (no codegen). Schema-change flow:
+```sh
+cd ../..
+pnpm dev
+```
 
-1. Edit `server/db/schema.ts`.
-2. Update the matching `server/core/<entity>/schema.ts` (zod fields; an `assert<Equals<...>>` fails type-check if zod drifts from the drizzle type).
-3. `pnpm drizzle-kit generate` (run from `apps/kitchen-sink`).
-4. Apply local: `wrangler d1 execute main --local --file=drizzle/<migration>/migration.sql`
-5. Apply remote before deploy: same command with `--remote`.
+打开终端输出的本地地址，用用户名 `root` + 上面设置的 `API_TOKEN` 登录。界面文案为 zh-CN。
 
-## Component registry
+`pnpm dev` 通过 `@cloudflare/vite-plugin` 运行真实 Worker 代码和本地 D1，没有独立的 Node 服务端。
 
-`apps/kitchen-sink/src/components/acrux-ui/**` is the canonical source for a **shadcn-vue registry** that distributes the display / fields / page / actions shells as editable _source_ (shadcn model, not an npm package). `acrux-docs` builds and hosts it. Consume it from another app by adding to `components.json`:
+## 常用命令
+
+根 `package.json` 的脚本委托给具体 app，或通过 `pnpm -r` 扇出：
+
+| 命令                                           | 作用                                                                    |
+| ---------------------------------------------- | ----------------------------------------------------------------------- |
+| `pnpm dev`                                     | kitchen-sink 开发服务器（Workers 运行时 + 本地 D1）                     |
+| `pnpm build`                                   | `vue-tsc --build` 类型检查 + `vite build`                               |
+| `pnpm preview`                                 | 构建后用 `wrangler dev` 预览                                            |
+| `pnpm deploy`                                  | 构建并部署 kitchen-sink（生产）                                         |
+| `pnpm type-check`                              | `pnpm -r type-check`，所有包                                            |
+| `pnpm test` / `pnpm test:run`                  | Vitest（watch / 单次）                                                  |
+| `pnpm lint`                                    | `pnpm -r lint`（包含 `eslint --fix` 与 `prettier --write`，会改写文件） |
+| `pnpm docs:dev` / `docs:build` / `docs:deploy` | acrux-docs 文档站；`dev` / `build` 会先构建 registry                    |
+
+App 专属脚本用 `pnpm --filter kitchen-sink <script>`，或进入 `apps/kitchen-sink` 直接运行，例如 `cf-typegen`、`registry:build`、`drizzle-kit generate`。
+
+注意：`apps/acme-hub` 虽然被 git 忽略，pnpm 的 `apps/*` workspace glob 仍会把它纳入 `pnpm -r`。面向单个应用的操作优先用 `pnpm --filter <app> <script>`，避免误改独立仓库。
+
+## 数据库
+
+Schema 在 `apps/kitchen-sink/server/db/schema.ts`，类型由 `$inferSelect` / `$inferInsert` 推导。改表时同步 `server/core/<entity>/schema.ts`（`assert<Equals<...>>` 会在 zod 与 drizzle 漂移时报错），再生成并应用迁移：
+
+```sh
+cd apps/kitchen-sink
+pnpm drizzle-kit generate
+pnpm exec wrangler d1 execute main --local --file=drizzle/<migration>/migration.sql   # 本地
+pnpm exec wrangler d1 execute main --remote --file=drizzle/<migration>/migration.sql # 部署前
+```
+
+主键使用应用层 UUIDv7，时间戳由数据库生成；详细工作流和 SQLite 注意事项见 [AGENTS.md](AGENTS.md)。
+
+## 组件 registry
+
+`apps/kitchen-sink/src/components/acrux-ui/**` 是 shadcn-vue registry 的权威源，按 `base` / `display` / `fields` / `page` / `actions` 五组装载。`apps/acrux-docs` 通过构建脚本组织 registry 生成与发布。
+
+在消费端 `components.json` 中配置命名空间：
 
 ```json
-{ "registries": { "@acrux": "https://acrux.geektr.cloud/r/acrux-ui/v0/{name}.json" } }
+{
+  "registries": {
+    "@acrux": "https://acrux.geektr.cloud/r/acrux-ui/v0/{name}.json"
+  }
+}
 ```
 
-then `npx shadcn-vue add @acrux/<item>` (`display`, `fields`, `page`, `actions`).
+然后安装：
 
-## Project conventions
+```sh
+npx shadcn-vue add @acrux/page
+```
 
-Architecture, the per-entity layout, auth, the acrux store/hook contracts, and the full schema-change + registry workflows are documented in [CLAUDE.md](CLAUDE.md).
+## 文档
+
+- [AGENTS.md](AGENTS.md) — 面向编码 agent 的操作规则、目录边界与验证方式
+- [CONTEXT.md](CONTEXT.md) — 项目特有的领域术语与概念边界
+- [docs/adr/](docs/adr/) — 难以逆转的架构决策记录
+- [apps/acrux-docs](apps/acrux-docs/) — 文档站源码；线上站点与 registry：<https://acrux.geektr.cloud>

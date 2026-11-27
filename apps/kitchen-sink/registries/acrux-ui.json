@@ -4,12 +4,25 @@
   "homepage": "https://github.com/geektr-cloud/cfworker-template",
   "items": [
     {
+      "name": "base",
+      "type": "registry:component",
+      "title": "Base",
+      "description": "基础原子组件：Icon lucide 适配 + 默认尺寸、IconBtn 单图标按钮（Button + Icon 组合）。",
+      "dependencies": ["@lucide/vue"],
+      "registryDependencies": ["button"],
+      "files": [
+        { "path": "src/components/acrux-ui/base/index.ts", "type": "registry:component" },
+        { "path": "src/components/acrux-ui/base/LucideIcon.vue", "type": "registry:component" },
+        { "path": "src/components/acrux-ui/base/IconBtn.vue", "type": "registry:component" }
+      ]
+    },
+    {
       "name": "display",
       "type": "registry:component",
       "title": "Display",
       "description": "只读数据展示组件组：DataView/DataItem/VSeparator 容器、CopyBtn/CopyTag 复制、Link/Route 链接、MultiLine 多行、DateFormatter 时间、QrBtn/QrModal 二维码。",
       "dependencies": ["@vueuse/core", "date-fns", "qrcode", "vue-final-modal", "@lucide/vue"],
-      "registryDependencies": ["badge", "button", "card", "separator"],
+      "registryDependencies": ["@acrux/base", "badge", "button", "card", "separator"],
       "files": [
         { "path": "src/components/acrux-ui/display/index.ts", "type": "registry:component" },
         { "path": "src/components/acrux-ui/display/DataView.ts", "type": "registry:component" },
@@ -19,22 +32,26 @@
         { "path": "src/components/acrux-ui/display/Route.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/display/MultiLine.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/display/DateFormatter.vue", "type": "registry:component" },
+        { "path": "src/components/acrux-ui/display/Pem.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/display/QrBtn.vue", "type": "registry:component" },
-        { "path": "src/components/acrux-ui/display/QrModal.vue", "type": "registry:component" }
+        { "path": "src/components/acrux-ui/display/QrModal.vue", "type": "registry:component" },
+        { "path": "src/components/acrux-ui/display/Token.vue", "type": "registry:component" },
+        { "path": "src/components/acrux-ui/display/UUID.vue", "type": "registry:component" }
       ]
     },
     {
       "name": "fields",
       "type": "registry:component",
       "title": "Fields",
-      "description": "复合输入组件组：MultiLineInput 多行文本、JsonTextArea JSON 文本域、EntitySelect 实体多选。",
+      "description": "复合输入组件组：MultiLineInput 多行文本、JsonTextArea JSON 文本域、EntitySelect 实体多选、Select 单选下拉。",
       "dependencies": ["@acrux/core", "@lucide/vue"],
-      "registryDependencies": ["button", "input", "popover", "skeleton", "textarea"],
+      "registryDependencies": ["@acrux/base", "button", "input", "popover", "select", "skeleton", "textarea"],
       "files": [
         { "path": "src/components/acrux-ui/fields/index.ts", "type": "registry:component" },
         { "path": "src/components/acrux-ui/fields/MultiLineInput.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/fields/JsonTextArea.vue", "type": "registry:component" },
-        { "path": "src/components/acrux-ui/fields/EntitySelect.vue", "type": "registry:component" }
+        { "path": "src/components/acrux-ui/fields/EntitySelect.vue", "type": "registry:component" },
+        { "path": "src/components/acrux-ui/fields/Select.vue", "type": "registry:component" }
       ]
     },
     {
@@ -57,7 +74,7 @@
       "title": "Actions",
       "description": "破坏性/交互操作组：RemovalButton 删除确认按钮、ConfirmPopover + useConfirmPopover 行内锚定确认、useFormModel 模态表单。",
       "dependencies": ["@acrux/core", "vue-final-modal", "vue-router", "@lucide/vue"],
-      "registryDependencies": ["button", "card", "popover", "spinner"],
+      "registryDependencies": ["@acrux/base", "button", "card", "popover", "spinner"],
       "files": [
         { "path": "src/components/acrux-ui/actions/index.ts", "type": "registry:component" },
         { "path": "src/components/acrux-ui/actions/RemovalButton.vue", "type": "registry:component" },

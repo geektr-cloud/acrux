@@ -5,9 +5,10 @@ import { Label } from "@/components/ui/label";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Switch } from "@/components/ui/switch";
 import { useMemoStore } from "@/stores/memos";
+import { useTypeStore } from "@/stores/types";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { MultiLineInput, JsonTextArea } from "@/components/acrux-ui/fields";
+import { MultiLineInput, JsonTextArea, Select } from "@/components/acrux-ui/fields";
 import { Link as LinkIcon } from "@lucide/vue";
 
 const props = defineProps<{ id: string | undefined }>();
@@ -16,6 +17,10 @@ const emit = defineEmits<{ (e: "close"): void }>();
 const id = computed(() => props.id);
 const { useUpsert } = useMemoStore();
 const [form, issues, status, submit] = useUpsert(id);
+
+// 分类下拉用缓存集合的全部分类填充。
+const { useAll: useAllTypes } = useTypeStore();
+const [types, typesStatus] = useAllTypes();
 
 const onSave = async () => {
   if (!(await issues.validate())) return;
@@ -68,6 +73,17 @@ const onSave = async () => {
           />
         </InputGroup>
         <FieldError :errors="issues.errors('link')" />
+      </Field>
+      <Field>
+        <FieldLabel for="typeId">分类</FieldLabel>
+        <Select
+          v-model="form.typeId"
+          :items="types"
+          :status="typesStatus"
+          :transform-fn="(t) => ({ value: t.id, label: t.name || t.id.slice(0, 8) })"
+          placeholder="未分类"
+          clearable
+        />
       </Field>
       <Field>
         <FieldLabel>标签</FieldLabel>

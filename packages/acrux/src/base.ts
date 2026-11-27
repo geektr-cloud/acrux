@@ -9,14 +9,18 @@ export type BaseId = string;
 export type BaseData = { id: BaseId };
 
 /**
- * 分页信息结构
+ * 分页信息结构（offset 式）。
+ * 驱动状态是 page / limit / total；pages / hasPrev / hasNext 由这三者 compute。
+ * offset 不属于状态——仅在调接口时由 fetchFn 从 page/limit 计算。
  */
 export type Pagination = Reactive<{
-  current: number; // 当前页码
-  pageSize: number; // 每页大小
-  total: number; // 总条目数
-  totalPages: number; // 总页数
-  go(page: number): void; // 跳转到指定页
+  page: number; // 当前页码（驱动状态，从 1 开始）
+  limit: number; // 每页大小（驱动状态）
+  total: number; // 总条目数（驱动状态）
+  pages: number; // 总页数 = ceil(total / limit)（compute）
+  hasPrev: boolean; // 是否有上一页（compute）
+  hasNext: boolean; // 是否有下一页（compute）
+  go(page: number): void; // 跳转到指定页码
 }>;
 
 /**
@@ -27,13 +31,14 @@ export type Pagination = Reactive<{
 export type AsyncPaginatedList<T> = [...AsyncState<T>, page: Pagination];
 
 /**
- * 游标分页结构
+ * 游标分页结构（cursor 式）。
+ * 核心状态是 cursor / limit / hasMore，贯穿 query 与状态。
  */
 export type Cursor = {
-  key: BaseId; // 游标关键字
-  limit: number; // 单次获取数量限制
-  hasMore: boolean; // 是否还有更多数据
-  next(): Promise<void>; // 获取下一页数据
+  cursor: BaseId | null; // 下一页游标，null 表示从头（核心状态）
+  limit: number; // 单次获取数量限制（核心状态）
+  hasMore: boolean; // 是否还有更多数据（核心状态）
+  next(): Promise<void>; // 获取下一页（累积追加）
 };
 
 /**

@@ -18,7 +18,7 @@
 
 ### `useCachedCollection(opts)`
 
-内存排序集合 → `{ useAll, useItem, useRemoval, useUpsert }`。
+内存排序集合 → `{ useAll, useItem, useRemoval, useUpsert, refreshIfStale }`。`opts.maxAge`(ms) 必填：每个 `use*` 调用时按它做一次 `refreshIfStale()`，缓存超过 `maxAge` 即重拉（加载中则跳过）。
 
 ### `useValidation(form, standardSchema)`
 

@@ -1,0 +1,7 @@
+# workspace 包以 TypeScript 源码被消费
+
+**Status**: accepted
+
+`@acrux/core` 与 `@acrux/server` 的 `exports` 直接指向 `src/index.ts`，不生成 `dist`。Vite、vue-tsc 与消费方 app 直接编译 workspace 源码，只有一份事实来源，不会出现「改了源码但忘了 rebuild」的陈旧产物，也不需要维护 watch 构建。
+
+代价是这些包不能被直接发布或预编译给外部消费者，消费方必须能编译 TypeScript；包边界只靠导入约定维持，而不是构建产物。替代方案（tsup / rollup 预构建）会引入双份产物、sourcemap 与 watch 链，对当前规模的内部 workspace 不值得。

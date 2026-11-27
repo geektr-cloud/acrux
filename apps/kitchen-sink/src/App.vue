@@ -3,7 +3,7 @@ import { computed } from "vue";
 import { RouterLink, RouterView, useRoute, useRouter } from "vue-router";
 import { ModalsContainer } from "vue-final-modal";
 import { LogOut } from "@lucide/vue";
-import { Button } from "@/components/ui/button";
+import { IconBtn } from "@/components/acrux-ui/base";
 import { useAuthStore } from "@/stores/auth";
 
 const route = useRoute();
@@ -34,17 +34,11 @@ const onLogout = async () => {
       </RouterLink>
       <nav class="flex items-center gap-4 text-sm">
         <RouterLink to="/" :class="navLinkClass(memosActive)"> Memos </RouterLink>
+        <RouterLink to="/types" :class="navLinkClass(route.name === 'types')"> 分类 </RouterLink>
+        <RouterLink to="/attachments" :class="navLinkClass(route.name === 'attachments')"> 附件 </RouterLink>
       </nav>
       <div class="ml-auto">
-        <Button
-          v-if="auth.authenticated && route.name !== 'login'"
-          variant="ghost"
-          size="icon"
-          title="登出"
-          @click="onLogout"
-        >
-          <LogOut />
-        </Button>
+        <IconBtn v-if="auth.authenticated && route.name !== 'login'" :as="LogOut" title="登出" @click="onLogout" />
       </div>
     </header>
     <main class="bg-zinc-950">

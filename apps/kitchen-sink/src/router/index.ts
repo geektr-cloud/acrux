@@ -2,6 +2,8 @@ import { createRouter, createWebHistory } from "vue-router";
 import LoginPage from "../views/auth/LoginPage.vue";
 import MemoPage from "../views/memo/MemoPage.vue";
 import MemoDetailPage from "../views/memo/MemoDetailPage.vue";
+import TypePage from "../views/type/TypePage.vue";
+import AttachmentPage from "../views/attachment/AttachmentPage.vue";
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -21,6 +23,16 @@ const router = createRouter({
       path: "/memos/:id",
       name: "memo-detail",
       component: MemoDetailPage,
+    },
+    {
+      path: "/types",
+      name: "types",
+      component: TypePage,
+    },
+    {
+      path: "/attachments",
+      name: "attachments",
+      component: AttachmentPage,
     },
   ],
 });

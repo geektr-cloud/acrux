@@ -11,9 +11,8 @@ import Button from "@/components/ui/button/Button.vue";
 const props = defineProps<{
   loading?: boolean;
   error?: unknown;
+  onRetry?: () => void;
 }>();
-
-defineEmits<{ (e: "retry"): void }>();
 
 const errorMessage = computed(() => (props.error instanceof Error ? props.error.message : String(props.error ?? "")));
 </script>
@@ -58,7 +57,7 @@ const errorMessage = computed(() => (props.error instanceof Error ? props.error.
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <Button variant="secondary" @click="$emit('retry')"> <RotateCcw />重试 </Button>
+            <Button v-if="onRetry" variant="secondary" @click="onRetry()"> <RotateCcw />重试 </Button>
           </EmptyContent>
         </Empty>
       </CardContent>

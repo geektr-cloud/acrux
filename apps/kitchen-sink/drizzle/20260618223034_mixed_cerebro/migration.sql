@@ -1,0 +1,1 @@
+CREATE INDEX `MemoAttachment_attachmentId_idx` ON `MemoAttachment` (`attachmentId`);

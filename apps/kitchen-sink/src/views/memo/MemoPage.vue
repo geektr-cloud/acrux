@@ -1,29 +1,81 @@
 <script setup lang="ts">
+import { computed, ref, watch } from "vue";
 import { useMemoStore } from "@/stores/memos";
+import { useTypeStore } from "@/stores/types";
 import MemoList from "./MemoList.vue";
 import MemoEditor from "./MemoEditor.vue";
 import { PageEntry } from "@/components/acrux-ui/page";
+import { IconBtn } from "@/components/acrux-ui/base";
 import { useFormModel } from "@/components/acrux-ui/actions";
+import { Input } from "@/components/ui/input";
+import { ChevronLeft, ChevronRight } from "@lucide/vue";
 
-const { useAll, refreshIfStale } = useMemoStore();
+const store = useMemoStore();
+const { useAll } = store;
 const { create } = useFormModel(MemoEditor);
 
-const [items, status, refresh] = useAll();
+const [items, status, refresh, page] = useAll();
 
-// 进入页面时，若列表数据已超过 30s 则重新拉取。
-void refreshIfStale(30_000);
+// 分类下拉数据。
+const { useAll: useAllTypes } = useTypeStore();
+const [types] = useAllTypes();
+
+// 本地 search / typeId → 序列化进 store.filter（JSON）。store debounce 后自动回到第 1 页重拉。
+const search = ref("");
+const typeId = ref("");
+watch([search, typeId], ([s, t]) => {
+  const f: { search?: string; typeId?: string } = {};
+  if (s) f.search = s;
+  if (t) f.typeId = t;
+  const json = JSON.stringify(f);
+  store.filter = json === "{}" ? "" : json;
+});
+
+const rangeLabel = computed(() => `第 ${page.page} / ${page.pages} 页 · 共 ${page.total} 条`);
 </script>
 
 <template>
   <PageEntry
     title="Memos"
-    description="随手记录灵感与想法"
+    description="随手记录灵感与想法（offset 分页）"
     :loading="status.loading"
     :error="status.error"
     :items="items"
-    @retry="void refresh()"
-    @create="create()"
+    :on-retry="() => refresh()"
+    :on-create="create"
   >
+    <template #actions>
+      <Input v-model="search" class="w-48" placeholder="搜索标题/内容..." aria-label="搜索 memo 标题或内容" />
+      <select
+        v-model="typeId"
+        aria-label="按分类筛选"
+        class="dark:bg-input/30 border-input h-8 rounded-none border bg-transparent px-2.5 py-1 text-xs outline-none"
+      >
+        <option value="">全部分类</option>
+        <option v-for="t in types" :key="t.id" :value="t.id">{{ t.name || t.id.slice(0, 8) }}</option>
+      </select>
+    </template>
+
     <MemoList />
+
+    <div v-if="items.length > 0" class="flex items-center justify-between pt-2 text-xs text-zinc-500">
+      <span>{{ rangeLabel }}</span>
+      <div class="flex items-center gap-2">
+        <IconBtn
+          :as="ChevronLeft"
+          variant="secondary"
+          aria-label="上一页"
+          :disabled="!page.hasPrev"
+          @click="page.go(page.page - 1)"
+        />
+        <IconBtn
+          :as="ChevronRight"
+          variant="secondary"
+          aria-label="下一页"
+          :disabled="!page.hasNext"
+          @click="page.go(page.page + 1)"
+        />
+      </div>
+    </div>
   </PageEntry>
 </template>

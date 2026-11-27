@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Skeleton } from "@/components/ui/skeleton";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { computed } from "vue";
+import { computed, useSlots } from "vue";
 import { File, FileX, Plus, RotateCcw } from "@lucide/vue";
 import Button from "@/components/ui/button/Button.vue";
 import Spinner from "@/components/ui/spinner/Spinner.vue";
@@ -13,10 +13,11 @@ const props = defineProps<{
   loading?: boolean;
   error?: unknown;
   items?: unknown[] | null;
+  onRetry?: () => void;
+  onCreate?: () => void;
 }>();
 
-defineEmits<{ (e: "retry"): void; (e: "create"): void }>();
-
+const slots = useSlots();
 const errorMessage = computed(() => (props.error instanceof Error ? props.error.message : String(props.error ?? "")));
 </script>
 
@@ -32,14 +33,15 @@ const errorMessage = computed(() => (props.error instanceof Error ? props.error.
         </p>
       </div>
       <div class="flex items-center gap-2">
-        <Button variant="secondary" @click="$emit('retry')">
+        <slot name="actions"></slot>
+        <div v-if="slots.actions" class="bg-border mx-1 h-6 w-px" aria-hidden="true"></div>
+        <Button v-if="onRetry" variant="secondary" aria-label="刷新" @click="onRetry()">
           <Spinner v-if="loading" />
           <RotateCcw v-else />
         </Button>
-        <Button type="primary" @click="$emit('create')">
+        <Button v-if="onCreate" variant="default" aria-label="新建" @click="onCreate()">
           <Plus />
         </Button>
-        <slot name="actions"></slot>
       </div>
     </header>
     <Table v-if="loading">
@@ -69,7 +71,7 @@ const errorMessage = computed(() => (props.error instanceof Error ? props.error.
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Button variant="secondary" @click="$emit('retry')"> <RotateCcw />重试 </Button>
+        <Button v-if="onRetry" variant="secondary" @click="onRetry()"> <RotateCcw />重试 </Button>
       </EmptyContent>
     </Empty>
     <Empty v-if="!loading && items?.length === 0" class="py-24 text-ring">
@@ -80,7 +82,7 @@ const errorMessage = computed(() => (props.error instanceof Error ? props.error.
         <EmptyTitle>暂无数据</EmptyTitle>
       </EmptyHeader>
       <EmptyContent>
-        <Button variant="secondary" @click="$emit('create')"> <Plus />新建 </Button>
+        <Button v-if="onCreate" variant="secondary" @click="onCreate()"> <Plus />新建 </Button>
       </EmptyContent>
     </Empty>
     <slot />

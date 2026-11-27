@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import Route from "@/components/acrux-ui/display/Route.vue";
 import { useMemoStore } from "@/stores/memos";
+import { useTypeStore } from "@/stores/types";
 import MemoEditor from "./MemoEditor.vue";
-import Button from "@/components/ui/button/Button.vue";
+import { Icon, IconBtn } from "@/components/acrux-ui/base";
 import { useConfirmPopover, useFormModel } from "@/components/acrux-ui/actions";
 import { CopyTag, DateFormatter } from "@/components/acrux-ui/display";
 import { File, SquarePen, Trash2 } from "@lucide/vue";
@@ -12,6 +14,13 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 const { useAll, useRemoval } = useMemoStore();
 const [items] = useAll();
 const { update } = useFormModel(MemoEditor);
+
+// typeId → 分类（名称 + 颜色）映射，用缓存集合解析。
+const { useAll: useAllTypes } = useTypeStore();
+const [types] = useAllTypes();
+const typeMap = computed(
+  () => new Map(types.value.map((t) => [t.id, { name: t.name || t.id.slice(0, 8), color: t.color }])),
+);
 
 const removal = useConfirmPopover({
   message: "确定删除该 memo？",
@@ -23,10 +32,11 @@ const removal = useConfirmPopover({
   <div v-if="items.length > 0">
     <removal.ConfirmPopover />
     <Table>
-      <TableCaption>共 {{ items.length }} 条 memo</TableCaption>
+      <TableCaption>当前页 {{ items.length }} 条 memo</TableCaption>
       <TableHeader>
         <TableRow>
           <TableHead>标题 / 内容</TableHead>
+          <TableHead>分类</TableHead>
           <TableHead>标签</TableHead>
           <TableHead>状态</TableHead>
           <TableHead>更新</TableHead>
@@ -41,6 +51,17 @@ const removal = useConfirmPopover({
             </Route>
           </TableCell>
           <TableCell>
+            <Badge v-if="row.typeId" variant="secondary" class="gap-1.5">
+              <span
+                v-if="typeMap.get(row.typeId)?.color"
+                class="inline-block size-2 rounded-full border border-zinc-600"
+                :style="{ backgroundColor: typeMap.get(row.typeId)!.color }"
+              />
+              {{ typeMap.get(row.typeId)?.name ?? "未知" }}
+            </Badge>
+            <span v-else class="text-zinc-500">—</span>
+          </TableCell>
+          <TableCell>
             <CopyTag v-for="tag in row.tags" :key="tag" :value="tag" variant="secondary" class="mr-1 inline-flex" />
           </TableCell>
           <TableCell>
@@ -51,22 +72,17 @@ const removal = useConfirmPopover({
             <DateFormatter :value="row.updatedAt" format="distance" />
           </TableCell>
           <TableCell>
-            <Button variant="ghost" size="icon" as-child>
+            <IconBtn as-child>
               <RouterLink :to="{ name: 'memo-detail', params: { id: row.id } }">
-                <File />
+                <Icon :as="File" />
               </RouterLink>
-            </Button>
-            <Button variant="ghost" size="icon" @click="update(row.id)">
-              <SquarePen />
-            </Button>
-            <Button
-              variant="ghost"
+            </IconBtn>
+            <IconBtn :as="SquarePen" @click="update(row.id)" />
+            <IconBtn
+              :as="Trash2"
               class="text-destructive hover:text-destructive"
-              size="icon"
               @click="(e: MouseEvent) => removal.open(e, row.id)"
-            >
-              <Trash2 />
-            </Button>
+            />
           </TableCell>
         </TableRow>
       </TableBody>

@@ -1,0 +1,120 @@
+# AGENTS.md
+
+面向在本仓库工作的编码 agent。项目简介见 [README.md](README.md)，领域术语见 [CONTEXT.md](CONTEXT.md)，架构决策见 [docs/adr/](docs/adr/)。本文件只写操作规则、目录边界与验证方式。
+
+## 工作区边界
+
+- `apps/kitchen-sink/` — 唯一应用，也是公共组件库的唯一权威源。`server/`、`src/`、`drizzle/`、`wrangler.jsonc`、各 tsconfig 都可改。
+- `apps/acrux-docs/` — VitePress 文档站，同时是 registry 的构建与发布宿主。
+- `packages/acrux/` — `@acrux/core`（前端集合 / 异步 / 校验抽象）。
+- `packages/acrux-server/` — `@acrux/server`（CRUD / 分页 / cursor 路由工厂与 HTTP 工具）。
+- `packages/eslint-config/` — 共享 ESLint flat config + Prettier 配置。
+- `apps/acme-hub/` — 被 `.gitignore` 排除的**独立仓库 checkout**，不是本仓库内容。不要修改或提交。注意 pnpm workspace 的 `apps/*` glob 仍把它当作 importer：根 `pnpm -r`（含 `pnpm lint`、`pnpm test`）会作用到它；跨包命令优先用 `--filter` 限定，避免误改。
+
+生成物只通过对应命令重建，不手改：
+
+- `apps/kitchen-sink/worker-configuration.d.ts` ← `pnpm cf-typegen`
+- `apps/kitchen-sink/drizzle/**/migration.sql` ← `pnpm drizzle-kit generate`
+- `apps/acrux-docs/public/r/**` ← `pnpm registry:build`
+
+`@acrux/core` 与 `@acrux/server` 是 source-only 包（`exports` 指向 `src/index.ts`）。不要给它们加构建步骤或 `dist` 入口。
+
+## 命令
+
+包管理器 pnpm 11.5；Node `^20.19.0` 或 `>=22.12.0`。根脚本委托给 app，或通过 `pnpm -r` 扇出。
+
+- `pnpm dev` / `pnpm build` / `pnpm preview` / `pnpm deploy` — kitchen-sink
+- `pnpm type-check` — 所有包
+- `pnpm test` / `pnpm test:run` — Vitest（watch / 单次）；agent 用 `test:run`
+- `pnpm lint` — `eslint --fix` + `prettier --write`，会改写文件
+- `pnpm docs:dev` / `pnpm docs:build` / `pnpm docs:deploy` — acrux-docs；`dev` / `build` 会先构建 registry
+
+单 app 脚本：`pnpm --filter kitchen-sink <script>`。以下在 `apps/kitchen-sink` 内运行：
+
+- `pnpm drizzle-kit generate` — 生成迁移
+- `pnpm exec wrangler d1 execute main --local --file=drizzle/<migration>/migration.sql` — 应用到本地 D1；`--remote` 应用到生产
+- `pnpm cf-typegen` — 由 `wrangler.jsonc` 重生成 `worker-configuration.d.ts`
+- `pnpm registry:build` — 编译 acrux-ui 到 `apps/acrux-docs/public/r/acrux-ui/v0/`
+
+验证顺序：`pnpm type-check` → 受影响范围内 `pnpm --filter kitchen-sink test:run` → 需要时 `pnpm --filter kitchen-sink lint`。根 `pnpm lint` 会扇出到包括 `acme-hub` 在内的所有 workspace importer 并改写文件，一般不要直接跑。Vitest 发现范围是 `apps/kitchen-sink/{server,src}/**/*.test.ts`（node 环境，主要覆盖协议解析等纯逻辑）；没有 Worker 路由级集成测试环境。
+
+## 实体与数据层
+
+每个实体是 `apps/kitchen-sink/server/core/<entity>/` 下的自包含目录：
+
+```
+schema.ts   zod 4 字段 → 基础对象 → assert<Equals<...>> → newItem → create/upsert API schema
+index.ts    export * as <entity> from "./schema";          （client-safe barrel）
+routes.ts   Hono 路由；导入 @server/db，只在 server/index.ts 通过显式 /routes 路径挂载
+```
+
+`index.ts` 绝不能 re-export `routes.ts`；否则 `@server/db` → `cloudflare:workers` 会被拖进 SPA bundle。
+
+**schema.ts 顺序**：字段级 zod 定义 → 与 drizzle `$inferSelect` 一一对应的基础对象 → `assert<Equals<z.infer<typeof <entity>>, <Entity>>>()`（`tsafe`）→ `export type` → `newItem` → `create.body` / `upsert.body`。DB 管理的 `createdAt` / `updatedAt` 要留在基础对象里满足 assert，再从 create/upsert 中 `.omit()`。
+
+**数据约定**：
+
+- 主键是 `text` + 应用层 UUIDv7（`$defaultFn(() => uuidv7())`），`ORDER BY id` ≈ 创建顺序，cursor 分页以 id 为游标。
+- 时间戳由 DB 侧 `strftime('%Y-%m-%dT%H:%M:%fZ', 'now')` 生成；`updatedAt` 另加 `$onUpdate`，只对 `db.update()` 生效。
+- zod 4：用 `z.uuid()`（不用 `z.string().uuid()`）、`z.json()`（任意 JSON 列）。
+- `noUncheckedIndexedAccess` 开启；索引访问要处理 `undefined`。
+
+**路由工厂**：三个工厂共享 5 个写/读端点，只有 `GET /` 不同，且与前端集合 hook 一一对应：
+
+| 工厂                    | 前端 hook                | `GET /`                                          |
+| ----------------------- | ------------------------ | ------------------------------------------------ |
+| `createCrudRoutes`      | `useCachedCollection`    | 全量 `Row[]`                                     |
+| `createPaginatedRoutes` | `usePaginatedCollection` | `?page&limit&filter` → `{ items, total }`        |
+| `createCursorRoutes`    | `useCursorCollection`    | `?cursor&limit&filter` → `{ items, nextCursor }` |
+
+- `filterWhere: (filter: string) => SQL | undefined` 把前端的不透明 filter 串翻译为 WHERE；offset 工厂同时用于列表与 `count()`。
+- 默认字段注入 / 写前改写用 `beforeCreate` / `beforeUpdate`（返回 `Partial<TCreate>` 浅合并）；写后副作用用 `afterCreate` / `afterUpdate`；级联清理用 `beforeDelete`；列表行富化用批量 `serialize`（避免 N+1）。
+- 非 JSON 请求/响应（multipart、Range 流）或非 CRUD 形态才手写 `new Hono()`（或链到 `crudBase`），并复用 `paginatedList` / `cursorList` / `paramId` / `HttpErr` / `clampLimit` / `validJson`。
+- 错误统一 `throw HttpErr(status, message)`；`ErrorHandler` 在 `server/index.ts` 注册，序列化为 `{ status, error }`。
+- `/api/*` 默认经过 `requireAuth`；`/api/auth/*` 按路径前缀放行。新增路由组挂载在 `server/index.ts` 的通配 SPA 兜底之前。
+
+**改表流程**：
+
+1. 改 `server/db/schema.ts`。
+2. 同步 `server/core/<entity>/schema.ts`。
+3. `pnpm drizzle-kit generate`。
+4. `pnpm exec wrangler d1 execute main --local --file=drizzle/<migration>/migration.sql`。
+5. 部署前同命令加 `--remote`。
+6. `pnpm type-check`。
+
+SQLite 注意：`ALTER TABLE ADD COLUMN ... NOT NULL DEFAULT '<literal>'` 可用；不能原地改列的 DEFAULT，需 `CREATE TABLE` → `INSERT … SELECT` → `DROP` → `RENAME`，并重建索引。
+
+**新增实体**：表 → `schema.ts` → `index.ts` → `routes.ts`（工厂）→ 挂载 → 迁移 → `src/stores/<entity>.ts` → `src/views/<entity>/`（Page / List / Editor 必有，需要时加 DetailPage；参考 `src/views/memo/` 或 `src/views/type/`）→ 路由。
+
+## 前端
+
+- 别名：`@/*` → `src/*`，`@server/*` → `server/*`。
+- **导入边界**：SPA 可以**值导入** client-safe 的 `@server/core/<entity>`（该 barrel 只来自 `schema.ts`，用于取 zod、`newItem`、类型）；禁止值导入 `@server/db`、`@server/index`、`@server/core/<entity>/routes`、`@server/middlewares`，这些会把 Worker 运行时拉进前端。其余 `@server/*` 导入用 `import type`（例如 `AppType`）。
+- Store：`src/stores/<entity>.ts` 用对应的 `use*Collection` + `useHonoApi` 包成 Pinia store。cached 集合的 `maxAge` 必填。hook 返回**元组**，不是对象访问器：
+  - `const [items, status, refresh] = useAll()`（cached）
+  - paginated 的 `useAll()` 额外返回 `page`；cursor 的额外返回 `cursor`
+  - `const [form, issues, status, submit] = useUpsert(idRef)`
+  - `useRemoval(idRef)` → `Removal<T>` 元组，直接传给 `<RemovalButton :ctx="removal" />`
+- 基础 hook：`useAsyncState(promise, initial, opts?)` → `[Ref<T>, { loading, error }, reload]`；`useHonoApi(fn)` 把 Hono RPC 调用包成异步函数；`useValidation(form, schema)` 暴露 `errors` / `valid` / `validate`。
+- 页面外壳：`<PageEntry>` 接收 `loading` / `error` / `items` / `onRetry` / `onCreate`（另有 `title` / `description` 与 `#actions` 插槽）；`<PageDetail>` 接收 `loading` / `error` / `onRetry`。它们是 props，不是 emit 事件。
+- acrux-ui 五组：`base/`（`Icon`、`IconBtn` 等原子件）、`display/`（只读展示）、`fields/`（复合输入）、`page/`（页面外壳与返回）、`actions/`（删除确认、模态表单）。优先用组内组件与 barrel，不要重复裸 `<Button size="icon">` + svg。
+- shadcn 基础组件在 `src/components/ui/`（被 ESLint ignore）。`shadcn-vue add` 或手改 `ui/**` 后**立刻** `pnpm --filter kitchen-sink lint`，把 shadcn 自带的格式重写折叠掉。
+- Vue 组件名默认必须多词（`vue/multi-word-component-names`）。acrux-ui 的单词组件可用 `<!-- eslint-disable vue/multi-word-component-names -->` 显式豁免（如 `Select.vue`），或给文件取多词名后在 barrel 改导出名（如 `LucideIcon.vue` → `Icon`）。
+
+## acrux-ui registry
+
+- **权威源**：`apps/kitchen-sink/src/components/acrux-ui/**`（五组）。它在 kitchen-sink 里真实使用（dogfood），因此也被该 app 直接类型检查与 lint。
+- **清单**：`apps/kitchen-sink/registries/acrux-ui.json`，按文件夹一项（`base`、`display`、`fields`、`page`、`actions`）。`files[].path` 形如 `src/components/acrux-ui/<group>/...`；跨组依赖写成 `@acrux/<item>`，基础 shadcn 依赖用裸名（`button`、`table`）；npm 依赖（`@acrux/core`、`date-fns` 等）放 `dependencies`。
+- **构建**：`pnpm --filter kitchen-sink registry:build`，`cwd` 固定在 kitchen-sink，产物写入 `apps/acrux-docs/public/r/acrux-ui/v0/`。`acrux-docs` 的 `dev` / `build` 会先跑它再跑 VitePress，顺序不能反。
+- **发布**：`acrux-docs` 把 `public/` 原样带入产物，同域托管在 `/r/acrux-ui/v0/{name}.json`（生产 `acrux.geektr.cloud`）。
+- **消费**：在 `components.json` 配 `registries`，再 `npx shadcn-vue add @acrux/<item>`。不要在消费端 `components.json` 写 `"font"`，它会在每次 add 时重复注入 Google Fonts `@import`。
+- **本地端到端验证**：构建后把 `apps/acrux-docs/public/r/` 用静态服务器（例如 `python3 -m http.server 8799`）起起来，临时把消费端 `registries` 指向 `http://127.0.0.1:8799/acrux-ui/v0/{name}.json`，验证完改回生产 URL。
+- **改组件**：改源 → 更新 manifest（文件列表 / 依赖）→ 本地 `registry:build` 验证 → 提醒消费者（如 `apps/acme-hub`）重新 add 并合并。跨组引用用 `@/components/acrux-ui/<group>`，基础组件用 `@/components/ui/*`。
+- shadcn-vue 2.7.x 尚未实现 `--dry-run` / `--diff` / `--view`，不要依赖。
+
+## 其他规则
+
+- **生成文件**：不手改 `worker-configuration.d.ts`；加 binding 时先改 `wrangler.jsonc`，再 `pnpm cf-typegen`。当前绑定：`DB`（D1 `main`）、`kv`、`ASSETS`；secret `API_TOKEN` 同时是登录密码与签名 cookie 的 HMAC 密钥。
+- **依赖**：增删用 `pnpm add` / `pnpm uninstall`（同时更新 `package.json` 与 lockfile）；不要手改依赖后跑 `pnpm install`，除非 CLI 表达不了并说明原因。跨 major 升级单独验证。
+- **Lint / 格式**：所有包共用 `@acrux/eslint-config`；改规则只改 `packages/eslint-config`。不要用与共享 Prettier 配置冲突的手工格式。
+- **提交**：不做 `git commit` / `push` / `reset` / `rebase` 等写操作，除非任务明确授权。
