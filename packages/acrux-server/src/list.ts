@@ -2,7 +2,7 @@ import { and, asc, count, desc, gt, lt, type SQL } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 
-export type Db = DrizzleD1Database<Record<string, unknown>>;
+export type Db = DrizzleD1Database;
 
 /** query builder 在精确表泛型上会报错，统一窄化到这个基底，调用方在边界还原 Row。 */
 type AnyTable = SQLiteTable & { id: SQLiteColumn };

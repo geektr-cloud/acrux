@@ -59,9 +59,7 @@ const downloadFile = () => {
   <div v-if="value" class="flex flex-col gap-1 min-w-0">
     <div class="inline-flex items-center gap-1 min-w-0">
       <div class="flex flex-col min-w-0">
-        <code v-for="(h, i) in hashes" :key="i" class="truncate text-xs">
-          SHA256:{{ h.fingerprint }}
-        </code>
+        <code v-for="(h, i) in hashes" :key="i" class="truncate text-xs"> SHA256:{{ h.fingerprint }} </code>
       </div>
       <VSeparator />
       <IconBtn v-if="copy" size="icon-xs" class="cursor-pointer shrink-0" @click="doCopy(value)">

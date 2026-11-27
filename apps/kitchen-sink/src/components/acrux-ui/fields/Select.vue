@@ -59,6 +59,7 @@ const clear = () => emit("update:modelValue", null);
         type="button"
         class="absolute right-8 text-muted-foreground hover:text-foreground"
         title="清除"
+        @pointerdown.stop.prevent
         @click.stop="clear"
       >
         <X class="size-4" />

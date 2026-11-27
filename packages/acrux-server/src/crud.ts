@@ -39,7 +39,11 @@ export interface CrudBaseOptions<TTable extends CrudTable, TCreate extends objec
    * 更新前钩子（PUT /:id 与 PUT / 带 id 分支）。抛错即中止。
    * 返回 Partial<TCreate> 则浅合并入写库数据；返回 void 则不变。
    */
-  beforeUpdate?: (id: string, data: Partial<TCreate>, db: Db) => Promise<Partial<TCreate> | void> | Partial<TCreate> | void;
+  beforeUpdate?: (
+    id: string,
+    data: Partial<TCreate>,
+    db: Db,
+  ) => Promise<Partial<TCreate> | void> | Partial<TCreate> | void;
   /** 更新后钩子。row 为更新后的完整行。 */
   afterUpdate?: (row: InferSelectModel<TTable>, db: Db) => Promise<void>;
   /**
@@ -118,7 +122,7 @@ export const crudBase = <TTable extends CrudTable, TCreate extends object, TUpse
       const { id } = c.req.valid("param");
       if (!(await findById(id))) throw HttpErr(404, notFound);
       if (beforeDelete) await beforeDelete(id, db);
-      const [row] = await db.delete(table).where(eq(table.id, id)).returning();
+      const [row] = (await db.delete(table).where(eq(table.id, id)).returning()) as Row[];
       if (afterDelete) await afterDelete(row as Row, db);
       return c.json(row as Row);
     });

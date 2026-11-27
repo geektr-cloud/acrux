@@ -39,9 +39,22 @@ export const useResponse = async <Dto, Out = Dto>(
   return transform((await r.json()) as Dto);
 };
 
-export const useHonoApi = <Dto, Out = Dto, Arg extends unknown[] = unknown[]>(
-  api: (...args: Arg) => Promise<ClientResponse<Dto, ContentfulStatusCode, "json">>,
-  transform: (dto: Dto) => Out = (dto: Dto) => dto as unknown as Out,
+type JsonResponse<Dto> = ClientResponse<Dto, ContentfulStatusCode, "json">;
+
+/**
+ * 路由的返回类型现在会同时带上成功响应与 @hono/zod-validator 的 400 失败响应。
+ * 取非 400 分支作为数据 DTO，避免客户端推断落到 ZodSafeParseError。
+ */
+type SuccessDto<T> =
+  T extends ClientResponse<infer Dto, infer Status, "json"> ? ([Status] extends [400] ? never : Dto) : never;
+
+type AnyApi = (...args: never[]) => Promise<unknown>;
+type ResultDto<F extends AnyApi> = SuccessDto<Awaited<ReturnType<F>>>;
+
+export const useHonoApi = <F extends AnyApi, Out = ResultDto<F>>(
+  api: F,
+  transform: (dto: ResultDto<F>) => Out = (dto: ResultDto<F>) => dto as unknown as Out,
 ) => {
-  return (...args: Parameters<typeof api>) => useResponse(api(...args), transform);
+  return (...args: Parameters<F>) =>
+    useResponse<ResultDto<F>, Out>(api(...args) as unknown as Promise<JsonResponse<ResultDto<F>>>, transform);
 };

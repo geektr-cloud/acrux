@@ -33,6 +33,7 @@
         { "path": "src/components/acrux-ui/display/MultiLine.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/display/DateFormatter.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/display/Pem.vue", "type": "registry:component" },
+        { "path": "src/components/acrux-ui/display/pem.ts", "type": "registry:component" },
         { "path": "src/components/acrux-ui/display/QrBtn.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/display/QrModal.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/display/Token.vue", "type": "registry:component" },

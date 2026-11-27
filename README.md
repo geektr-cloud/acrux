@@ -26,7 +26,7 @@ packages/
 ## 要求
 
 - **pnpm** `11.5.0`（见根 `package.json` 的 `packageManager`）
-- **Node** `^20.19.0` 或 `>=22.12.0`
+- **Node** `^22.12.0`、`^24.0.0` 或 `>=26.0.0`
 
 ## 快速开始
 
@@ -75,7 +75,7 @@ pnpm dev
 
 App 专属脚本用 `pnpm --filter kitchen-sink <script>`，或进入 `apps/kitchen-sink` 直接运行，例如 `cf-typegen`、`registry:build`、`drizzle-kit generate`。
 
-注意：`apps/acme-hub` 虽然被 git 忽略，pnpm 的 `apps/*` workspace glob 仍会把它纳入 `pnpm -r`。面向单个应用的操作优先用 `pnpm --filter <app> <script>`，避免误改独立仓库。
+注意：`apps/acme-hub` 已被 pnpm workspace 的 `!apps/acme-hub` 显式排除，不进入根 lockfile，也不受 `pnpm -r` 影响；它的依赖与命令在独立仓库内处理。面向单个应用的操作仍优先用 `pnpm --filter <app> <script>`。
 
 ## 数据库
 

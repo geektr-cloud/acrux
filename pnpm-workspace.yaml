@@ -1,5 +1,6 @@
 packages:
   - "apps/*"
+  - "!apps/acme-hub"
   - "packages/*"
 
 allowBuilds:
@@ -10,8 +11,19 @@ allowBuilds:
   workerd: true
 minimumReleaseAgeExclude:
   - "@lucide/vue"
-  - "@geektr/acme-dns01"
-  - "@geektr/vue-fetch-event-source"
+  - hono@4.13.23
+  - reka-ui@2.12.0
+  - "@cloudflare/workerd-darwin-64@1.20261127.1"
+  - "@cloudflare/workerd-darwin-arm64@1.20261127.1"
+  - "@cloudflare/workerd-linux-64@1.20261127.1"
+  - "@cloudflare/workerd-linux-arm64@1.20261127.1"
+  - "@cloudflare/workerd-windows-64@1.20261127.1"
+  - "@cloudflare/workers-utils@0.58.0"
+  - "@eslint/config-array@0.23.7"
+  - eslint@10.16.0
+  - miniflare@5.20261127.0-beta
+  - workerd@1.20261127.1
+  - wrangler@4.169.0
 onlyBuiltDependencies:
   - vue-demi
   - workerd

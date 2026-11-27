@@ -23,7 +23,7 @@ const submit = () =>
 </script>
 
 <template>
-  <Popover :open="open">
+  <Popover v-model:open="open">
     <PopoverAnchor :reference="anchor" />
     <PopoverPortal>
       <PopoverContent side="left" class="w-auto">

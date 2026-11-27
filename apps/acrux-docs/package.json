@@ -14,7 +14,8 @@
     "deploy": "pnpm run build && wrangler pages deploy .vitepress/dist --project-name acrux-docs --branch main"
   },
   "devDependencies": {
+    "typescript": "~5.9.3",
     "vitepress": "^1.6.4",
-    "wrangler": "^4.101.0"
+    "wrangler": "^4.169.0"
   }
 }

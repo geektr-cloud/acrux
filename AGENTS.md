@@ -9,7 +9,7 @@
 - `packages/acrux/` — `@acrux/core`（前端集合 / 异步 / 校验抽象）。
 - `packages/acrux-server/` — `@acrux/server`（CRUD / 分页 / cursor 路由工厂与 HTTP 工具）。
 - `packages/eslint-config/` — 共享 ESLint flat config + Prettier 配置。
-- `apps/acme-hub/` — 被 `.gitignore` 排除的**独立仓库 checkout**，不是本仓库内容。不要修改或提交。注意 pnpm workspace 的 `apps/*` glob 仍把它当作 importer：根 `pnpm -r`（含 `pnpm lint`、`pnpm test`）会作用到它；跨包命令优先用 `--filter` 限定，避免误改。
+- `apps/acme-hub/` — 被 `.gitignore` 排除的**独立仓库 checkout**，不是本仓库内容。不要修改或提交。pnpm workspace 已用 `!apps/acme-hub` 显式排除：它不进入根 lockfile，也不受根 `pnpm -r` 影响；其依赖与命令在独立仓库内处理。
 
 生成物只通过对应命令重建，不手改：
 
@@ -21,7 +21,7 @@
 
 ## 命令
 
-包管理器 pnpm 11.5；Node `^20.19.0` 或 `>=22.12.0`。根脚本委托给 app，或通过 `pnpm -r` 扇出。
+包管理器 pnpm 11.5；Node `^22.12.0`、`^24.0.0` 或 `>=26.0.0`。根脚本委托给 app，或通过 `pnpm -r` 扇出。
 
 - `pnpm dev` / `pnpm build` / `pnpm preview` / `pnpm deploy` — kitchen-sink
 - `pnpm type-check` — 所有包
@@ -36,7 +36,7 @@
 - `pnpm cf-typegen` — 由 `wrangler.jsonc` 重生成 `worker-configuration.d.ts`
 - `pnpm registry:build` — 编译 acrux-ui 到 `apps/acrux-docs/public/r/acrux-ui/v0/`
 
-验证顺序：`pnpm type-check` → 受影响范围内 `pnpm --filter kitchen-sink test:run` → 需要时 `pnpm --filter kitchen-sink lint`。根 `pnpm lint` 会扇出到包括 `acme-hub` 在内的所有 workspace importer 并改写文件，一般不要直接跑。Vitest 发现范围是 `apps/kitchen-sink/{server,src}/**/*.test.ts`（node 环境，主要覆盖协议解析等纯逻辑）；没有 Worker 路由级集成测试环境。
+验证顺序：`pnpm type-check` → 受影响范围内 `pnpm --filter kitchen-sink test:run` → 需要时 `pnpm --filter kitchen-sink lint`。根 `pnpm lint` 会扇出到所有 workspace importer 并改写文件，一般不要直接跑（`acme-hub` 已排除）。Vitest 发现范围是 `apps/kitchen-sink/{server,src}/**/*.test.ts`（node 环境，主要覆盖协议解析等纯逻辑）；没有 Worker 路由级集成测试环境。
 
 ## 实体与数据层
 
@@ -110,7 +110,8 @@ SQLite 注意：`ALTER TABLE ADD COLUMN ... NOT NULL DEFAULT '<literal>'` 可用
 - **消费**：在 `components.json` 配 `registries`，再 `npx shadcn-vue add @acrux/<item>`。不要在消费端 `components.json` 写 `"font"`，它会在每次 add 时重复注入 Google Fonts `@import`。
 - **本地端到端验证**：构建后把 `apps/acrux-docs/public/r/` 用静态服务器（例如 `python3 -m http.server 8799`）起起来，临时把消费端 `registries` 指向 `http://127.0.0.1:8799/acrux-ui/v0/{name}.json`，验证完改回生产 URL。
 - **改组件**：改源 → 更新 manifest（文件列表 / 依赖）→ 本地 `registry:build` 验证 → 提醒消费者（如 `apps/acme-hub`）重新 add 并合并。跨组引用用 `@/components/acrux-ui/<group>`，基础组件用 `@/components/ui/*`。
-- shadcn-vue 2.7.x 尚未实现 `--dry-run` / `--diff` / `--view`，不要依赖。
+- shadcn-vue 2.9.0：`shadcn-vue diff [component]` 是只读核对本地 ui 与 registry 差异的命令；列出的差异需人工分辨是否为格式差异。`add` 的帮助里虽列出 `--dry-run` / `--diff` / `--view`，但这些选项仍未实现，不要依赖。`shadcn-vue migrate cn` 可把直接使用 clsx/tailwind-merge 的代码迁到官方 `cn` 包。
+- 2.9 的 ui 源码直接从 `cn` 包导入 `{ cn }`；`src/lib/utils.ts` 只保留 `export { cn } from "cn"` 作为兼容别名。新加的 ui 组件不要再从 `@/lib/utils` 引 `cn`。
 
 ## 其他规则
 
