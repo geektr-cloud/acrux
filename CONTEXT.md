@@ -67,8 +67,12 @@ _Avoid_: 把三种形态合并成一个通用分页接口
 _Avoid_: 用 email 或用户名当身份键
 
 **Session（会话）**:
-signed HttpOnly cookie，只保存 opaque identity（`userpass:<username>` 或 `cloudflare:<subject>`），不保存 access token、refresh token 或 claims。signed value 带 `s1.` 用途前缀；OIDC transaction 另用 `tx1.` 且共用同一 secret，不能改名互换。
+signed HttpOnly cookie，只保存 opaque identity（`userpass:<username>`、`cloudflare:<subject>` 或 `passkey:<username>`），不保存 access token、refresh token 或 claims。signed value 带 `s1.` 用途前缀；OIDC transaction 另用 `tx1.`、Passkey challenge 用 `pk1.`，共用同一 secret，不能改名互换。
 _Avoid_: 把 token 或用户资料放进 cookie
+
+**Passkey（单凭据）**:
+手动配置的 WebAuthn 登录流程：整个部署只有一把凭据，由 `PASSKEY_CREDENTIAL_ID` / `PASSKEY_PUBLIC_KEY` 两个 env 值提供，注册结果需人工写入并重启才生效。注册要求已登录，`counter` 固定 0，不做凭据 CRUD、多用户、conditional UI 或自动登录。
+_Avoid_: 把 Passkey 当通用凭据管理器；指望注册后自动启用
 
 **匿名只读 (Anonymous read-only)**:
 参考应用的访问策略：`GET` / `HEAD` 不需要 session；写操作必须已登录并由服务端校验，前端隐藏按钮不是安全边界。

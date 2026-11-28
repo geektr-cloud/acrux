@@ -47,9 +47,10 @@ pnpm exec wrangler d1 execute main --local --file=drizzle/<migration>/migration.
 ```sh
 INITIAL_USER=root
 INITIAL_PASSWORD=dev-password
+PUBLIC_ORIGIN=http://localhost:5173
 ```
 
-`INITIAL_USER` 缺省为 `root`；`INITIAL_PASSWORD` 必填，缺失时 Worker 拒绝启动（无法签名 cookie）。
+`INITIAL_USER` 缺省为 `root`；`INITIAL_PASSWORD` 必填，缺失时 Worker 拒绝启动（无法签名 cookie）。本地通过 Vite 时必须显式配置 `PUBLIC_ORIGIN=http://localhost:5173`：Worker 看到的请求 origin 可能丢掉 5173 端口（变成 `http://localhost`），导致 OIDC 回调与 Passkey 的 origin / rpID 校验不一致。生产改为 `https://memos.geektr.cloud`。
 
 然后启动开发服务器：
 
@@ -58,20 +59,21 @@ cd ../..
 pnpm dev
 ```
 
-打开终端输出的本地地址，用 `INITIAL_USER` + `INITIAL_PASSWORD` 登录。界面文案为 zh-CN。未登录可以浏览列表与详情，创建、修改、删除需要登录。
+打开终端输出的 `http://localhost:5173`，用 `INITIAL_USER` + `INITIAL_PASSWORD` 登录（不要改用 `127.0.0.1`）。界面文案为 zh-CN。未登录可以浏览列表与详情，创建、修改、删除需要登录。
 
 `pnpm dev` 通过 `@cloudflare/vite-plugin` 运行真实 Worker 代码和本地 D1，没有独立的 Node 服务端。
 
 ## 认证
 
-登录协议由 workspace 包 `@acrux/auth` 提供：userpass 路由、Cloudflare Access OIDC 路由与 signed session cookie。SPA 只从包根入口取 `AuthLogin` 组件，协议与 cookie 代码只在 Worker 侧。
+登录协议由 workspace 包 `@acrux/auth` 提供：userpass 路由、Cloudflare Access OIDC 路由、Passkey 路由与 signed session cookie。SPA 只从包根入口取 `AuthLogin` 与 Passkey 客户端 helper，协议与 cookie 代码只在 Worker 侧。
 
 **凭据与 session**
 
 - 初始账号由 `INITIAL_USER`（默认 `root`）与必需的 `INITIAL_PASSWORD` 决定，没有注册流程，也不落库。
 - `INITIAL_PASSWORD` 同时是 session 与 OIDC 事务 cookie 的 HMAC 密钥，不能再缺失或用其他 secret 代替。
 - session 与 OIDC 事务共用同一 secret（`INITIAL_PASSWORD`），但 signed value 带独立用途前缀（session `s1.`、OIDC 事务 `tx1.`），读取时校验前缀，防止跨 cookie 改名重放；不要据此认为它们使用不同 secret。
-- cookie 只保存 opaque identity（`userpass:<username>` 或 `cloudflare:<subject>`），不保存 token 或 claims。
+- Passkey 挑战 cookie 也共用同一 secret，前缀为 `pk1.`。
+- cookie 只保存 opaque identity（`userpass:<username>`、`cloudflare:<subject>` 或 `passkey:<username>`），不保存 token 或 claims。
 
 **Cloudflare Access**
 
@@ -92,15 +94,37 @@ Cloudflare 登录走 Access SaaS OIDC，配置流程见官方文档：[Generic O
 
 - `CLOUDFLARE_ACCESS_TEAM_DOMAIN`：team domain，在 `Zero Trust` > `Settings` 查找，形如 `team.cloudflareaccess.com`（也接受完整 `https://` URL）；issuer 为 `https://team.cloudflareaccess.com/cdn-cgi/access/sso/oidc/<clientId>`。
 - `CLOUDFLARE_ACCESS_CLIENT_ID` / `CLOUDFLARE_ACCESS_CLIENT_SECRET`：上一步保存的 client 凭据。
-- 生产必须显式配置 `PUBLIC_ORIGIN=https://memos.geektr.cloud`，用于推导回调地址；本地留空时使用当前请求 origin。
+- 必须显式配置 `PUBLIC_ORIGIN`：本地为 `http://localhost:5173`，生产为 `https://memos.geektr.cloud`。Vite 下 Worker 看到的请求 origin 可能丢失 5173 端口，自动推导会得到 `http://localhost/...`，与 Access 登记的 redirect URL 不符。
 - scope 为 `openid email profile`；身份取 ID token 的 `sub`，邮箱取 `email` claim。Access 不保证提供 `email_verified` 或 `name`，代码不依赖这两个字段。
 - 这是 Access SaaS 的 OIDC 登录，不走自托管 Access 的 `Cf-Access-Jwt-Assertion`。
 - 邮箱白名单写死为 `geektheripper@gmail.com`（小写归一后严格比较），其他身份重定向到 `/login?error=forbidden`，不写 session。
 - 本地没有真实 IdP 时不要伪造成功回调；只验证配置缺失时的 UI、userpass 与匿名只读路径。真实 IdP 的授权往返、回调 URL 与 cookie 行为需在部署环境逐个 provider 跑通；新增其他 provider 需要自行配置并验证。
 
+**Passkey（手动单凭据）**
+
+Passkey 用于验证 WebAuthn 登录流程，不是通用凭据管理。整个部署只保留一把凭据，注册结果要手工写入 env，改动后必须重启 / 重新部署才生效。两个值都配置后登录页才显示“使用 Passkey 登录”按钮，`GET /api/auth/passkey/status` 返回 `{ enabled: true }`；未配置时注册仍可用，但登录端点返回 503。
+
+本地流程：
+
+1. `pnpm dev` 启动开发服务器，并在 `.dev.vars` 显式设置 `PUBLIC_ORIGIN=http://localhost:5173`，确认访问地址也是 `http://localhost:5173`。不要用 `127.0.0.1`，它不是有效的 WebAuthn RP ID；也不要依赖 Worker 自动推导 origin，Vite 下可能丢端口。
+2. 用 `INITIAL_USER` + `INITIAL_PASSWORD` 或 Cloudflare Access 登录。
+3. 打开 `/ui`，在“Passkey · 手动注册”区点击“注册 Passkey”，完成系统对话框。
+4. 分别复制页面给出的两行，写入 `apps/kitchen-sink/.dev.vars`：
+
+   ```dotenv
+   PASSKEY_CREDENTIAL_ID=<register 返回的 id>
+   PASSKEY_PUBLIC_KEY=<register 返回的 public_key>
+   ```
+
+5. 重启 Worker（重新 `pnpm dev`），退出当前 session，再从登录页用 Passkey 登录。
+
+生产环境必须使用 HTTPS，并显式配置 `PUBLIC_ORIGIN=https://memos.geektr.cloud`；`PASSKEY_CREDENTIAL_ID` / `PASSKEY_PUBLIC_KEY` 通过 Dashboard 或 `wrangler` 配置为 Worker vars，然后重新部署。origin / rpID 变化会让已注册凭据失效，需要重新注册。
+
+限制：`counter` 固定为 0，不做克隆检测；没有凭据列表、删除或多用户绑定。撤销或轮换只需清空 / 替换这两个 env 值并重启，不提供运行时撤销接口。注册成功后不会自动更新 env，也不会自动让登录生效。challenge 存在签名 cookie 中，响应读取后由浏览器侧删除；它不是服务端原子一次性，已捕获的 cookie 在 5 分钟有效期内仍有重放窗口。
+
 **访问策略**
 
-- `/api/auth/*` 公开（登录、登出、`me`、OIDC 流程）。
+- `/api/auth/*` 公开（登录、登出、`me`、OIDC 与 Passkey 流程）。
 - `GET` / `HEAD` 匿名放行；其他方法必须带有效 session，否则 401。
 - 前端隐藏写按钮只是交互，不构成安全边界；服务端校验才是。
 

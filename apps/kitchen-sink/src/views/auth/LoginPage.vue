@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { AuthLogin, sanitizeNext, type AuthLoginProvider, type AuthLoginSubmitPayload } from "@acrux/auth";
+import {
+  AuthLogin,
+  PasskeyRequestError,
+  sanitizeNext,
+  supportsPasskeys,
+  type AuthLoginProvider,
+  type AuthLoginSubmitPayload,
+} from "@acrux/auth";
 import { useAuthStore, AuthLoginError, type AuthProviderInfo } from "@/stores/auth";
 import { Button } from "@/components/ui/button";
 
@@ -11,6 +18,8 @@ const auth = useAuthStore();
 
 const loading = ref(false);
 const submitError = ref<string | null>(null);
+const passkeySupported = ref(false);
+const passkeyLoading = ref(false);
 
 // query 值可能是数组；非字符串一律视为非法 next，由 sanitizeNext 回退到 /。
 const next = computed(() => sanitizeNext(typeof route.query.next === "string" ? route.query.next : undefined));
@@ -77,8 +86,44 @@ const submit = async ({ username, password }: AuthLoginSubmitPayload) => {
   }
 };
 
+// 已启用且有 WebAuthn 能力时才显示入口；服务端仍会自行校验 session / origin。
+const passkeyVisible = computed(() => auth.passkeyEnabled && passkeySupported.value);
+
+// 只映射安全文案，不透传内部错误或服务端响应体。
+const passkeyErrorText = (caught: unknown): string => {
+  if (caught instanceof DOMException) {
+    if (caught.name === "NotAllowedError" || caught.name === "AbortError") return "Passkey 登录已取消或未完成";
+    if (caught.name === "SecurityError") return "Passkey 需要 localhost 或 HTTPS，并检查 RP 配置";
+  }
+  if (caught instanceof PasskeyRequestError) {
+    if (caught.status === 404) return "Passkey 凭据未配置或已失效";
+    if (caught.status === 503) return "Passkey 登录暂不可用";
+    if (caught.status === 403) return "请求来源校验失败，请确认访问地址与 PUBLIC_ORIGIN 一致";
+    if (caught.status === 401) return "Passkey 校验未通过，请重试或使用其他方式登录";
+  }
+  return "Passkey 登录失败，请稍后重试";
+};
+
+const loginWithPasskey = async () => {
+  if (passkeyLoading.value || loading.value) return;
+  submitError.value = null;
+  passkeyLoading.value = true;
+  try {
+    await auth.loginWithPasskey();
+    await router.replace(next.value || "/");
+  } catch (caught) {
+    submitError.value = passkeyErrorText(caught);
+  } finally {
+    passkeyLoading.value = false;
+  }
+};
+
 onMounted(() => {
   void auth.loadProviders();
+  void auth.loadPasskeyStatus();
+  void supportsPasskeys().then((supported) => {
+    passkeySupported.value = supported;
+  });
 });
 </script>
 
@@ -90,6 +135,7 @@ onMounted(() => {
         title="登录"
         :description="description"
         :loading="loading"
+        :disabled="passkeyLoading"
         :error="error"
         :providers="otherProviders"
         @submit="submit"
@@ -102,6 +148,19 @@ onMounted(() => {
 
         <template #footer>
           <p class="mt-4 text-xs text-muted-foreground">未登录可以浏览内容，创建、修改与删除需要登录。</p>
+        </template>
+
+        <template v-if="passkeyVisible" #after-form>
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            class="mt-3 w-full"
+            :disabled="passkeyLoading || loading"
+            @click="loginWithPasskey"
+          >
+            {{ passkeyLoading ? "正在验证 Passkey…" : "使用 Passkey 登录" }}
+          </Button>
         </template>
       </AuthLogin>
     </div>

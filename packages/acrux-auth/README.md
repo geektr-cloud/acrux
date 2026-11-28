@@ -1,6 +1,6 @@
 # @acrux/auth
 
-认证 UI 与 Hono 服务端工具：userpass、signed session、OIDC / OAuth provider 路由。
+认证 UI 与 Hono 服务端工具：userpass、signed session、OIDC / OAuth provider 路由、Passkey（WebAuthn）。
 
 source-only 包：`exports` 直接指向 `src/`，没有 `dist` 或构建步骤。
 
@@ -12,13 +12,22 @@ pnpm --filter <app> add @acrux/auth@workspace:*
 ```
 
 ```ts
-// 前端：只导出 Vue 组件、sanitizeNext 与公开类型，不会拖入 Hono / openid-client / Node runtime。
-import { AuthLogin, sanitizeNext, type AuthLoginProvider } from "@acrux/auth";
+// 前端：只导出 Vue 组件、Passkey 流程、sanitizeNext 与公开类型，不会拖入 Hono / openid-client / Node runtime。
+import {
+  AuthLogin,
+  authenticatePasskey,
+  getPasskeyStatus,
+  registerPasskey,
+  sanitizeNext,
+  supportsPasskeys,
+  type AuthLoginProvider,
+} from "@acrux/auth";
 
-// 服务端：Hono、session、userpass、OIDC / OAuth 工具。
+// 服务端：Hono、session、userpass、OIDC / OAuth、Passkey 工具。
 import {
   createAuthSession,
   createOidcRoutes,
+  createPasskeyRoutes,
   createRequireAuth,
   createUserPassRoutes,
   cloudflare,
@@ -183,6 +192,94 @@ app.route(
 - `/login` 与 `/logout` 如果带 `Origin`，优先与 `publicOrigin` 的 origin 比较；未配置 `publicOrigin` 时回退请求 URL 的 origin，不一致返回 403。反向代理内部 Host 与公开 Origin 不同时，传 `publicOrigin: "https://public.example"`；非法 `publicOrigin` 会在 `createUserPassRoutes` 启动时抛错。没有 `Origin` 时允许 curl 等非浏览器客户端。
 - 本包不内置登录限流。生产环境应在边缘（WAF / rate limit / 网关）对登录端点限流，不要把这层保护当成已内置。
 
+## Passkey
+
+单凭据、纯流程验证的 WebAuthn 支持：注册要求已有 session，登录成功写 `passkey:<username>` session。不做凭据管理 CRUD、多用户绑定、conditional UI 或自动登录。
+
+### 服务端
+
+```ts
+import { createPasskeyRoutes } from "@acrux/auth/server";
+
+app.route(
+  "/api/auth/passkey",
+  createPasskeyRoutes({
+    rpName: "Acrux",
+    username: env.INITIAL_USER,
+    session,
+    secret: env.INITIAL_PASSWORD,
+    publicOrigin: env.PUBLIC_ORIGIN,
+    // 首次没有凭据时不传；用注册结果写入 env 后再传入。
+    credential:
+      env.PASSKEY_CREDENTIAL_ID && env.PASSKEY_PUBLIC_KEY
+        ? { id: env.PASSKEY_CREDENTIAL_ID, publicKey: env.PASSKEY_PUBLIC_KEY }
+        : undefined,
+  }),
+);
+```
+
+| 方法   | 路径                | 说明                                                           |
+| ------ | ------------------- | -------------------------------------------------------------- |
+| `GET`  | `/status`           | `{ enabled: boolean }`；不返回 credential id / public key      |
+| `POST` | `/register/options` | 必须已登录且同源；生成注册选项，写注册挑战                     |
+| `POST` | `/register/verify`  | 校验注册响应，返回 `{ id, public_key }`                        |
+| `POST` | `/login/options`    | 无 session 要求，但校验同源；未配置凭据返回 503                |
+| `POST` | `/login/verify`     | 校验断言；凭据 id 不匹配返回 404，其他失败 401，成功写 session |
+
+- `credential` 缺省时注册仍可用，`GET /status` 为 `false`，登录端点返回 503。404 只保留给认证断言的 `credential.id` 不匹配。单实例只有一把凭据。
+- 注册 `user.name` / `user.displayName` 非空；`attestationType: "none"`，`userVerification: "required"`，`residentKey: "discouraged"`（非 discoverable），已配置凭据会进入 `excludeCredentials`。
+- `expectedOrigin` 是 `publicOrigin`（未配置则为请求 origin）的完整 origin；RP ID 是它的 hostname，不含端口。生产配置 `publicOrigin`；本地经 Vite 代理时把 `publicOrigin` 设为浏览器地址 `http://localhost:5173`，否则会按内部请求 origin 校验而失败。
+- 挑战放在签名 `HttpOnly; Secure; SameSite=Lax; Path=/` cookie，默认名 `__Host-acrux_passkey`，值带 `pk1.` 用途前缀，绑定 mode、identity（仅注册）、origin、rpID 与 `iat`，5 分钟有效，读取后立即删除。`pk1.` 与 session `s1.`、OIDC `tx1.` 不能互换。
+- 启动时校验 `credential.id` 是非空、canonical、未填充 base64url 且长度模 4 不为 1；`publicKey` 还必须能由 `@simplewebauthn/server` helper 解码为合法 COSE 公钥，否则立即抛错。
+- `/register/verify` 与 `/login/verify` 只接受 `application/json`（允许 charset），其他 Content-Type 返回 415；两个 options 端点没有请求体，不要求 Content-Type。
+- 注册挑战绑定发起时的 opaque session identity；换 session 后校验失败。
+- 登录不信任客户端的 `publicKey` / `counter` / `transports` / `userHandle`，只用 env 中的公钥与固定 `counter: 0`。
+- 所有 POST 带 `Origin` 时必须同源；没有 `Origin` 的 curl 等客户端放行，与 userpass 一致。
+
+### 前端
+
+```ts
+import { authenticatePasskey, getPasskeyStatus, registerPasskey, supportsPasskeys } from "@acrux/auth";
+
+if (await supportsPasskeys()) {
+  // 注册：调用方必须已登录。
+  const credential = await registerPasskey();
+  console.log(credential.id, credential.public_key); // 写入 env
+
+  // 登录：成功后服务端已写 session；app 再刷新自己的登录态。
+  await authenticatePasskey();
+}
+
+console.log(await getPasskeyStatus()); // { enabled: boolean }
+```
+
+- 默认 `basePath` 为同源 `/api/auth/passkey`，可传 `{ basePath }` 覆盖。
+- `registerPasskey` / `authenticatePasskey` 内部完成 options → 原生 `navigator.credentials` → verify；非 2xx 抛带 `status` 的 `PasskeyRequestError`，不透传服务端响应体。
+- 浏览器使用原生 `PublicKeyCredential.parseCreationOptionsFromJSON` / `parseRequestOptionsFromJSON` / `credential.toJSON()`；`webauthn-polyfills` 作为模块副作用提供旧浏览器 fallback。不引入 `@simplewebauthn/browser`。
+- `supportsPasskeys` 只检查 secure context、`navigator.credentials` 与 parse 方法（原生或 polyfill）；不读取 `getClientCapabilities` 的能力位，因此没有平台认证器时仍不会隐藏 USB / NFC 安全密钥入口。`NotAllowedError` / `AbortError` 原样抛出，由 UI 决定文案。
+- 只有登录 verify 明确返回 404 时才 feature-detect 并调用 `signalUnknownCredential`；注册流程不标记刚注册成功的凭据。
+
+### env 与手动流程
+
+```dotenv
+PASSKEY_CREDENTIAL_ID="<register 返回的 id>"
+PASSKEY_PUBLIC_KEY="<register 返回的 public_key，未填充 base64url COSE>"
+```
+
+1. 先部署带 session / userpass 的版本，不配置 `credential`，确认 `GET /api/auth/passkey/status` 为 `false`。
+2. 用 userpass 或 OIDC 登录，调用 `registerPasskey()`，把页面显示的 `id` 与 `public_key` 写入 env。
+3. 重新部署后 `status` 为 `true`；清除 session，调用 `authenticatePasskey()`，应写入 `passkey:<username>` session。
+4. 轮换凭据时先移除 env 中的旧值，重新注册后再写入新值。
+
+本地必须用 `http://localhost:<port>`；`127.0.0.1` 不是可用的 WebAuthn RP ID（浏览器会抛 `SecurityError`），即使它属于 secure context。生产必须 HTTPS。
+
+### 限制
+
+- 整个部署只有一把凭据，不提供注册管理、删除、重命名、多用户或多设备列表。
+- `counter` 固定 0，明确不做克隆检测；不要把它当成高安全级别的唯一认证。
+- 没有 KV 或其他服务端挑战存储：挑战靠签名 cookie + 读取即删实现浏览器侧单次使用，5 分钟内重放抓到的 cookie 不在防护范围内；登录断言本身仍绑定 challenge。
+- 注册成功后不会自动更新 env，也不会自动让后续请求生效；需要重新配置部署。
+
 ## OIDC / OAuth
 
 ```ts
@@ -299,6 +396,7 @@ Cloudflare 登录走 **Access for SaaS OIDC**，不是 dashboard self-managed OA
 - callback 失败只暴露 `oidc_failed` 安全错误码。
 - 前端 provider DTO 只含 `id` / `label` / `href`，不含 client secret。
 - userpass 没有内置注册 / 限流；生产需在边缘另加登录限流。
+- Passkey 注册要求已有 session；登录端点公开但必须同源。凭据公钥只从 env 读取，不写日志、不回显，`counter` 固定 0。
 
 ## 测试
 
@@ -307,4 +405,4 @@ pnpm --filter @acrux/auth test:run
 pnpm --filter @acrux/auth type-check
 ```
 
-Vitest 只跑 Node 纯逻辑，不需要 Workers pool；OIDC 测试通过注入 `Configuration` 避免外网。安全回归覆盖：cookie 用途改名重放、tx 服务端过期、未知 provider 不清理 tx、publicOrigin 下的 token `redirect_uri`、Origin/Content-Type、GitHub verified email 选择。
+Vitest 只跑 Node 纯逻辑，不需要 Workers pool；OIDC 测试通过注入 `Configuration` 避免外网。安全回归覆盖：cookie 用途改名重放、tx 服务端过期、未知 provider 不清理 tx、publicOrigin 下的 token `redirect_uri`、Origin/Content-Type、GitHub verified email 选择；Passkey 覆盖挑战前缀 / mode / 过期、503 与 404 语义、canonical base64url / COSE 配置校验，以及能力位为 false 时仍支持安全密钥。

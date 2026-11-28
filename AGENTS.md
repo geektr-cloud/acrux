@@ -116,16 +116,18 @@ SQLite 注意：`ALTER TABLE ADD COLUMN ... NOT NULL DEFAULT '<literal>'` 可用
 
 ## 其他规则
 
-- **生成文件**：不手改 `worker-configuration.d.ts`；加 binding 或配置时先改 `wrangler.jsonc`，再 `pnpm cf-typegen`。当前绑定：`DB`（D1 `main`）、`kv`、`ASSETS`。非秘密 var：`INITIAL_USER`（默认 `root`）、`PUBLIC_ORIGIN`（生产显式配置）、`CLOUDFLARE_ACCESS_TEAM_DOMAIN`（Access team domain，形如 `<team>.cloudflareaccess.com`）。secret：`INITIAL_PASSWORD`（必填；登录密码与 cookie 签名密钥）、`CLOUDFLARE_ACCESS_CLIENT_ID` / `CLOUDFLARE_ACCESS_CLIENT_SECRET`（`CLOUDFLARE_ACCESS_TEAM_DOMAIN` 与两者齐备才启用 Cloudflare Access OIDC）。`wrangler.jsonc` 只为 secret 名保留空字符串占位。
+- **生成文件**：不手改 `worker-configuration.d.ts`；加 binding 或配置时先改 `wrangler.jsonc`，再 `pnpm cf-typegen`。当前绑定：`DB`（D1 `main`）、`kv`、`ASSETS`。非秘密 var：`INITIAL_USER`（默认 `root`）、`PUBLIC_ORIGIN`（必须显式：本地 `http://localhost:5173`，生产 `https://memos.geektr.cloud`；Vite 下请求 origin 可能丢端口）、`CLOUDFLARE_ACCESS_TEAM_DOMAIN`（Access team domain，形如 `<team>.cloudflareaccess.com`）、`PASSKEY_CREDENTIAL_ID` / `PASSKEY_PUBLIC_KEY`（Passkey 单凭据，未配置时登录不启用）。secret：`INITIAL_PASSWORD`（必填；登录密码与 cookie 签名密钥）、`CLOUDFLARE_ACCESS_CLIENT_ID` / `CLOUDFLARE_ACCESS_CLIENT_SECRET`（`CLOUDFLARE_ACCESS_TEAM_DOMAIN` 与两者齐备才启用 Cloudflare Access OIDC）。`wrangler.jsonc` 只为 secret 名保留空字符串占位。
 - **依赖**：增删用 `pnpm add` / `pnpm uninstall`（同时更新 `package.json` 与 lockfile）；不要手改依赖后跑 `pnpm install`，除非 CLI 表达不了并说明原因。跨 major 升级单独验证。
 - **Lint / 格式**：所有包共用 `@acrux/eslint-config`；改规则只改 `packages/eslint-config`。不要用与共享 Prettier 配置冲突的手工格式。
 - **提交**：不做 `git commit` / `push` / `reset` / `rebase` 等写操作，除非任务明确授权。
 
 ## 认证
 
-- 协议层用 `@acrux/auth`，不要重写 login / OIDC / cookie 逻辑。SPA 只从包根入口值导入 `AuthLogin`；Worker 从 `@acrux/auth/server` 导入。禁止 SPA 值导入 `./server`。
-- 路由：`/api/auth/login`、`/logout`、`/me`（userpass）与 `/api/auth/oidc/providers`、`/:provider/start`、`/:provider/callback`。`/api/auth/*` 始终公开。
+- 协议层用 `@acrux/auth`，不要重写 login / OIDC / cookie 逻辑。SPA 只从包根入口值导入 `AuthLogin` 与 Passkey 客户端 helper；Worker 从 `@acrux/auth/server` 导入。禁止 SPA 值导入 `./server`。
+- 路由：`/api/auth/login`、`/logout`、`/me`（userpass）、`/api/auth/oidc/providers`、`/:provider/start`、`/:provider/callback`，以及 `/api/auth/passkey/status`、`/register/options|verify`、`/login/options|verify`。`/api/auth/*` 始终公开；passkey 包内自行校验 session / origin。
+- Passkey 是单凭据手动流程：`server/core/auth/passkey.ts` 装配 `createPasskeyRoutes`，`rpName` 为 `Memos`，用户名取 `INITIAL_USER`，`PASSKEY_CREDENTIAL_ID` 与 `PASSKEY_PUBLIC_KEY` 都有值才启用登录。两个名字只在 `wrangler.jsonc` 留空字符串占位，由 `pnpm cf-typegen` 生成类型；真实值走 `.dev.vars` 或 Worker vars，不要读或改本地 secret 文件。本地必须显式 `PUBLIC_ORIGIN=http://localhost:5173`，生产为 `https://memos.geektr.cloud`。
+- 注册要求已登录；登录成功写 `passkey:<username>` session。没有凭据管理、多用户绑定、conditional UI 或自动登录；`counter` 固定 0。手动注册入口在 `/ui` 的 app-local 组件，只用于跑通流程，不进入 acrux-ui registry。
 - 授权策略：`GET` / `HEAD` 匿名放行；其他方法必须 `session.get` 有效，否则 `HttpErr(401)`。前端隐藏写入口只是交互，不是安全边界。
 - Cloudflare 登录走 Access SaaS OIDC：`CLOUDFLARE_ACCESS_TEAM_DOMAIN` + `CLOUDFLARE_ACCESS_CLIENT_ID` / `CLOUDFLARE_ACCESS_CLIENT_SECRET` 三项齐备才注册；scope 为 `openid email profile`，身份取 ID token 的 `sub` 与 `email`，不走自托管 Access 的 `Cf-Access-Jwt-Assertion`。
-- session 只写 opaque identity（`userpass:<username>`、`cloudflare:<subject>`）；OIDC 只允许写死的 `geektheripper@gmail.com`（小写归一），其他身份跳 `/login?error=forbidden` 且不写 session。session 与 OIDC transaction 共用 secret，靠 signed value 的 `s1.` / `tx1.` 用途前缀隔离，不能改名复用或假设使用不同 secret。
+- session 只写 opaque identity（`userpass:<username>`、`cloudflare:<subject>`、`passkey:<username>`）；OIDC 只允许写死的 `geektheripper@gmail.com`（小写归一），其他身份跳 `/login?error=forbidden` 且不写 session。session、OIDC transaction 与 Passkey challenge 共用 secret，靠 signed value 的 `s1.` / `tx1.` / `pk1.` 用途前缀隔离，不能改名复用或假设使用不同 secret。
 - 认证配置文件在 `apps/kitchen-sink/server/core/auth/`，中间件在 `server/middlewares/auth.ts`。不要把 secret 传到前端或写进日志。

@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
+import { authenticatePasskey, getPasskeyStatus } from "@acrux/auth";
 
 /** 后端 `/api/auth/oidc/providers` 公开的安全 DTO。 */
 export interface AuthProviderInfo {
@@ -30,6 +31,8 @@ export const useAuthStore = defineStore("auth", () => {
   const ready = ref(false);
   const providers = ref<AuthProviderInfo[]>([]);
   const providersLoading = ref(false);
+  const passkeyEnabled = ref(false);
+  const passkeyStatusLoading = ref(false);
 
   // 恢复 cookie 会话；匿名也视为已就绪。
   async function check() {
@@ -62,6 +65,25 @@ export const useAuthStore = defineStore("auth", () => {
     }
   }
 
+  // 只读取是否启用，不缓存凭据；失败按未启用处理，不影响其他登录方式。
+  async function loadPasskeyStatus() {
+    if (passkeyStatusLoading.value) return;
+    passkeyStatusLoading.value = true;
+    try {
+      passkeyEnabled.value = (await getPasskeyStatus()).enabled;
+    } catch {
+      passkeyEnabled.value = false;
+    } finally {
+      passkeyStatusLoading.value = false;
+    }
+  }
+
+  // 成功后服务端已写 session；这里只同步前端登录态。
+  async function loginWithPasskey() {
+    await authenticatePasskey();
+    authenticated.value = true;
+  }
+
   // 仅用于渲染登录方式；失败保持空列表，不影响匿名只读。
   async function loadProviders() {
     if (providersLoading.value) return;
@@ -76,5 +98,16 @@ export const useAuthStore = defineStore("auth", () => {
     }
   }
 
-  return { authenticated, ready, providers, loadProviders, check, login, logout };
+  return {
+    authenticated,
+    ready,
+    providers,
+    loadProviders,
+    passkeyEnabled,
+    loadPasskeyStatus,
+    check,
+    login,
+    loginWithPasskey,
+    logout,
+  };
 });

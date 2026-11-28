@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "认证 UI 与 Hono 服务端工具：userpass、signed session、OIDC / OAuth provider。",
+  "description": "认证 UI 与 Hono 服务端工具：userpass、signed session、OIDC / OAuth provider、Passkey。",
   "exports": {
     ".": "./src/index.ts",
     "./server": "./src/server/index.ts"
@@ -19,7 +19,9 @@
     "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
   },
   "dependencies": {
-    "openid-client": "^6.9.1"
+    "@simplewebauthn/server": "^14.1.0",
+    "openid-client": "^6.9.1",
+    "webauthn-polyfills": "0.1.7"
   },
   "devDependencies": {
     "@acrux/eslint-config": "workspace:*",

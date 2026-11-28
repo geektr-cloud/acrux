@@ -1,27 +1,12 @@
-import { Hono, type Context, type MiddlewareHandler } from "hono";
+import { Hono, type MiddlewareHandler } from "hono";
 import { z } from "zod";
+import { hasJsonContentType, hasSameOrigin } from "./http";
 import type { AuthSession } from "./session";
 
 const loginBody = z.object({
   username: z.string().min(1),
   password: z.string().min(1),
 });
-
-const hasJsonContentType = (c: Context): boolean => {
-  const contentType = c.req.header("content-type");
-  if (!contentType) return false;
-  return contentType.split(";")[0]?.trim().toLowerCase() === "application/json";
-};
-
-const hasSameOrigin = (c: Context, publicOrigin?: string): boolean => {
-  const origin = c.req.header("origin");
-  if (!origin) return true;
-  try {
-    return new URL(origin).origin === (publicOrigin ?? new URL(c.req.url).origin);
-  } catch {
-    return false;
-  }
-};
 
 const digest = async (value: string): Promise<Uint8Array> =>
   new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
