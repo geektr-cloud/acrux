@@ -48,14 +48,11 @@ const router = createRouter({
   ],
 });
 
-router.beforeEach(async (to) => {
-  if (to.meta.public) return true;
+router.beforeEach(async () => {
+  // 首次导航恢复 cookie 会话；匿名不再重定向，页面自行渲染只读态。
   const { useAuthStore } = await import("@/stores/auth");
   const auth = useAuthStore();
   if (!auth.ready) await auth.check();
-  if (!auth.authenticated) {
-    return { name: "login", query: { next: to.fullPath } };
-  }
   return true;
 });
 

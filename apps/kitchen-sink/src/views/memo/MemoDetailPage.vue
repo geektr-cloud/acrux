@@ -20,6 +20,7 @@ import { useAsyncState, useHonoApi } from "@acrux/core";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useAuthStore } from "@/stores/auth";
 import { useMemoStore } from "@/stores/memos";
 import { useTypeStore } from "@/stores/types";
 import { client } from "@/utils/api";
@@ -28,6 +29,7 @@ import type { attachment } from "@server/core/attachments";
 
 const id = useRouteParams<string>("id");
 const router = useRouter();
+const auth = useAuthStore();
 const { useRemoval, seed } = useMemoStore();
 const { update } = useFormModel(() => import("./MemoEditor.vue"), {
   onClosed: () => {
@@ -85,10 +87,17 @@ const assocSaveError = ref<unknown>(null);
 
 const editing = ref(false);
 const selected = ref<string[]>([]);
+// 登出即退出关联编辑，避免匿名状态残留可写编辑器。
+watch(
+  () => auth.authenticated,
+  (authed) => {
+    if (!authed) editing.value = false;
+  },
+);
 const assocUnavailable = computed(() => assocStatus.loading || Boolean(assocStatus.error));
 const startEdit = () => {
   // 关联未加载成功时 assoc 仍是初始 []，不能拿它覆盖服务端关联。
-  if (assocUnavailable.value) return;
+  if (!auth.authenticated || assocUnavailable.value) return;
   selected.value = assoc.value.map((a) => a.id);
   assocSaveError.value = null;
   editing.value = true;
@@ -97,7 +106,7 @@ const saveAssoc = useHonoApi((attachmentIds: string[]) =>
   client.api.memos[":id"].attachments.$put({ param: { id: id.value }, json: { attachmentIds } }),
 );
 const onSaveAssoc = async () => {
-  if (assocUnavailable.value) return;
+  if (!auth.authenticated || assocUnavailable.value) return;
   assocSaveError.value = null;
   try {
     await saveAssoc(selected.value);
@@ -141,7 +150,7 @@ const transformAttachment = (a: attachment.Attachment) => ({
     @retry="onRetry"
   >
     <template #actions>
-      <template v-if="item">
+      <template v-if="item && auth.authenticated">
         <IconBtn :icon="Edit" variant="secondary" aria-label="编辑 memo" title="编辑 memo" @click="onEdit" />
         <RemovalButton
           :ctx="removal"
@@ -203,7 +212,14 @@ const transformAttachment = (a: attachment.Attachment) => ({
                   <span v-else-if="!assocStatus.error && assoc.length === 0" class="text-muted-foreground"
                     >未关联附件</span
                   >
-                  <Button variant="ghost" size="sm" class="ml-1" :disabled="assocUnavailable" @click="startEdit">
+                  <Button
+                    v-if="auth.authenticated"
+                    variant="ghost"
+                    size="sm"
+                    class="ml-1"
+                    :disabled="assocUnavailable"
+                    @click="startEdit"
+                  >
                     编辑关联
                   </Button>
                 </div>
@@ -216,7 +232,9 @@ const transformAttachment = (a: attachment.Attachment) => ({
                     :transform-fn="transformAttachment"
                     placeholder="选择附件"
                   />
-                  <Button size="sm" :disabled="assocUnavailable" @click="onSaveAssoc">保存</Button>
+                  <Button v-if="auth.authenticated" size="sm" :disabled="assocUnavailable" @click="onSaveAssoc">
+                    保存
+                  </Button>
                   <Button variant="secondary" size="sm" @click="editing = false">取消</Button>
                 </div>
               </div>

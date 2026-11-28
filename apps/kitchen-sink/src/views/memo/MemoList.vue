@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { useAuthStore } from "@/stores/auth";
 import { useMemoStore } from "@/stores/memos";
 import { useTypeStore } from "@/stores/types";
 import { EmptyValue, Icon, IconBtn } from "@/components/acrux-ui/base";
@@ -10,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const { useAll, useRemoval } = useMemoStore();
+const auth = useAuthStore();
 const [items] = useAll();
 const { update } = useFormModel(() => import("./MemoEditor.vue"));
 
@@ -77,14 +79,16 @@ const removal = useConfirmPopover({
                 <Icon :icon="File" />
               </RouterLink>
             </IconBtn>
-            <IconBtn :icon="SquarePen" aria-label="编辑 memo" title="编辑 memo" @click="update(row.id)" />
-            <IconBtn
-              :icon="Trash2"
-              class="text-destructive hover:text-destructive"
-              aria-label="删除 memo"
-              title="删除 memo"
-              @click="(e: MouseEvent) => removal.open(e, row.id)"
-            />
+            <template v-if="auth.authenticated">
+              <IconBtn :icon="SquarePen" aria-label="编辑 memo" title="编辑 memo" @click="update(row.id)" />
+              <IconBtn
+                :icon="Trash2"
+                class="text-destructive hover:text-destructive"
+                aria-label="删除 memo"
+                title="删除 memo"
+                @click="(e: MouseEvent) => removal.open(e, row.id)"
+              />
+            </template>
           </TableCell>
         </TableRow>
       </TableBody>

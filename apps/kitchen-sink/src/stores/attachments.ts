@@ -1,6 +1,6 @@
 import { attachment } from "@server/core/attachments";
 import { useHonoApi, useCursorCollection, type CursorQuery } from "@acrux/core";
-import { client } from "@/utils/api";
+import { client, noteUnauthorized } from "@/utils/api";
 import { defineStore } from "pinia";
 
 // 字节上限 1MB，与服务端一致。
@@ -27,6 +27,8 @@ export const useAttachmentStore = defineStore("attachments", () => {
     if (file.size > MAX_SIZE) throw new Error(`文件超过 ${Math.round(MAX_SIZE / 1024)}KB 上限`);
     const res = await client.api.attachments.upload.$post({ form: { file } });
     if (!res.ok) {
+      // 上传绕过 useHonoApi，自己处理 401：只清登录态，不跳页。
+      if (res.status === 401) noteUnauthorized();
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       throw new Error(data.error ?? `上传失败 HTTP ${res.status}`);
     }

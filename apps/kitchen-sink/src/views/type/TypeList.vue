@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useAuthStore } from "@/stores/auth";
 import { useTypeStore } from "@/stores/types";
 import { EmptyValue, IconBtn } from "@/components/acrux-ui/base";
 import { useConfirmPopover, useFormModel } from "@/components/acrux-ui/actions";
@@ -7,6 +8,7 @@ import { SquarePen, Trash2 } from "@lucide/vue";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const { useAll, useRemoval } = useTypeStore();
+const auth = useAuthStore();
 const [items] = useAll();
 const { update } = useFormModel(() => import("./TypeEditor.vue"));
 
@@ -51,14 +53,16 @@ const removal = useConfirmPopover({
             <DateFormatter :value="row.updatedAt" format="distance" />
           </TableCell>
           <TableCell>
-            <IconBtn :icon="SquarePen" aria-label="编辑分类" title="编辑分类" @click="update(row.id)" />
-            <IconBtn
-              :icon="Trash2"
-              class="text-destructive hover:text-destructive"
-              aria-label="删除分类"
-              title="删除分类"
-              @click="(e: MouseEvent) => removal.open(e, row.id)"
-            />
+            <template v-if="auth.authenticated">
+              <IconBtn :icon="SquarePen" aria-label="编辑分类" title="编辑分类" @click="update(row.id)" />
+              <IconBtn
+                :icon="Trash2"
+                class="text-destructive hover:text-destructive"
+                aria-label="删除分类"
+                title="删除分类"
+                @click="(e: MouseEvent) => removal.open(e, row.id)"
+              />
+            </template>
           </TableCell>
         </TableRow>
       </TableBody>

@@ -60,6 +60,20 @@ _Avoid_: 预构建包、dist 包
 前后端共享的集合操作范式，有三种形态：缓存全集（cached）、offset 分页（paginated）、cursor 分页（cursor）。前端以 hook 暴露，服务端以对应的路由工厂镜像；两者通过 `{ id }` 与 Standard Schema 形成隐式契约。
 _Avoid_: 把三种形态合并成一个通用分页接口
 
+## 认证
+
+**Identity（身份）**:
+登录后的稳定身份键 `provider + subject`。同一自然人用不同 provider 登录得到不同 identity，不按 email 隐式合并。Cloudflare 走 Access SaaS OIDC，subject 取自 ID token 的 `sub`；不是自托管 Access 的 `Cf-Access-Jwt-Assertion`。
+_Avoid_: 用 email 或用户名当身份键
+
+**Session（会话）**:
+signed HttpOnly cookie，只保存 opaque identity（`userpass:<username>` 或 `cloudflare:<subject>`），不保存 access token、refresh token 或 claims。signed value 带 `s1.` 用途前缀；OIDC transaction 另用 `tx1.` 且共用同一 secret，不能改名互换。
+_Avoid_: 把 token 或用户资料放进 cookie
+
+**匿名只读 (Anonymous read-only)**:
+参考应用的访问策略：`GET` / `HEAD` 不需要 session；写操作必须已登录并由服务端校验，前端隐藏按钮不是安全边界。
+_Avoid_: 把 UI 隐藏当成权限控制
+
 ## 组件分发
 
 **acrux-ui**:

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useAttachmentStore, MAX_SIZE } from "@/stores/attachments";
+import { useAuthStore } from "@/stores/auth";
 import { CopyBtn, Icon, IconBtn } from "@/components/acrux-ui/base";
 import { useConfirmPopover, useFormModel } from "@/components/acrux-ui/actions";
 import { DateFormatter } from "@/components/acrux-ui/display";
@@ -13,6 +14,7 @@ import { Upload, SquarePen, Trash2, FileText } from "@lucide/vue";
 import { attachment } from "@server/core/attachments";
 
 const store = useAttachmentStore();
+const auth = useAuthStore();
 const { useAll, useRemoval, upload, blobUrl, previewUrl } = store;
 const [items, status, refresh, cursor] = useAll();
 const { update } = useFormModel(() => import("./AttachmentEditor.vue"));
@@ -62,12 +64,14 @@ const kindLabel = attachment.kindLabel;
     @retry="refresh"
   >
     <template #actions>
-      <Button :disabled="uploading" @click="pickFile">
-        <Spinner v-if="uploading" aria-hidden="true" />
-        <Icon v-else :icon="Upload" />
-        {{ uploading ? "上传中…" : "上传" }}
-      </Button>
-      <input ref="fileInput" type="file" class="hidden" aria-label="选择要上传的附件文件" @change="onFile" />
+      <template v-if="auth.authenticated">
+        <Button :disabled="uploading" @click="pickFile">
+          <Spinner v-if="uploading" aria-hidden="true" />
+          <Icon v-else :icon="Upload" />
+          {{ uploading ? "上传中…" : "上传" }}
+        </Button>
+        <input ref="fileInput" type="file" class="hidden" aria-label="选择要上传的附件文件" @change="onFile" />
+      </template>
     </template>
 
     <template #skeleton>
@@ -112,14 +116,16 @@ const kindLabel = attachment.kindLabel;
           </div>
           <div class="flex items-center justify-end gap-1">
             <CopyBtn :value="a.id" label="复制附件 ID" />
-            <IconBtn :icon="SquarePen" aria-label="重命名附件" title="重命名附件" @click="update(a.id)" />
-            <IconBtn
-              :icon="Trash2"
-              class="text-destructive hover:text-destructive"
-              aria-label="删除附件"
-              title="删除附件"
-              @click="(e: MouseEvent) => removal.open(e, a.id)"
-            />
+            <template v-if="auth.authenticated">
+              <IconBtn :icon="SquarePen" aria-label="重命名附件" title="重命名附件" @click="update(a.id)" />
+              <IconBtn
+                :icon="Trash2"
+                class="text-destructive hover:text-destructive"
+                aria-label="删除附件"
+                title="删除附件"
+                @click="(e: MouseEvent) => removal.open(e, a.id)"
+              />
+            </template>
           </div>
         </Card>
       </div>

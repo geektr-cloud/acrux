@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { RouterLink, RouterView, useRoute, useRouter } from "vue-router";
+import { RouterLink, RouterView, useRoute } from "vue-router";
 import { ModalsContainer } from "vue-final-modal";
 import { LogOut } from "@lucide/vue";
 import { IconBtn } from "@/components/acrux-ui/base";
+import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/stores/auth";
 
 const route = useRoute();
-const router = useRouter();
 const auth = useAuthStore();
 const navLinkClass = (active: boolean) =>
   [
@@ -16,10 +16,11 @@ const navLinkClass = (active: boolean) =>
   ].join(" ");
 const memosActive = computed(() => route.name === "home" || route.name === "memo-detail");
 const uiDemoActive = computed(() => route.name === "ui-demo");
+const showLogin = computed(() => auth.ready && !auth.authenticated && route.name !== "login");
 
+// 登出只切回只读，留在当前页。
 const onLogout = async () => {
   await auth.logout();
-  router.push("/login");
 };
 </script>
 
@@ -27,7 +28,6 @@ const onLogout = async () => {
   <div class="min-h-screen bg-background text-foreground">
     <ModalsContainer />
     <header
-      v-if="auth.authenticated"
       class="sticky top-0 z-10 flex h-14 items-center gap-4 border-b border-border bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/80 sm:gap-6"
     >
       <RouterLink
@@ -59,8 +59,11 @@ const onLogout = async () => {
         </RouterLink>
       </nav>
       <div class="ml-auto shrink-0">
+        <Button v-if="showLogin" as-child variant="outline" size="sm">
+          <RouterLink :to="{ name: 'login', query: { next: route.fullPath } }">登录</RouterLink>
+        </Button>
         <IconBtn
-          v-if="auth.authenticated && route.name !== 'login'"
+          v-else-if="auth.authenticated && route.name !== 'login'"
           :icon="LogOut"
           aria-label="登出"
           title="登出"
@@ -69,7 +72,7 @@ const onLogout = async () => {
       </div>
     </header>
     <main class="bg-background">
-      <RouterView v-if="auth.authenticated || route.name === 'login'" />
+      <RouterView />
     </main>
   </div>
 </template>

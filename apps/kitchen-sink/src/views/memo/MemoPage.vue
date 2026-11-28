@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { useAuthStore } from "@/stores/auth";
 import { useMemoStore } from "@/stores/memos";
 import { useTypeStore } from "@/stores/types";
 import MemoList from "./MemoList.vue";
@@ -10,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { ChevronLeft, ChevronRight } from "@lucide/vue";
 
 const store = useMemoStore();
+const auth = useAuthStore();
 const { useAll } = store;
 const { create } = useFormModel(() => import("./MemoEditor.vue"));
 
@@ -41,7 +43,7 @@ const rangeLabel = computed(() => `第 ${page.page} / ${page.pages} 页 · 共 $
     :error="status.error"
     :items="items"
     @retry="refresh"
-    @create="create"
+    :on-create="auth.authenticated ? create : undefined"
   >
     <template #actions>
       <Input
