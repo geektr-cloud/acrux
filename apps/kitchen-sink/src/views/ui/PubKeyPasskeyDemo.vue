@@ -2,7 +2,9 @@
 import { computed, onMounted, ref } from "vue";
 import { v7 as uuidv7 } from "uuid";
 import {
+  buildPubKeyProofMessage,
   PasskeyRequestError,
+  PUBKEY_PROOF_USERNAME_MAX_LENGTH,
   PubKeyClient,
   registerPasskey,
   supportsPasskeys,
@@ -27,7 +29,7 @@ const refreshing = ref(false);
 
 const fingerprint = ref("");
 const username = ref("");
-const usernameMaxLength = 64;
+const usernameMaxLength = PUBKEY_PROOF_USERNAME_MAX_LENGTH;
 
 const passkeySupported = ref<boolean | null>(null);
 const creating = ref(false);
@@ -196,7 +198,7 @@ const createPasskey = async () => {
     const registered = await registerPasskey();
     credential.value = registered;
     // Message Timestamp 就是这里的 UUIDv7 生成时间；服务端据此判断 5 分钟有效窗口。
-    message.value = `${uuidv7()}:${name}:${registered.id}:${registered.public_key}`;
+    message.value = buildPubKeyProofMessage(uuidv7(), name, registered);
     username.value = name;
     // 换一把 Passkey 时重挂组件，清掉上一把的内部签名输入。
     clientKey.value += 1;

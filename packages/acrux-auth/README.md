@@ -12,11 +12,12 @@ pnpm --filter <app> add @acrux/auth@workspace:*
 ```
 
 ```ts
-// 前端：只导出 Vue 组件、Passkey 流程、sanitizeNext 与公开类型，不会拖入 Hono / openid-client / Node runtime。
+// 前端：只导出 Vue 组件、Passkey 流程、proof message 纯函数、sanitizeNext 与公开类型，不会拖入 Hono / openid-client / Node runtime。
 import {
   AuthLogin,
   PubKeyClient,
   authenticatePasskey,
+  buildPubKeyProofMessage,
   createPowerShellSignCommand,
   createPubKeySignCommand,
   detectPreferredShell,
@@ -429,7 +430,7 @@ PASSKEY_PUBLIC_KEY="<register 返回的 public_key，未填充 base64url COSE>"
 
 在静态 `PASSKEY_*` 之外，用 OpenPGP detached 签名授权新的 Passkey 凭据。用户先匿名创建 Passkey，再用 PGP 私钥签署一条包含 credential 的消息；服务端验签通过后把凭据加入同一个 per-isolate store。动态凭据不保存 username、不绑定账户，也不落库。
 
-OpenPGP 只在 `@acrux/auth/server` 值导入；SPA 只拿 `PubKeyClient` 与 `ResolvedPubKey` 纯类型，不会打包 `openpgp`。
+OpenPGP 只在 `@acrux/auth/server` 值导入；SPA 只拿 `PubKeyClient`、client-safe proof message helper 与公开纯类型，不会打包 `openpgp`。
 
 ### 公钥解析
 
@@ -534,10 +535,22 @@ app.route(
 
 ### 消息、时效与重放
 
+前后端共享 client-safe 的 proof message 纯模块。app 仍负责选择 UUIDv7 实现并生成 UUID，再调用共享 builder；不在组件或路由里复制消息模板与限额：
+
+```ts
+import { buildPubKeyProofMessage, PUBKEY_PROOF_USERNAME_MAX_LENGTH } from "@acrux/auth";
+
+const usernameMaxLength = PUBKEY_PROOF_USERNAME_MAX_LENGTH;
+const uuid = uuidv7(); // 由 app 现有的 UUIDv7 实现生成。
+const message = buildPubKeyProofMessage(uuid, username, credential);
+```
+
+`parsePubKeyProofMessage(message, credential)` 是同一模块的解析入口，默认用 `Date.now()` 判断时间窗；路由只把 `PubKeyProofError.code` 映射为 HTTP 响应，纯模块不返回 HTTP response，也不验签。builder、parser、`PubKeyProofError`、相关纯类型与 `PUBKEY_PROOF_*` 限额常量均从包根导出。
+
 - 消息格式固定为 `${uuidv7}:${username}:${credential.id}:${credential.public_key}`，用第一个冒号切出 UUID，再用固定的 credential 后缀反推 username；username 本身可以含冒号。PowerShell 兼容只增加验签字节候选，UUID、username 与 credential 后缀等业务绑定始终解析并校验请求中的原始 message。
 - UUIDv7 内嵌的 48 bit 毫秒时间就是 Message Timestamp：允许最多 60 秒未来偏移，最多回溯 5 分钟，超窗返回 410。
 - 同一个 60 秒未来偏移也用于容忍 OpenPGP 签名创建时间；当前 key 的 revoked / expiry 状态仍按真实 `now` 判断，不因容忍放宽。
-- 消息不允许换行；username 非空且 ≤ 256 字符；请求体 ≤ 64 KiB，message ≤ 4096 字符，signature ≤ 16 KiB。
+- 消息不允许换行；username 非空且 ≤ 256 字符；请求体 ≤ 64 KiB，message ≤ 8192 字符，signature ≤ 16 KiB。
 - **没有服务端 pending 状态**：有效窗口内同一消息可以被重放。credential id 是幂等键——同 id 同 public key 重复注册返回成功但不新增，同 id 不同 public key 返回 409。
 - 凭据只存在于当前 isolate 内存，不保存 username，不与 session 或账户绑定；重启 / 部署 / isolate 漂移后失效，需要重新授权。多 isolate 部署下不同实例的凭据集合可能不一致。
 
@@ -551,7 +564,7 @@ createPasskeyRoutes({ /* ... */ store, allowAnonymousRegistration: true });
 ```
 
 1. 浏览器调用 `registerPasskey()`：`POST /register/options` → `navigator.credentials.create` → `POST /register/verify`。匿名路径只返回 `{ id, public_key }`，不写 session、不加入 store。
-2. 前端用 UUIDv7 拼出消息，展示 `PubKeyClient` 的 gpg 命令。
+2. 前端用 UUIDv7 实现生成 UUID，调用 `buildPubKeyProofMessage` 组出消息，展示 `PubKeyClient` 的 gpg 命令。
 3. 用户在本地生成 detached armor 签名并粘贴。
 4. `POST /register` 验签；成功才把凭据加入 store。
 

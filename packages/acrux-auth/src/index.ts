@@ -13,6 +13,20 @@ export {
   type PasskeyStatus,
 } from "./passkey-client";
 export {
+  buildPubKeyProofMessage,
+  parsePubKeyProofMessage,
+  PUBKEY_PROOF_CREDENTIAL_ID_MAX_LENGTH,
+  PUBKEY_PROOF_CREDENTIAL_PUBLIC_KEY_MAX_LENGTH,
+  PUBKEY_PROOF_MAX_AGE_MS,
+  PUBKEY_PROOF_MAX_FUTURE_MS,
+  PUBKEY_PROOF_MESSAGE_MAX_LENGTH,
+  PUBKEY_PROOF_USERNAME_MAX_LENGTH,
+  PubKeyProofError,
+  type ParsedPubKeyProofMessage,
+  type PubKeyProofCredential,
+  type PubKeyProofErrorCode,
+} from "./pubkey-proof";
+export {
   createPowerShellSignCommand,
   createPubKeySignCommand,
   detectPreferredShell,

@@ -1,5 +1,12 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
+import {
+  parsePubKeyProofMessage,
+  PUBKEY_PROOF_CREDENTIAL_ID_MAX_LENGTH,
+  PUBKEY_PROOF_CREDENTIAL_PUBLIC_KEY_MAX_LENGTH,
+  PUBKEY_PROOF_MESSAGE_MAX_LENGTH,
+  PubKeyProofError,
+} from "../../pubkey-proof";
 import type { ResolvedPubKey } from "../../pubkey-types";
 import { hasJsonContentType, hasSameOrigin, parsePublicOrigin } from "../http";
 import { PasskeyCredentialConflictError, type PasskeyCredentialStore } from "../passkey/store";
@@ -7,34 +14,18 @@ import { PubKeyError } from "../pubkey/errors";
 import type { PubKeyResolver, PubKeyResolverStatus } from "../pubkey/resolver";
 import { verifyDetachedSignature } from "../pubkey/verify";
 
-/** 消息时间戳允许的最大回溯窗口。 */
-const MAX_AGE_MS = 5 * 60_000;
-/** 消息时间戳允许的最大未来偏移。 */
-const MAX_FUTURE_MS = 60_000;
-
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_FINGERPRINT_LENGTH = 128;
-const MAX_MESSAGE_LENGTH = 8192;
 const MAX_SIGNATURE_LENGTH = 16_384;
-/** WebAuthn 允许 credential id 最多 1023 字节，base64url 后约 1364 字符。 */
-const MAX_CREDENTIAL_ID_LENGTH = 2048;
-const MAX_CREDENTIAL_PUBLIC_KEY_LENGTH = 4096;
-const MAX_USERNAME_LENGTH = 256;
-
-/**
- * canonical UUIDv7：固定连字符位置、version 7、RFC 4122 variant。
- * 大小写不敏感，但要求完整的 8-4-4-4-12 形式。
- */
-const UUID_V7_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const credentialSchema = z.strictObject({
-  id: z.string().min(1).max(MAX_CREDENTIAL_ID_LENGTH),
-  public_key: z.string().min(1).max(MAX_CREDENTIAL_PUBLIC_KEY_LENGTH),
+  id: z.string().min(1).max(PUBKEY_PROOF_CREDENTIAL_ID_MAX_LENGTH),
+  public_key: z.string().min(1).max(PUBKEY_PROOF_CREDENTIAL_PUBLIC_KEY_MAX_LENGTH),
 });
 
 const registerSchema = z.strictObject({
   fingerprint: z.string().min(1).max(MAX_FINGERPRINT_LENGTH),
-  message: z.string().min(1).max(MAX_MESSAGE_LENGTH),
+  message: z.string().min(1).max(PUBKEY_PROOF_MESSAGE_MAX_LENGTH),
   signature: z.string().min(1).max(MAX_SIGNATURE_LENGTH),
   credential: credentialSchema,
 });
@@ -73,47 +64,6 @@ type ErrorStatus = 400 | 401 | 403 | 409 | 410 | 413 | 415 | 500 | 502 | 503;
 
 const errorResponse = (c: Context, status: ErrorStatus, error: string) =>
   c.json({ error } satisfies PubKeyPasskeyErrorResponse, status);
-
-/** 消息自身的格式/时效问题；status 决定映射到 400、401 或 410。 */
-class ProofError extends Error {
-  readonly status: 400 | 401 | 410;
-
-  constructor(status: 400 | 401 | 410) {
-    super("Invalid proof");
-    this.name = "ProofError";
-    this.status = status;
-  }
-}
-
-/**
- * 解析 `${uuidv7}:${username}:${credential.id}:${credential.public_key}`。
- *
- * username 可能含冒号，因此先用第一个冒号切出 UUID，再用固定 credential 后缀
- * 反推 username。只接受 canonical UUIDv7，并以其中 48 bit 毫秒时间戳判断窗口。
- */
-const parseMessageTimestamp = (message: string, credential: PubKeyPasskeyCredential): void => {
-  if (message.includes("\n") || message.includes("\r")) throw new ProofError(400);
-
-  const separator = message.indexOf(":");
-  if (separator <= 0) throw new ProofError(400);
-
-  const uuid = message.slice(0, separator);
-  if (!UUID_V7_PATTERN.test(uuid)) throw new ProofError(400);
-
-  const timestamp = Number.parseInt(uuid.slice(0, 8) + uuid.slice(9, 13), 16);
-  const now = Date.now();
-  if (timestamp < now - MAX_AGE_MS || timestamp > now + MAX_FUTURE_MS) throw new ProofError(410);
-
-  const remainder = message.slice(separator + 1);
-  // 结构上至少要能容纳 username、credential id 与 public key 两处分隔。
-  if (remainder.split(":").length < 3) throw new ProofError(400);
-
-  const suffix = `:${credential.id}:${credential.public_key}`;
-  if (!remainder.endsWith(suffix)) throw new ProofError(401);
-
-  const username = remainder.slice(0, remainder.length - suffix.length);
-  if (username.trim() === "" || username.length > MAX_USERNAME_LENGTH) throw new ProofError(400);
-};
 
 type ParsedRegisterBody = { ok: true; value: PubKeyPasskeyRegisterRequest } | { ok: false; status: 400 | 413 };
 
@@ -194,11 +144,11 @@ export const createPubKeyPasskeyRoutes = (options: PubKeyPasskeyRoutesOptions) =
       if (keys.length === 0) return errorResponse(c, 503, "Service Unavailable");
 
       try {
-        parseMessageTimestamp(body.message, body.credential);
+        parsePubKeyProofMessage(body.message, body.credential);
       } catch (cause) {
-        if (cause instanceof ProofError) {
-          if (cause.status === 410) return errorResponse(c, 410, "Gone");
-          if (cause.status === 401) return errorResponse(c, 401, "Unauthorized");
+        if (cause instanceof PubKeyProofError) {
+          if (cause.code === "outside-time-window") return errorResponse(c, 410, "Gone");
+          if (cause.code === "credential-mismatch") return errorResponse(c, 401, "Unauthorized");
           return errorResponse(c, 400, "Bad Request");
         }
         return errorResponse(c, 500, "Internal Server Error");

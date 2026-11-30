@@ -1,6 +1,11 @@
 import { cose, isoBase64URL, isoCBOR } from "@simplewebauthn/server/helpers";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
+import {
+  buildPubKeyProofMessage,
+  PUBKEY_PROOF_MESSAGE_MAX_LENGTH,
+  PUBKEY_PROOF_USERNAME_MAX_LENGTH,
+} from "../../pubkey-proof";
 import type { ResolvedPubKey } from "../../pubkey-types";
 import { alice, bob, signDetached, type KeyFixture } from "../pubkey/fixtures";
 import { createPubKeyResolver, type PubKeyResolver, type PubKeyResolverStatus } from "../pubkey/resolver";
@@ -123,9 +128,6 @@ const postJson = (
   init: { origin?: string; contentType?: string | null } = {},
 ): Promise<Response> => post(app, path, { ...init, body: typeof body === "string" ? body : JSON.stringify(body) });
 
-const proofMessage = (uuid: string, username: string, credential: { id: string; public_key: string }): string =>
-  `${uuid}:${username}:${credential.id}:${credential.public_key}`;
-
 const uuidv7 = (timestamp = Date.now()): string => {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   let remaining = BigInt(timestamp);
@@ -152,8 +154,14 @@ const createProof = async (
   } = {},
 ): Promise<{ body: PubKeyPasskeyRegisterRequest; message: string }> => {
   const credential = overrides.credential ?? { id: CREDENTIAL_ID, public_key: CREDENTIAL_PUBLIC_KEY };
-  const message =
-    overrides.signedMessage ?? proofMessage(overrides.uuid ?? uuidv7(), overrides.username ?? "alice", credential);
+  let message = overrides.signedMessage;
+  if (message === undefined) {
+    const baseUuid = uuidv7();
+    // 非法输入用例只替换共享 builder 的字段，不再维护第二套消息拼接规则。
+    message = buildPubKeyProofMessage(baseUuid, "alice", credential)
+      .replace(baseUuid, overrides.uuid ?? baseUuid)
+      .replace("alice", overrides.username ?? "alice");
+  }
   const signature = overrides.signature ?? (await signDetached(key, message));
 
   return {
@@ -357,7 +365,7 @@ describe("pubkey passkey POST /register", () => {
       { ...body, credential: { id: CREDENTIAL_ID } },
       { ...body, fingerprint: "" },
       { ...body, message: 42 },
-      { ...body, message: `${body.message}${"x".repeat(9000)}` },
+      { ...body, message: `${body.message}${"x".repeat(PUBKEY_PROOF_MESSAGE_MAX_LENGTH)}` },
     ];
 
     for (const candidate of cases) {
@@ -410,7 +418,9 @@ describe("pubkey passkey POST /register", () => {
 
     const empty = await register(app, aliceKey, { username: "" });
     const newline = await register(app, aliceKey, { username: "alice\nwork" });
-    const oversized = await register(app, aliceKey, { username: "a".repeat(257) });
+    const oversized = await register(app, aliceKey, {
+      username: "a".repeat(PUBKEY_PROOF_USERNAME_MAX_LENGTH + 1),
+    });
 
     expect(empty.status).toBe(400);
     expect(newline.status).toBe(400);
@@ -422,7 +432,7 @@ describe("pubkey passkey POST /register", () => {
     const { app, store } = await createApp();
 
     const signedCredential = { id: CREDENTIAL_ID, public_key: CREDENTIAL_PUBLIC_KEY };
-    const signedMessage = proofMessage(uuidv7(), "alice", signedCredential);
+    const signedMessage = buildPubKeyProofMessage(uuidv7(), "alice", signedCredential);
     const signature = await signDetached(aliceKey, signedMessage);
 
     const wrongId = await postJson(app, "/register", {
