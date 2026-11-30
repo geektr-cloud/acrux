@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T">
-import { computed, ref, useAttrs, useId, watch, type HTMLAttributes } from "vue";
+import { computed, ref, useId, watch, type HTMLAttributes } from "vue";
 import { Pencil, SquareCheck, Trash2 } from "@lucide/vue";
 import type { AsyncStatus } from "@acrux/core";
 import { Icon, IconBtn, Text } from "../base";
@@ -7,6 +7,8 @@ import { Input } from "../../ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "../../ui/popover";
 import { Skeleton } from "../../ui/skeleton";
 import { cn } from "cn";
+import FieldError from "./FieldError.vue";
+import { useFieldAccessibility } from "./fieldAccessibility";
 
 defineOptions({ name: "EntitySelect", inheritAttrs: false });
 
@@ -45,31 +47,10 @@ const props = withDefaults(
 
 const model = defineModel<string[]>({ default: () => [] });
 
-// Native aria-* attrs go to the trigger/readonly surface; everything else stays on the field root.
-const controlAriaAttrs = ["aria-label", "aria-labelledby", "aria-invalid"] as const;
-const attrs = useAttrs();
-
-const controlAttrs = computed(() => {
-  const picked: Record<string, unknown> = {};
-  for (const name of controlAriaAttrs) {
-    if (attrs[name] !== undefined) picked[name] = attrs[name];
-  }
-  return picked;
-});
-
-const rootAttrs = computed(() => {
-  const rest: Record<string, unknown> = {};
-  for (const [name, value] of Object.entries(attrs)) {
-    if (name === "aria-describedby" || (controlAriaAttrs as readonly string[]).includes(name)) continue;
-    rest[name] = value;
-  }
-  return rest;
-});
-
 const search = ref("");
 const open = ref(false);
 const searchId = `${useId()}-search`;
-const errorId = `${useId()}-error`;
+const { controlAttrs, rootAttrs, errorId, describedBy } = useFieldAccessibility(() => props.status.error);
 
 const loading = computed(() => props.status.loading);
 const hasItems = computed(() => props.items.length > 0);
@@ -98,13 +79,6 @@ const selectedEntries = computed(() =>
 const showCleanup = computed(
   () => props.editable && props.cleanupEnabled && !props.status.error && staleIds.value.length > 0,
 );
-
-const describedBy = computed(() => {
-  const ids = [attrs["aria-describedby"], props.status.error ? errorId : undefined].filter(
-    (id): id is string => typeof id === "string" && id.length > 0,
-  );
-  return ids.length > 0 ? ids.join(" ") : undefined;
-});
 
 const toggle = (id: string) => {
   const next = new Set(model.value);
@@ -272,14 +246,8 @@ watch(hasItems, (value) => {
         {{ cleanupText }}
       </button>
     </template>
-    <Text
-      v-if="status.error"
-      :id="errorId"
-      data-slot="entity-select-error"
-      role="alert"
-      class="mt-1 text-destructive text-xs"
-    >
+    <FieldError v-if="status.error" :id="errorId" data-slot="entity-select-error" class="mt-1">
       {{ errorText }}
-    </Text>
+    </FieldError>
   </div>
 </template>

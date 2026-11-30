@@ -55,6 +55,8 @@
       "registryDependencies": ["@acrux/base", "button", "input", "popover", "select", "skeleton", "textarea"],
       "files": [
         { "path": "src/components/acrux-ui/fields/index.ts", "type": "registry:component" },
+        { "path": "src/components/acrux-ui/fields/fieldAccessibility.ts", "type": "registry:component" },
+        { "path": "src/components/acrux-ui/fields/FieldError.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/fields/MultiLineInput.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/fields/JsonTextArea.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/fields/EntitySelect.vue", "type": "registry:component" },

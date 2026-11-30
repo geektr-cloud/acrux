@@ -1,13 +1,15 @@
 <!-- eslint-disable vue/multi-word-component-names, vue/no-reserved-component-names -->
 <script setup lang="ts" generic="T, V extends AcceptableValue = AcceptableValue">
-import { computed, nextTick, ref, useAttrs, useId, type ComponentPublicInstance, type HTMLAttributes } from "vue";
+import { computed, nextTick, ref, type ComponentPublicInstance, type HTMLAttributes } from "vue";
 import { X } from "@lucide/vue";
 import type { AcceptableValue } from "reka-ui";
 import type { AsyncStatus } from "@acrux/core";
 import { Select as SelectRoot, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../ui/select";
 import { Skeleton } from "../../ui/skeleton";
-import { IconBtn, Text } from "../base";
+import { IconBtn } from "../base";
 import { cn } from "cn";
+import FieldError from "./FieldError.vue";
+import { useFieldAccessibility } from "./fieldAccessibility";
 
 defineOptions({ name: "Select", inheritAttrs: false });
 
@@ -41,27 +43,6 @@ const props = withDefaults(
 
 const selected = defineModel<V | null>({ default: null });
 
-// Native aria-* attrs go to the trigger; everything else (data-*, listeners) stays on the field root.
-const controlAriaAttrs = ["aria-label", "aria-labelledby", "aria-invalid"] as const;
-const attrs = useAttrs();
-
-const controlAttrs = computed(() => {
-  const picked: Record<string, unknown> = {};
-  for (const name of controlAriaAttrs) {
-    if (attrs[name] !== undefined) picked[name] = attrs[name];
-  }
-  return picked;
-});
-
-const rootAttrs = computed(() => {
-  const rest: Record<string, unknown> = {};
-  for (const [name, value] of Object.entries(attrs)) {
-    if (name === "aria-describedby" || (controlAriaAttrs as readonly string[]).includes(name)) continue;
-    rest[name] = value;
-  }
-  return rest;
-});
-
 const defaultTransform = (item: T): { value: V; label: string } => {
   const option = item as { value?: V; label?: unknown } | null;
   return { value: option?.value as V, label: String(option?.label ?? "") };
@@ -76,15 +57,8 @@ const options = computed(() => {
 
 const loading = computed(() => props.status.loading);
 const showClear = computed(() => props.clearable && selected.value != null && !props.disabled && !loading.value);
-const errorId = `${useId()}-error`;
+const { controlAttrs, rootAttrs, errorId, describedBy } = useFieldAccessibility(() => props.status.error);
 const triggerRef = ref<ComponentPublicInstance | null>(null);
-
-const describedBy = computed(() => {
-  const ids = [attrs["aria-describedby"], props.status.error ? errorId : undefined].filter(
-    (id): id is string => typeof id === "string" && id.length > 0,
-  );
-  return ids.length > 0 ? ids.join(" ") : undefined;
-});
 
 const clear = async () => {
   selected.value = null;
@@ -125,8 +99,8 @@ const clear = async () => {
       :title="clearText"
       @click="clear"
     />
-    <Text v-if="status.error" :id="errorId" data-slot="select-error" role="alert" class="mt-1 text-destructive text-xs">
+    <FieldError v-if="status.error" :id="errorId" data-slot="select-error" class="mt-1">
       {{ errorText }}
-    </Text>
+    </FieldError>
   </div>
 </template>
