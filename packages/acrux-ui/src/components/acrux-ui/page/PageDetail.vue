@@ -2,13 +2,13 @@
 import type { HTMLAttributes } from "vue";
 import { computed, getCurrentInstance, useAttrs } from "vue";
 import type { RouteLocationRaw } from "vue-router";
-import { FileX, Inbox, RotateCcw } from "@lucide/vue";
+import { RotateCcw } from "@lucide/vue";
 import { cn } from "cn";
 import { Button } from "../../ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../../ui/empty";
-import { Skeleton } from "../../ui/skeleton";
 import { Text } from "../base";
 import BackButton from "./BackButton.vue";
+import PageState from "./PageState.vue";
+import { hasPageListener } from "./pageState";
 
 defineOptions({ inheritAttrs: false });
 
@@ -52,23 +52,10 @@ const attrs = useAttrs();
 const instance = getCurrentInstance();
 
 const hasError = computed(() => Boolean(props.error));
-
-const errorMessage = computed(() => {
-  const value = props.error;
-  if (value == null) return "";
-  if (value instanceof Error) return value.message;
-  if (typeof value === "string") return value;
-  if (typeof value === "object" && "message" in value && typeof value.message === "string") {
-    return value.message;
-  }
-  return String(value);
+const hasRetry = () => hasPageListener(instance, "retry");
+const stateListeners = () => ({
+  onRetry: hasRetry() ? () => emit("retry") : undefined,
 });
-
-// Declared emits are filtered out of useAttrs(), so read the raw vnode props.
-const hasRetry = () => {
-  const listener = instance?.vnode.props?.onRetry;
-  return Array.isArray(listener) ? listener.length > 0 : typeof listener === "function";
-};
 </script>
 
 <template>
@@ -111,54 +98,28 @@ const hasRetry = () => {
       </div>
     </header>
 
-    <div v-if="loading" data-slot="page-detail-loading" class="min-w-0">
-      <span role="status" class="sr-only">{{ loadingLabel }}</span>
-      <slot name="skeleton">
-        <div aria-hidden="true" class="flex flex-col gap-2">
-          <Skeleton class="h-8 w-1/3" />
-          <Skeleton v-for="i in 4" :key="i" class="h-5 w-full" />
-        </div>
-      </slot>
-    </div>
-
-    <div v-else-if="hasError" data-slot="page-detail-error" role="alert" class="min-w-0">
-      <slot name="error">
-        <Empty class="py-16">
-          <EmptyHeader>
-            <EmptyMedia>
-              <FileX class="size-10 text-muted-foreground" aria-hidden="true" />
-            </EmptyMedia>
-            <EmptyTitle>{{ errorTitle }}</EmptyTitle>
-            <EmptyDescription v-if="errorMessage" class="text-destructive">
-              {{ errorMessage }}
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent v-if="hasRetry()">
-            <Button variant="secondary" @click="emit('retry')">
-              <RotateCcw aria-hidden="true" />
-              {{ retryLabel }}
-            </Button>
-          </EmptyContent>
-        </Empty>
-      </slot>
-    </div>
-
-    <div v-else-if="empty" data-slot="page-detail-empty" class="min-w-0">
-      <slot name="empty">
-        <Empty class="py-16">
-          <EmptyHeader>
-            <EmptyMedia>
-              <Inbox class="size-10 text-muted-foreground" aria-hidden="true" />
-            </EmptyMedia>
-            <EmptyTitle>{{ emptyTitle }}</EmptyTitle>
-            <EmptyDescription v-if="emptyDescription">{{ emptyDescription }}</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      </slot>
-    </div>
-
-    <div v-else data-slot="page-detail-content" class="min-w-0">
+    <PageState
+      v-bind="stateListeners()"
+      name="page-detail"
+      :loading="loading"
+      :error="error"
+      :empty="empty"
+      :retry-label="retryLabel"
+      :loading-label="loadingLabel"
+      :empty-title="emptyTitle"
+      :empty-description="emptyDescription"
+      :error-title="errorTitle"
+    >
+      <template v-if="$slots.skeleton" #skeleton>
+        <slot name="skeleton" />
+      </template>
+      <template v-if="$slots.error" #error>
+        <slot name="error" />
+      </template>
+      <template v-if="$slots.empty" #empty>
+        <slot name="empty" />
+      </template>
       <slot />
-    </div>
+    </PageState>
   </section>
 </template>

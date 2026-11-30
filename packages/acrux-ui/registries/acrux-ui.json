@@ -65,13 +65,15 @@
       "name": "page",
       "type": "registry:component",
       "title": "Page",
-      "description": "布局及 loading/error/empty/content 外壳：PageEntry 列表外壳、PageDetail 详情外壳、BackButton 返回。",
+      "description": "布局及 loading/error/empty/content 外壳：PageEntry 列表外壳、PageDetail 详情外壳、BackButton 返回；内部 PageState 统一四态与错误/重试表达。",
       "dependencies": ["cn", "vue-router", "@lucide/vue"],
       "registryDependencies": ["@acrux/base", "button", "empty", "skeleton"],
       "files": [
         { "path": "src/components/acrux-ui/page/index.ts", "type": "registry:component" },
         { "path": "src/components/acrux-ui/page/PageEntry.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/page/PageDetail.vue", "type": "registry:component" },
+        { "path": "src/components/acrux-ui/page/PageState.vue", "type": "registry:component" },
+        { "path": "src/components/acrux-ui/page/pageState.ts", "type": "registry:component" },
         { "path": "src/components/acrux-ui/page/BackButton.vue", "type": "registry:component" }
       ]
     },
