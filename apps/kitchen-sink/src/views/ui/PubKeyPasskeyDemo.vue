@@ -278,9 +278,9 @@ onMounted(async () => {
     <CardContent class="flex flex-col gap-3">
       <div class="flex flex-wrap items-start justify-between gap-2">
         <div class="flex flex-col gap-1">
-          <Text variant="h2" class="text-sm font-medium">PGP 授权 Passkey · 匿名注册</Text>
-          <Text variant="muted" class="text-muted-foreground text-xs">
-            信任起点来自部署变量 <Text variant="inlineCode" class="font-mono">INITIAL_PUBLIC_KEY</Text>；用本地 PGP
+          <Text variant="section">PGP 授权 Passkey · 匿名注册</Text>
+          <Text variant="muted">
+            信任起点来自部署变量 <Text variant="inlineCode">INITIAL_PUBLIC_KEY</Text>；用本地 PGP
             私钥签名证明控制权后，新 Passkey 只加入当前 Worker 内存，不落库、不绑定账户。
           </Text>
         </div>
@@ -296,15 +296,13 @@ onMounted(async () => {
         </Button>
       </div>
 
-      <Text v-if="keysState === 'loading'" variant="muted" class="text-muted-foreground text-xs" role="status"
-        >正在加载公钥…</Text
-      >
+      <Text v-if="keysState === 'loading'" variant="muted" role="status">正在加载公钥…</Text>
 
       <Notice v-else-if="keysState === 'disabled'" tone="info" title="PGP 授权注册已关闭">
-        当前部署未配置 <Text variant="inlineCode" class="font-mono">INITIAL_PUBLIC_KEY</Text>。在
-        <Text variant="inlineCode" class="font-mono">.dev.vars</Text> 或 Worker vars 中设置公钥来源（如
-        <Text variant="inlineCode" class="font-mono">github:username</Text>）并重启 Worker
-        后，此区才会加载公钥。旧的“Passkey · 手动注册”流程不受影响。
+        当前部署未配置 <Text variant="inlineCode">INITIAL_PUBLIC_KEY</Text>。在
+        <Text variant="inlineCode">.dev.vars</Text> 或 Worker vars 中设置公钥来源（如
+        <Text variant="inlineCode">github:username</Text>）并重启 Worker 后，此区才会加载公钥。旧的“Passkey ·
+        手动注册”流程不受影响。
       </Notice>
 
       <Notice v-else-if="keysState === 'error'" tone="error" title="公钥加载失败">
@@ -320,7 +318,7 @@ onMounted(async () => {
       </Notice>
 
       <template v-else>
-        <Text variant="muted" class="text-muted-foreground text-xs">
+        <Text variant="muted">
           已加载 {{ keys.length }} 把公钥。选择公钥后会自动填入建议用户名，但可改成任意名字；名字只存在于签名消息里。
         </Text>
 
@@ -339,7 +337,7 @@ onMounted(async () => {
           @submit="onSubmit"
         >
           <template #guide>
-            <Text variant="muted" class="text-sm text-muted-foreground">
+            <Text variant="lead">
               先在下方创建 Passkey，得到待签名消息；再在本地终端执行下方命令生成 detached armor
               签名，把签名粘贴回签名框提交。私钥不会离开本机。
             </Text>
@@ -420,12 +418,12 @@ onMounted(async () => {
         <Notice v-if="submitError" tone="error">{{ submitError }}</Notice>
 
         <div v-if="registeredId" class="flex flex-col gap-2 border border-border p-3">
-          <Text variant="h3" class="text-xs font-medium">已加入当前 Worker 内存</Text>
+          <Text variant="subsection">已加入当前 Worker 内存</Text>
           <div class="flex items-start gap-2">
-            <Text variant="inlineCode" class="min-w-0 flex-1 break-all text-xs">{{ registeredId }}</Text>
+            <Text variant="inlineCode" class="min-w-0 flex-1 break-all">{{ registeredId }}</Text>
             <CopyBtn :value="registeredId" label="复制 credential id" />
           </div>
-          <Text variant="muted" class="text-muted-foreground text-xs">
+          <Text variant="muted">
             已刷新登录页 Passkey 状态，可直接去登录页测试。凭据仅存在于当前 isolate；Worker 重启、部署更新或 isolate
             漂移后失效，需要重新走本流程。
           </Text>

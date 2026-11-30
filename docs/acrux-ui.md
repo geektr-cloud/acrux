@@ -83,9 +83,11 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - 间距以 4px 为步进。
 - 页面内容默认 `max-w-5xl`。
 
-`Text` 提供完整的 `h1` / `h2` / `h3` / `h4` / `body` / `lead` / `large` / `small` / `muted` / `blockquote` / `list` / `inlineCode` 变体，默认 `body`。默认标签依次为 `h1` / `h2` / `h3` / `h4` / `p` / `p` / `div` / `small` / `p` / `blockquote` / `ul` / `code`；`as` 可完整覆盖标签。组件只渲染一个动态原生根，调用方 attrs 落到该根，调用方 `class` 在变体样式之后合并。
+`Text` 提供完整的 `h1` / `h2` / `h3` / `h4` / `section` / `subsection` / `body` / `lead` / `large` / `small` / `muted` / `blockquote` / `list` / `inlineCode` 变体，默认 `body`。默认标签依次为 `h1` / `h2` / `h3` / `h4` / `h2` / `h3` / `p` / `p` / `div` / `small` / `p` / `blockquote` / `ul` / `code`；`as` 可完整覆盖标签。组件只渲染一个动态原生根，调用方 attrs 落到该根，调用方 `class` 在变体样式之后合并。
 
-变体取自 shadcn-vue Typography 的语义，但采用 acrux 紧凑尺度：标题依次为 `text-2xl` / `text-xl` / `text-lg` / `text-base` 的 semibold 层级，不带 h2 边框、居中或大段落 margin；`body` / `muted` 使用 `text-xs leading-relaxed`；`inlineCode` 必须保持 `rounded-none bg-muted font-mono`；`list` 保留 `ul` 语义及紧凑 `li` 间距。不引入 `@tailwindcss/typography`。
+变体取自 shadcn-vue Typography 的语义，但采用 acrux 紧凑尺度：`h1` / `h2` / `h3` / `h4` 保持 `text-2xl` / `text-xl` / `text-lg` / `text-base` 的 semibold 层级，不带 h2 边框、居中或大段落 margin；`section` 使用 `text-sm font-medium tracking-tight`（14px），`subsection` 使用 `text-xs font-medium tracking-tight`（12px），medium 延续现有主要调用点的字重；`body` / `muted` 使用 `text-xs leading-relaxed`；`inlineCode` 必须保持 `rounded-none bg-muted font-mono`；`list` 保留 `ul` 语义及紧凑 `li` 间距。不引入 `@tailwindcss/typography`。
+
+排版 owner 固定为：页面主标题使用 `Text variant="h1"` 的默认 24px 样式；卡片/区块标题使用 `section`；更低一级但仍需 14px 的卡片/区块标题使用 `section as="h3"`，不得误用 12px 的 `subsection`；子区块/小型标题使用 `subsection`；正文与描述分别使用既有正文、`lead` 等变体，不再用调用方字号或字重 class 重建变体。表单组标题仍由 `FieldTitle` / `FieldLegend` 负责；shadcn `CardTitle` 保持基础原语，不改成应用流程 module。
 
 ### 4.5 字体
 

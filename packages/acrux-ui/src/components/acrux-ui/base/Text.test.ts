@@ -15,6 +15,8 @@ const variants = [
   ["h2", "h2", "text-xl"],
   ["h3", "h3", "text-lg"],
   ["h4", "h4", "text-base"],
+  ["section", "h2", "text-sm font-medium tracking-tight"],
+  ["subsection", "h3", "text-xs font-medium tracking-tight"],
   ["body", "p", "leading-relaxed"],
   ["lead", "p", "text-sm"],
   ["large", "div", "text-sm"],
@@ -66,6 +68,35 @@ describe("Text", () => {
     expect(html).not.toContain("text-2xl");
     expect(html).not.toContain("tracking-tight");
     expect(html).not.toContain("<h1");
+  });
+
+  it.each([
+    ["section", "text-sm", "text-lg"],
+    ["subsection", "text-xs", "text-sm"],
+  ] as const)("lets as, attrs and caller classes override %s", async (variant, variantSize, overrideSize) => {
+    const html = await renderText(
+      {
+        variant,
+        as: "h4",
+        id: "section-heading",
+        "aria-label": "区块标题",
+        class: `${overrideSize} font-semibold tracking-normal mt-2 custom-marker`,
+      },
+      "区块示例",
+    );
+
+    expect(html.startsWith("<h4 ")).toBe(true);
+    expect(html.endsWith("</h4>")).toBe(true);
+    expect(html).toContain('id="section-heading"');
+    expect(html).toContain('aria-label="区块标题"');
+    expect(html).toContain(overrideSize);
+    expect(html).toContain("font-semibold");
+    expect(html).toContain("tracking-normal");
+    expect(html).toContain("mt-2");
+    expect(html).toContain("custom-marker");
+    expect(html).not.toContain(variantSize);
+    expect(html).not.toContain("font-medium");
+    expect(html).not.toContain("tracking-tight");
   });
 
   it("keeps list items and required inline-code styling", async () => {

@@ -58,18 +58,18 @@ onMounted(async () => {
   >
     <Card class="max-w-xs">
       <CardHeader class="flex flex-row items-center justify-between gap-2">
-        <Text :id="titleId" variant="h2" class="text-sm font-medium">{{ title }}</Text>
+        <Text :id="titleId" variant="section">{{ title }}</Text>
         <IconBtn ref="closeButton" :icon="X" :aria-label="closeLabel" @click="onClose?.()" />
       </CardHeader>
       <CardContent class="flex flex-col items-center gap-2">
-        <Text v-if="error" role="alert" class="text-destructive text-xs">{{ error }}</Text>
-        <Text v-else-if="!dataUrl" variant="muted" role="status" class="text-muted-foreground text-xs">
+        <Text v-if="error" role="alert" class="text-destructive">{{ error }}</Text>
+        <Text v-else-if="!dataUrl" variant="muted" role="status">
           {{ loadingText }}
         </Text>
         <div v-else class="bg-white p-2">
           <img :src="dataUrl" :alt="`${title}：${value}`" width="256" height="256" class="block size-64" />
         </div>
-        <Text variant="muted" class="text-muted-foreground max-w-64 font-mono text-xs break-all">{{ value }}</Text>
+        <Text variant="muted" class="max-w-64 font-mono break-all">{{ value }}</Text>
       </CardContent>
     </Card>
   </VueFinalModal>

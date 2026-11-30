@@ -204,7 +204,7 @@ watch(isBusy, (busy) => {
           <section data-slot="step-content" :class="sectionClass" :aria-labelledby="stepHeadingId('content')">
             <div class="grid min-w-0 content-start gap-4">
               <div class="flex items-center gap-1.5">
-                <Text :id="stepHeadingId('content')" variant="h2" class="text-base font-medium"> 选择您的公钥 </Text>
+                <Text :id="stepHeadingId('content')" variant="section"> 选择您的公钥 </Text>
               </div>
 
               <div v-if="publicKeys.length > 0" data-slot="key-select">
@@ -267,9 +267,7 @@ watch(isBusy, (busy) => {
           <section data-slot="step-command" :class="sectionClass" :aria-labelledby="stepHeadingId('command')">
             <div class="grid min-w-0 content-start gap-4">
               <div class="flex items-center gap-1.5">
-                <Text :id="stepHeadingId('command')" variant="h2" class="text-base font-medium">
-                  在本地生成对以下内容的签名
-                </Text>
+                <Text :id="stepHeadingId('command')" variant="section"> 在本地生成对以下内容的签名 </Text>
               </div>
 
               <div data-slot="message">
@@ -337,7 +335,7 @@ watch(isBusy, (busy) => {
                 </div>
               </div>
               <div class="grid gap-2">
-                <Text variant="h3" class="text-sm font-medium">命令安全</Text>
+                <Text variant="section" as="h3">命令安全</Text>
                 <Text variant="muted">
                   页面不会执行命令；请复制后在受信任的本地终端运行，生成 detached armor 签名。
                 </Text>
@@ -348,7 +346,7 @@ watch(isBusy, (busy) => {
           <section data-slot="step-signature" :class="sectionClass" :aria-labelledby="stepHeadingId('signature')">
             <div class="grid min-w-0 content-start gap-4">
               <div class="flex items-center gap-1.5">
-                <Text :id="stepHeadingId('signature')" variant="h2" class="text-base font-medium">签名内容</Text>
+                <Text :id="stepHeadingId('signature')" variant="section">签名内容</Text>
               </div>
 
               <div data-slot="signature">
@@ -386,7 +384,7 @@ watch(isBusy, (busy) => {
             </div>
 
             <aside aria-label="签名辅助信息" class="grid min-w-0 content-start gap-2 lg:border-l lg:pl-6">
-              <Text variant="h3" class="text-sm font-medium">签名格式</Text>
+              <Text variant="section" as="h3">签名格式</Text>
               <Text :id="signatureHintId" variant="muted">
                 粘贴 <Text variant="inlineCode" class="break-all">-----BEGIN PGP SIGNATURE-----</Text>
                 开头的完整文本。

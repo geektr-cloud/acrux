@@ -81,7 +81,7 @@ npx shadcn-vue add @acrux/actions
 - `CopyBtn` — 图标复制按钮，复制成功切到 `Check` 并带辅助技术可读状态。
 - `VSeparator` — 竖分隔，包装基础 `separator`。
 - `EmptyValue` — 普通空值的统一 `—` 占位，不可选中且光标显示 `not-allowed`。
-- `Text` — 单一动态原生根的紧凑语义排版；完整变体为 `h1` / `h2` / `h3` / `h4` / `body` / `lead` / `large` / `small` / `muted` / `blockquote` / `list` / `inlineCode`，默认 `body` / `p`，`as` 可覆盖标签。正文与 muted 为 `text-xs leading-relaxed`，标题为紧凑 semantic scale，inline code 方角并使用 `bg-muted font-mono`，list 保留 `ul` / `li` 语义；不依赖 typography 插件。
+- `Text` — 单一动态原生根的紧凑语义排版；完整变体为 `h1` / `h2` / `h3` / `h4` / `section` / `subsection` / `body` / `lead` / `large` / `small` / `muted` / `blockquote` / `list` / `inlineCode`，默认 `body` / `p`，`as` 可覆盖标签。`section` 默认 `h2`、使用 14px medium，负责卡片/区块标题；`subsection` 默认 `h3`、使用 12px medium，负责子区块/小型标题；更低一级的 14px 区块标题用 `section as="h3"`。既有 `h1`–`h4` 保持 24 / 20 / 18 / 16px semibold；正文与 muted 为 `text-xs leading-relaxed`，inline code 方角并使用 `bg-muted font-mono`，list 保留 `ul` / `li` 语义；不依赖 typography 插件。
 
 ### display
 
@@ -132,7 +132,7 @@ npx shadcn-vue add @acrux/actions
 ## 关键公共 API
 
 - `IconBtn`：`icon?: Component` 直接传图标组件；不传时用默认插槽。`as` / `asChild` 只做渲染委托。
-- `Text`：`variant` 默认 `body`；`as` 完整覆盖变体默认标签；默认 slot 提供内容。调用方 class 在变体之后合并，attrs 保留到同一个原生根。
+- `Text`：`variant` 默认 `body`；`section` / `subsection` 默认标签分别为 `h2` / `h3`；`as` 完整覆盖变体默认标签；默认 slot 提供内容。调用方 class 在变体之后合并，attrs 保留到同一个原生根。
 - `CodeBlock`：`value` / `label` / `copy` / `collapsible` / `defaultExpanded` / `wrap` / `maxHeight` / `copyLabel` / `expandLabel` / `collapseLabel`；折叠时默认收起，`defaultExpanded` 只作初始值、之后由用户交互维护状态；空值展开仍有有效 `aria-controls` 目标且不显示复制按钮，`pre` 可聚焦滚动。
 - `Disclosure`：`summary: string` 必填，`v-model:open: boolean` 默认 `false`，默认 slot 为内容；`class` 与 attrs 落到 Collapsible Root，不增加标题或动画配置矩阵。
 - `Notice`：`tone` / `title` / `role`，slots `default` / `actions`；`error` 默认 `role="alert"`，其余默认 `role="status"`；actions 走文档流网格行，窄容器不覆盖正文。

@@ -6,7 +6,20 @@ import { cn } from "cn";
 defineOptions({ name: "Text", inheritAttrs: false });
 
 type TextVariant =
-  "h1" | "h2" | "h3" | "h4" | "body" | "lead" | "large" | "small" | "muted" | "blockquote" | "list" | "inlineCode";
+  | "h1"
+  | "h2"
+  | "h3"
+  | "h4"
+  | "section"
+  | "subsection"
+  | "body"
+  | "lead"
+  | "large"
+  | "small"
+  | "muted"
+  | "blockquote"
+  | "list"
+  | "inlineCode";
 
 // eslint-disable-next-line no-undef -- DOM lib supplies this global type.
 type NativeTag = keyof HTMLElementTagNameMap;
@@ -29,6 +42,8 @@ const variantTags: Record<TextVariant, NativeTag> = {
   h2: "h2",
   h3: "h3",
   h4: "h4",
+  section: "h2",
+  subsection: "h3",
   body: "p",
   lead: "p",
   large: "div",
@@ -45,6 +60,8 @@ const variantClasses: Record<TextVariant, string> = {
   h2: "text-xl font-semibold tracking-tight",
   h3: "text-lg font-semibold tracking-tight",
   h4: "text-base font-semibold tracking-tight",
+  section: "text-sm font-medium tracking-tight",
+  subsection: "text-xs font-medium tracking-tight",
   body: "text-xs leading-relaxed",
   lead: "text-sm text-muted-foreground",
   large: "text-sm font-semibold",

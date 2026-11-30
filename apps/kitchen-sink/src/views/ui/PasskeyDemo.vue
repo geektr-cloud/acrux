@@ -53,20 +53,20 @@ onMounted(async () => {
 <template>
   <Card>
     <CardContent class="flex flex-col gap-3">
-      <Text variant="h2" class="text-sm font-medium">Passkey · 手动注册</Text>
-      <Text variant="muted" class="text-muted-foreground text-xs">
+      <Text variant="section">Passkey · 手动注册</Text>
+      <Text variant="muted">
         先用用户名密码或 Cloudflare 登录，再在这里注册。注册结果需手动写入
         <Text variant="inlineCode">.dev.vars</Text> / Worker vars 并重启才生效；整个过程只保留一把凭据。
       </Text>
 
-      <Text v-if="supported === null" variant="muted" class="text-muted-foreground text-xs">正在检测浏览器能力…</Text>
+      <Text v-if="supported === null" variant="muted">正在检测浏览器能力…</Text>
 
-      <Text v-else-if="!supported" variant="muted" role="status" class="text-muted-foreground text-xs">
+      <Text v-else-if="!supported" variant="muted" role="status">
         当前浏览器或访问环境不支持 WebAuthn。需要 localhost 或 HTTPS，且浏览器支持 Passkey。
       </Text>
 
       <template v-else>
-        <Text v-if="!auth.authenticated" variant="muted" role="status" class="text-muted-foreground text-xs">
+        <Text v-if="!auth.authenticated" variant="muted" role="status">
           需要先登录后才能注册。
           <RouterLink :to="loginHref" class="underline">去登录</RouterLink>
         </Text>
@@ -79,19 +79,19 @@ onMounted(async () => {
             <span class="text-muted-foreground text-xs">会调起系统 Passkey 对话框</span>
           </div>
 
-          <Text v-if="error" variant="body" role="alert" class="text-destructive text-xs">{{ error }}</Text>
+          <Text v-if="error" variant="body" role="alert" class="text-destructive">{{ error }}</Text>
 
           <div v-if="result" class="flex flex-col gap-2 border border-border p-3">
-            <Text variant="h3" class="text-xs font-medium">写入环境变量后重启</Text>
+            <Text variant="subsection">写入环境变量后重启</Text>
             <div class="flex items-start gap-2">
-              <Text variant="inlineCode" class="min-w-0 flex-1 break-all text-xs">{{ credentialLine }}</Text>
+              <Text variant="inlineCode" class="min-w-0 flex-1 break-all">{{ credentialLine }}</Text>
               <CopyBtn :value="result.id" label="复制 PASSKEY_CREDENTIAL_ID" />
             </div>
             <div class="flex items-start gap-2">
-              <Text variant="inlineCode" class="min-w-0 flex-1 break-all text-xs">{{ publicKeyLine }}</Text>
+              <Text variant="inlineCode" class="min-w-0 flex-1 break-all">{{ publicKeyLine }}</Text>
               <CopyBtn :value="result.public_key" label="复制 PASSKEY_PUBLIC_KEY" />
             </div>
-            <Text variant="muted" class="text-muted-foreground text-xs">
+            <Text variant="muted">
               写入 .dev.vars / Worker vars 后重启才启用；公钥不是私钥；本次仅验证一把。撤销时清空这两个值并重启。
             </Text>
           </div>

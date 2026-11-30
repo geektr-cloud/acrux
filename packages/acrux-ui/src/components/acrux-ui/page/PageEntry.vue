@@ -69,8 +69,8 @@ const stateListeners = () => ({
   >
     <header data-slot="page-entry-header" class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
       <div class="min-w-0 flex-1">
-        <Text variant="h1" class="text-2xl font-semibold break-words text-balance">{{ title }}</Text>
-        <Text v-if="description" variant="lead" class="mt-1 text-sm break-words text-muted-foreground">
+        <Text variant="h1" class="break-words">{{ title }}</Text>
+        <Text v-if="description" variant="lead" class="mt-1 break-words">
           {{ description }}
         </Text>
       </div>

@@ -38,10 +38,8 @@ const onSubmit = (_payload: PubKeyClientSubmitPayload) => {
   <Card>
     <CardContent class="flex flex-col gap-3">
       <div class="flex flex-col gap-1">
-        <Text variant="h2" class="text-sm font-medium">PubKeyClient · 双形态</Text>
-        <Text variant="muted" class="text-muted-foreground text-xs"
-          >{{ PUBKEY_CLIENT_DEMO_LABEL }} · {{ PUBKEY_CLIENT_DEMO_NOTICE }}</Text
-        >
+        <Text variant="section">PubKeyClient · 双形态</Text>
+        <Text variant="muted">{{ PUBKEY_CLIENT_DEMO_LABEL }} · {{ PUBKEY_CLIENT_DEMO_NOTICE }}</Text>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
@@ -60,10 +58,8 @@ const onSubmit = (_payload: PubKeyClientSubmitPayload) => {
         <div class="flex max-h-[92vh] flex-col">
           <header class="flex shrink-0 items-center justify-between gap-2 border-b border-border px-5 py-3">
             <div class="flex flex-col gap-0.5">
-              <Text variant="h3" class="text-sm font-medium">{{ PUBKEY_CLIENT_DEMO_LABEL }} · modal</Text>
-              <Text variant="muted" class="text-muted-foreground text-xs"
-                >原生 dialog + showModal()；关闭用 Esc 或右侧按钮。</Text
-              >
+              <Text variant="section" as="h3">{{ PUBKEY_CLIENT_DEMO_LABEL }} · modal</Text>
+              <Text variant="muted">原生 dialog + showModal()；关闭用 Esc 或右侧按钮。</Text>
             </div>
             <IconBtn :icon="X" aria-label="关闭 PubKeyClient 模态" class="shrink-0" @click="closeModal" />
           </header>

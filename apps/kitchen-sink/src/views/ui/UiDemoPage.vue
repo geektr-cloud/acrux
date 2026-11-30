@@ -142,7 +142,7 @@ const { create: openCreate, update: openUpdate } = useFormModel(() => import("./
     <div class="flex flex-col gap-4">
       <Card>
         <CardContent class="flex flex-col gap-3">
-          <Text variant="h2" class="text-sm font-medium">base · 基础原语</Text>
+          <Text variant="section">base · 基础原语</Text>
           <div class="flex flex-wrap items-center gap-3 text-xs">
             <span class="inline-flex items-center gap-1">
               <Icon :icon="Pencil" />
@@ -167,6 +167,9 @@ const { create: openCreate, update: openUpdate } = useFormModel(() => import("./
             <Text variant="h2">Text / h2</Text>
             <Text variant="h3">Text / h3</Text>
             <Text variant="h4">Text / h4</Text>
+            <Text variant="section">section：14px 卡片/区块标题，默认 h2。</Text>
+            <Text variant="section" as="h3">section + as=h3：仍为 14px 的下一级区块标题。</Text>
+            <Text variant="subsection">subsection：12px 子区块标题，默认 h3。</Text>
             <Text>body：默认正文变体与 p 标签。</Text>
             <Text variant="lead">lead：页面引导或描述。</Text>
             <Text variant="large">large：强调的大号文本。</Text>
@@ -184,7 +187,7 @@ const { create: openCreate, update: openUpdate } = useFormModel(() => import("./
 
       <Card>
         <CardContent class="flex flex-col gap-3">
-          <Text variant="h2" class="text-sm font-medium">display · 数据呈现</Text>
+          <Text variant="section">display · 数据呈现</Text>
           <DataView>
             <DataItem label="PEM">
               <Pem :value="PEM" copy download="acrux-demo.pem" />
@@ -231,7 +234,7 @@ const { create: openCreate, update: openUpdate } = useFormModel(() => import("./
             <span class="text-muted-foreground text-xs">← 空值时二维码按钮禁用</span>
           </div>
           <div class="grid gap-2 border-t border-border pt-3">
-            <Text variant="h3" class="text-xs font-medium text-muted-foreground">CodeBlock · 只读文本</Text>
+            <Text variant="subsection" class="text-muted-foreground">CodeBlock · 只读文本</Text>
             <div class="grid gap-3 sm:grid-cols-2">
               <CodeBlock :value="CODE_SNIPPET" label="自动换行" />
               <CodeBlock :value="CODE_SNIPPET" label="默认折叠" collapsible :max-height="'6rem'" />
@@ -239,7 +242,7 @@ const { create: openCreate, update: openUpdate } = useFormModel(() => import("./
             </div>
           </div>
           <div class="grid gap-2 border-t border-border pt-3">
-            <Text variant="h3" class="text-xs font-medium text-muted-foreground">Disclosure · 折叠内容</Text>
+            <Text variant="subsection" class="text-muted-foreground">Disclosure · 折叠内容</Text>
             <div class="grid gap-3 sm:grid-cols-2">
               <Disclosure summary="默认折叠">默认插槽中的补充内容。</Disclosure>
               <Disclosure v-model:open="disclosureOpen" summary="初始展开">
@@ -248,7 +251,7 @@ const { create: openCreate, update: openUpdate } = useFormModel(() => import("./
             </div>
           </div>
           <div class="grid gap-2 border-t border-border pt-3">
-            <Text variant="h3" class="text-xs font-medium text-muted-foreground">Notice · 状态提示</Text>
+            <Text variant="subsection" class="text-muted-foreground">Notice · 状态提示</Text>
             <Notice tone="info" title="信息">公钥解析完成前，列表保持只读。</Notice>
             <Notice tone="success" title="成功">凭据已加入当前 Worker 内存。</Notice>
             <Notice tone="warning" title="警告">Worker 重启后内存凭据失效，需要重新注册。</Notice>
@@ -265,7 +268,7 @@ const { create: openCreate, update: openUpdate } = useFormModel(() => import("./
 
       <Card>
         <CardContent class="flex flex-col gap-3">
-          <Text variant="h2" class="text-sm font-medium">fields · 受控编辑</Text>
+          <Text variant="section">fields · 受控编辑</Text>
           <div class="flex items-center gap-2 text-xs">
             <Switch v-model="fieldsDisabled" aria-label="禁用字段示例" />
             <span>禁用字段</span>
@@ -321,7 +324,7 @@ const { create: openCreate, update: openUpdate } = useFormModel(() => import("./
 
       <Card>
         <CardContent class="flex flex-col gap-3">
-          <Text variant="h2" class="text-sm font-medium">actions · 操作流程</Text>
+          <Text variant="section">actions · 操作流程</Text>
           <div class="flex flex-wrap items-center gap-2">
             <RemovalButton
               :ctx="mockRemoval"
@@ -336,15 +339,13 @@ const { create: openCreate, update: openUpdate } = useFormModel(() => import("./
               <span>模拟删除失败</span>
             </div>
           </div>
-          <Text v-if="removedMessage" variant="muted" role="status" class="text-xs text-muted-foreground">{{
-            removedMessage
-          }}</Text>
+          <Text v-if="removedMessage" variant="muted" role="status">{{ removedMessage }}</Text>
         </CardContent>
       </Card>
 
       <Card>
         <CardContent class="flex flex-wrap items-center gap-3">
-          <Text variant="h2" class="text-sm font-medium">page · 页面外壳</Text>
+          <Text variant="section">page · 页面外壳</Text>
           <BackButton :to="{ name: 'home' }" label="返回 Memos（显式 fallback）" />
           <span class="text-muted-foreground text-xs">本页由 PageEntry 承载，顶部按钮演示四态互斥。</span>
         </CardContent>

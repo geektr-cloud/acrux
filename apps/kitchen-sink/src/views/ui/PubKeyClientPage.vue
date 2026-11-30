@@ -32,15 +32,13 @@ const onSubmit = (_payload: PubKeyClientSubmitPayload) => {
     <template #guide>
       <div class="grid gap-6">
         <BackButton :to="{ name: 'ui-demo' }" label="返回 /ui" class="w-fit justify-self-start" />
-        <Text variant="h1" class="text-2xl">OpenPGP 签名演示</Text>
+        <Text variant="h1">OpenPGP 签名演示</Text>
       </div>
     </template>
     <template #page-aside>
       <div class="grid gap-3">
         <Notice tone="info" :title="PUBKEY_CLIENT_DEMO_LABEL">固定 mock 数据；不联网、不验签。</Notice>
-        <Text variant="muted" class="text-sm text-muted-foreground">
-          核对内容与公钥，在本地生成签名，再粘贴结果完成演示提交。
-        </Text>
+        <Text variant="lead"> 核对内容与公钥，在本地生成签名，再粘贴结果完成演示提交。 </Text>
         <Notice v-if="submitted" tone="success" title="演示提交">
           {{ PUBKEY_CLIENT_DEMO_SUBMIT_MESSAGE }}
         </Notice>

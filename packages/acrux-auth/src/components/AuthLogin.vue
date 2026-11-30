@@ -74,7 +74,7 @@ const handleSubmit = () => {
       <slot name="header">
         <header data-slot="header" class="space-y-1">
           <slot name="title">
-            <Text variant="h1" class="text-lg leading-none">{{ title }}</Text>
+            <Text variant="h1">{{ title }}</Text>
           </slot>
           <slot name="description">
             <Text v-if="description" variant="lead">{{ description }}</Text>
