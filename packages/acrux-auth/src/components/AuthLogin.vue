@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, useId, watch } from "vue";
+import { Text } from "@acrux/ui/base";
+import { Button } from "@acrux/ui/ui/button";
+import { Input } from "@acrux/ui/ui/input";
+import { Label } from "@acrux/ui/ui/label";
 import type { AuthLoginEmits, AuthLoginProps, AuthLoginSlots, AuthLoginSubmitPayload } from "../types";
 
 const props = withDefaults(defineProps<AuthLoginProps>(), {
@@ -82,10 +86,10 @@ const handleSubmit = () => {
       <slot name="header">
         <header data-slot="header" class="space-y-1">
           <slot name="title">
-            <h1 class="text-lg font-semibold leading-none tracking-tight">{{ title }}</h1>
+            <Text variant="h1" class="text-lg font-semibold leading-none tracking-tight">{{ title }}</Text>
           </slot>
           <slot name="description">
-            <p v-if="description" class="text-sm text-muted-foreground">{{ description }}</p>
+            <Text v-if="description" variant="lead" class="text-sm text-muted-foreground">{{ description }}</Text>
           </slot>
         </header>
       </slot>
@@ -99,9 +103,9 @@ const handleSubmit = () => {
         tabindex="-1"
       >
         <slot v-if="errorMessage" name="error" :message="errorMessage">
-          <p class="border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <Text class="border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {{ errorMessage }}
-          </p>
+          </Text>
         </slot>
       </div>
 
@@ -118,8 +122,8 @@ const handleSubmit = () => {
           :invalid="Boolean(errorMessage)"
         >
           <div data-slot="username-field">
-            <label :for="usernameId" class="text-sm font-medium leading-none">{{ usernameLabel }}</label>
-            <input
+            <Label :for="usernameId" class="text-sm font-medium leading-none">{{ usernameLabel }}</Label>
+            <Input
               :id="usernameId"
               v-model="username"
               :name="`${name}-username`"
@@ -146,8 +150,8 @@ const handleSubmit = () => {
           :invalid="Boolean(errorMessage)"
         >
           <div data-slot="password-field">
-            <label :for="passwordId" class="text-sm font-medium leading-none">{{ passwordLabel }}</label>
-            <input
+            <Label :for="passwordId" class="text-sm font-medium leading-none">{{ passwordLabel }}</Label>
+            <Input
               :id="passwordId"
               v-model="password"
               :name="`${name}-password`"
@@ -165,14 +169,14 @@ const handleSubmit = () => {
         <slot name="userpass" :loading="loading" :disabled="isBusy" />
 
         <slot name="userpass-actions" :loading="loading" :disabled="isBusy">
-          <button
+          <Button
             data-slot="submit"
             type="submit"
             :disabled="isBusy"
             class="inline-flex h-9 w-full items-center justify-center border border-primary bg-primary px-3 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {{ loading ? loadingLabel : submitLabel }}
-          </button>
+          </Button>
         </slot>
       </form>
 
@@ -182,15 +186,15 @@ const handleSubmit = () => {
         <slot name="separator">
           <div data-slot="separator" class="flex items-center gap-3" role="separator" aria-orientation="horizontal">
             <span class="h-px flex-1 bg-border" aria-hidden="true" />
-            <span class="text-xs uppercase tracking-wide text-muted-foreground">
+            <Text as="span" variant="small" class="text-xs uppercase tracking-wide text-muted-foreground">
               {{ separatorLabel }}
-            </span>
+            </Text>
             <span class="h-px flex-1 bg-border" aria-hidden="true" />
           </div>
         </slot>
 
         <slot name="providers">
-          <ul data-slot="provider-list" class="mt-3 grid gap-2">
+          <Text variant="list" data-slot="provider-list" role="list" class="mt-3 ml-0 grid list-none gap-2 [&>li]:mt-0">
             <li v-for="(provider, index) in providers" :key="provider.id">
               <slot name="provider" :provider="provider" :index="index">
                 <a
@@ -209,11 +213,11 @@ const handleSubmit = () => {
                   >
                     <path d="M7 17 17 7M9 7h8v8" />
                   </svg>
-                  <span>{{ provider.label }}</span>
+                  <Text as="span" class="text-sm">{{ provider.label }}</Text>
                 </a>
               </slot>
             </li>
-          </ul>
+          </Text>
         </slot>
       </section>
 

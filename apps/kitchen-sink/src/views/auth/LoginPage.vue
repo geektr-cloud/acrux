@@ -10,7 +10,8 @@ import {
   type AuthLoginSubmitPayload,
 } from "@acrux/auth";
 import { useAuthStore, AuthLoginError, type AuthProviderInfo } from "@/stores/auth";
-import { Button } from "@/components/ui/button";
+import { Text } from "@acrux/ui/base";
+import { Button } from "@acrux/ui/ui/button";
 
 const route = useRoute();
 const router = useRouter();
@@ -147,7 +148,9 @@ onMounted(() => {
         </template>
 
         <template #footer>
-          <p class="mt-4 text-xs text-muted-foreground">未登录可以浏览内容，创建、修改与删除需要登录。</p>
+          <Text variant="muted" class="mt-4 text-xs text-muted-foreground"
+            >未登录可以浏览内容，创建、修改与删除需要登录。</Text
+          >
         </template>
 
         <template v-if="passkeyVisible" #after-form>

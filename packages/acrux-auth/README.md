@@ -2,7 +2,7 @@
 
 认证 UI 与 Hono 服务端工具：userpass、signed session、OIDC / OAuth provider 路由、Passkey（WebAuthn）。
 
-source-only 包：`exports` 直接指向 `src/`，没有 `dist` 或构建步骤。
+source-only 包：`exports` 直接指向 `src/`，没有 `dist` 或构建步骤。前端默认组件直接依赖并值导入同为 source-only 的 `@acrux/ui`，不需要先构建 UI 包；`@acrux/auth/server` 不导入 Vue 组件或 `@acrux/ui`，服务端入口不会进入 UI 模块图。
 
 ## 安装与 import 边界
 
@@ -131,13 +131,14 @@ const login = async (payload: { username: string; password: string }) => {
 
 ### Tailwind source 扫描
 
-如果 app 的 Tailwind 没有自动扫描 workspace package 源码，需要由 app 显式加入：
+如果 app 的 Tailwind 没有自动扫描 workspace package 源码，需要由 app 同时显式扫描认证组件与其实际使用的 UI 组件源码：
 
 ```css
 @source "../../../../packages/acrux-auth/src";
+@source "../../../../packages/acrux-ui/src";
 ```
 
-路径按 app CSS 文件位置调整。本包不改任何 app CSS。
+两条 `@source` 都需要；只扫描 auth 会漏掉 `@acrux/ui` 内部的样式类。路径按 app CSS 文件位置调整。本包不改任何 app CSS。
 
 ## 服务端 session
 
