@@ -3,9 +3,9 @@ import { computed, onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { PasskeyRequestError, registerPasskey, supportsPasskeys, type PasskeyRegistrationResult } from "@acrux/auth";
 import { useAuthStore } from "@/stores/auth";
-import { CopyBtn } from "@/components/acrux-ui/base";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { CopyBtn, Text } from "@acrux/ui/base";
+import { Button } from "@acrux/ui/ui/button";
+import { Card, CardContent } from "@acrux/ui/ui/card";
 
 const auth = useAuthStore();
 
@@ -53,23 +53,23 @@ onMounted(async () => {
 <template>
   <Card>
     <CardContent class="flex flex-col gap-3">
-      <h2 class="text-sm font-medium">Passkey · 手动注册</h2>
-      <p class="text-muted-foreground text-xs">
+      <Text variant="h2" class="text-sm font-medium">Passkey · 手动注册</Text>
+      <Text variant="muted" class="text-muted-foreground text-xs">
         先用用户名密码或 Cloudflare 登录，再在这里注册。注册结果需手动写入
-        <code>.dev.vars</code> / Worker vars 并重启才生效；整个过程只保留一把凭据。
-      </p>
+        <Text variant="inlineCode">.dev.vars</Text> / Worker vars 并重启才生效；整个过程只保留一把凭据。
+      </Text>
 
-      <p v-if="supported === null" class="text-muted-foreground text-xs">正在检测浏览器能力…</p>
+      <Text v-if="supported === null" variant="muted" class="text-muted-foreground text-xs">正在检测浏览器能力…</Text>
 
-      <p v-else-if="!supported" role="status" class="text-muted-foreground text-xs">
+      <Text v-else-if="!supported" variant="muted" role="status" class="text-muted-foreground text-xs">
         当前浏览器或访问环境不支持 WebAuthn。需要 localhost 或 HTTPS，且浏览器支持 Passkey。
-      </p>
+      </Text>
 
       <template v-else>
-        <p v-if="!auth.authenticated" role="status" class="text-muted-foreground text-xs">
+        <Text v-if="!auth.authenticated" variant="muted" role="status" class="text-muted-foreground text-xs">
           需要先登录后才能注册。
           <RouterLink :to="loginHref" class="underline">去登录</RouterLink>
-        </p>
+        </Text>
 
         <template v-else>
           <div class="flex flex-wrap items-center gap-2">
@@ -79,21 +79,21 @@ onMounted(async () => {
             <span class="text-muted-foreground text-xs">会调起系统 Passkey 对话框</span>
           </div>
 
-          <p v-if="error" role="alert" class="text-destructive text-xs">{{ error }}</p>
+          <Text v-if="error" variant="body" role="alert" class="text-destructive text-xs">{{ error }}</Text>
 
           <div v-if="result" class="flex flex-col gap-2 border border-border p-3">
-            <h3 class="text-xs font-medium">写入环境变量后重启</h3>
+            <Text variant="h3" class="text-xs font-medium">写入环境变量后重启</Text>
             <div class="flex items-start gap-2">
-              <code class="min-w-0 flex-1 break-all text-xs">{{ credentialLine }}</code>
+              <Text variant="inlineCode" class="min-w-0 flex-1 break-all text-xs">{{ credentialLine }}</Text>
               <CopyBtn :value="result.id" label="复制 PASSKEY_CREDENTIAL_ID" />
             </div>
             <div class="flex items-start gap-2">
-              <code class="min-w-0 flex-1 break-all text-xs">{{ publicKeyLine }}</code>
+              <Text variant="inlineCode" class="min-w-0 flex-1 break-all text-xs">{{ publicKeyLine }}</Text>
               <CopyBtn :value="result.public_key" label="复制 PASSKEY_PUBLIC_KEY" />
             </div>
-            <p class="text-muted-foreground text-xs">
+            <Text variant="muted" class="text-muted-foreground text-xs">
               写入 .dev.vars / Worker vars 后重启才启用；公钥不是私钥；本次仅验证一把。撤销时清空这两个值并重启。
-            </p>
+            </Text>
           </div>
         </template>
       </template>

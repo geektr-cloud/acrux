@@ -1,6 +1,6 @@
 # acrux-ui 以 shadcn-vue 源码 registry 分发
 
-**Status**: accepted
+**Status**: superseded by [0010](0010-acrux-ui-source-package-and-registry.md)
 
 展示层组件（`base` / `display` / `fields` / `page` / `actions`）不发布成 npm 包，而是把 kitchen-sink 中真实使用的副本作为权威源，经 `registry:build` 编译成 shadcn-vue registry JSON，再由 acrux-docs 同域发布；消费方执行 `shadcn-vue add @acrux/<item>` 后得到可编辑的源码副本。这样消费方可以按自己的设计直接改组件，基础 `ui/` 依赖由 `registryDependencies` 自动落到消费方的 `@/components/ui`，避免把整套 shadcn 基础组件 vendoring 进一个包。
 

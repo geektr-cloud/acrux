@@ -9,11 +9,11 @@ Arcux 是仓库与工作区的名字，承载一套在 Cloudflare Workers 上运
 _Avoid_: 用 Acrux 指仓库
 
 **Acrux**:
-框架与分发物的品牌：`@acrux/core`、`@acrux/server`、`@acrux/eslint-config`、`@acrux/*` registry 命名空间，以及文档站展示的名字。它不指仓库本身。
+框架与分发物的品牌：`@acrux/core`、`@acrux/server`、`@acrux/ui`、`@acrux/eslint-config`、`@acrux/*` registry 命名空间，以及文档站展示的名字。它不指仓库本身。
 _Avoid_: 用 Arcux 指这些包
 
 **kitchen-sink**:
-参考应用的架构层身份：目录 `apps/kitchen-sink`、workspace 包名和 `pnpm --filter` 目标。它存在的目的是穷尽演示 Acrux 的能力，并充当 acrux-ui registry 的权威源。
+参考应用的架构层身份：目录 `apps/kitchen-sink`、workspace 包名和 `pnpm --filter` 目标。它存在的目的是穷尽演示 Acrux 的能力，并充当 acrux-ui 的 dogfood 宿主。
 _Avoid_: 把它当成真实业务应用
 
 **memos**:
@@ -81,15 +81,15 @@ _Avoid_: 把 UI 隐藏当成权限控制
 ## 组件分发
 
 **acrux-ui**:
-`apps/kitchen-sink/src/components/acrux-ui/` 下按五组组织的应用组件层，既是参考应用真实使用的界面，也是 shadcn-vue registry 的权威源。
-_Avoid_: 把它当成独立的 npm 包
+`packages/acrux-ui/src/components/acrux-ui/` 下按五组组织的应用组件层。它以 private source-only 包 `@acrux/ui` 和 shadcn-vue registry 双分发，两种形态共享同一份权威源。
+_Avoid_: 把它当成带 dist 的预编译 npm 包；维护第二份源码副本
 
 **应用模式层 (Application pattern layer)**:
 acrux-ui 的层级定位：位于 shadcn 基础原语与业务视图之间，承载默认布局、交互、加载/错误/空态与可访问性，让页面只处理实体与业务文案。
 _Avoid_: 基础原语、业务页面、通用组件库
 
 **基础原语层 (Primitive layer)**:
-`apps/kitchen-sink/src/components/ui/` 中的 shadcn 单控件原语，只提供单个控件的结构与变体，不承载应用流程。
+`packages/acrux-ui/src/components/ui/` 中的 shadcn 单控件原语，只提供单个控件的结构与变体，不承载应用流程。
 _Avoid_: 把 acrux-ui 的应用模式当作基础原语
 
 **五组 (Five groups)**:
@@ -117,15 +117,15 @@ registry 的安装单位，按 acrux-ui 的文件夹分组：`base`、`display`�
 _Avoid_: 单文件 item
 
 **Registry source**:
-kitchen-sink 中真实使用并维护的 acrux-ui 组件副本，是组件内容的唯一权威来源。
-_Avoid_: 把构建产物当 source
+`packages/acrux-ui` 中维护并被 kitchen-sink 真实使用的同一份组件源码，是组件内容的唯一权威来源。
+_Avoid_: 把构建产物或 dogfood 宿主当 source
 
 **Registry host**:
 acrux-docs。它负责把 registry source 与清单发布成同域 JSON，并提供文档站。
 _Avoid_: 把 host 与 source 混为一谈
 
 **Manifest**:
-`apps/kitchen-sink/registries/acrux-ui.json`，声明每个 registry item 包含的文件、npm 依赖，以及 shadcn 基础组件或其它 registry item 依赖。
+`packages/acrux-ui/registries/acrux-ui.json`，声明每个 registry item 包含的文件、npm 依赖，以及 shadcn 基础组件或其它 registry item 依赖。
 _Avoid_: 用 manifest 指构建产物
 
 **Consumer**:
@@ -133,5 +133,5 @@ _Avoid_: 用 manifest 指构建产物
 _Avoid_: 把 consumer 当成 workspace 包
 
 **Dogfood**:
-参考应用真实使用自己要发布的 acrux-ui 组件，或为其提供可执行示例与测试，使 registry 源持续经过运行、类型检查和 lint。不要求每个组件都进入主业务流程。
-_Avoid_: 把 dogfood 理解成测试套件；要求所有组件都出现在主流程
+参考应用通过 `@acrux/ui` 真实使用组件并提供可执行示例；组件包的独立检查与 kitchen-sink 的集成验证共同覆盖权威源。不要求每个组件都进入主业务流程。
+_Avoid_: 把 dogfood 理解成测试套件；要求所有组件都出现在主流程；在宿主复制组件源码

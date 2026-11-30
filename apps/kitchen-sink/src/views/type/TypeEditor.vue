@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { Field, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
-import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
+import { Text } from "@acrux/ui/base";
+import { Field, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@acrux/ui/ui/field";
+import { InputGroup, InputGroupInput } from "@acrux/ui/ui/input-group";
 import { useTypeStore } from "@/stores/types";
-import { Button } from "@/components/ui/button";
+import { Button } from "@acrux/ui/ui/button";
 
 const props = defineProps<{ id: string | undefined }>();
 const emit = defineEmits<{ (e: "close"): void }>();
@@ -56,7 +57,9 @@ const onSave = async () => {
       </Field>
     </FieldGroup>
   </FieldSet>
-  <p v-if="status.error" role="alert" class="mt-2 text-xs text-destructive">保存失败：{{ saveErrorText }}</p>
+  <Text v-if="status.error" variant="body" role="alert" class="mt-2 text-xs text-destructive"
+    >保存失败：{{ saveErrorText }}</Text
+  >
   <div class="mt-4 flex justify-end gap-2">
     <Button :disabled="status.loading" @click="onSave">保存</Button>
     <Button variant="secondary" :disabled="status.loading" @click="emit('close')">取消</Button>

@@ -2,7 +2,7 @@
 
 > **状态：目标规范。** 本文是与维护者确认的目标设计，不代表当前源码已经全部符合。后续审计按本文逐项核对；实现状态以源码与 manifest 为准。
 >
-> 适用范围：`apps/kitchen-sink/src/components/acrux-ui/**`。公共安装与当前组件清单见 `apps/acrux-docs/packages/registry.md`，方向决策见 `docs/adr/0006-opinionated-acrux-ui.md`，领域术语见 `CONTEXT.md`。
+> 适用范围：`packages/acrux-ui/src/components/{acrux-ui,ui}/**`。公共安装与当前组件清单见 `apps/acrux-docs/packages/registry.md`，方向决策见 `docs/adr/0006-opinionated-acrux-ui.md`，领域术语见 `CONTEXT.md`。
 
 ## 1. 定位
 
@@ -22,29 +22,32 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 
 ## 2. 三层职责
 
-- `src/components/ui/`：shadcn 单控件原语。只提供单个控件的结构、样式与变体，不承载应用流程。
-- `src/components/acrux-ui/`：有默认行为的应用模式层。承载默认布局、交互、加载/错误/空态与可访问性，让页面只处理实体与业务。
-- `src/views/`：业务编排层。只处理实体、业务文案、数据来源与页面组合。
+- `packages/acrux-ui/src/components/ui/`：shadcn 单控件原语。只提供单个控件的结构、样式与变体，不承载应用流程。
+- `packages/acrux-ui/src/components/acrux-ui/`：有默认行为的应用模式层。承载默认布局、交互、加载/错误/空态与可访问性，让页面只处理实体与业务。
+- 宿主的 `src/views/`：业务编排层。只处理实体、业务文案、数据来源与页面组合。
 
 约束：
 
-- acrux-ui 不导入 `Memo`、`Type`、`Attachment` 等业务实体。
-- acrux-ui 只通过 `@/components/ui/*` 的公开 barrel 或公开 variant 使用基础组件，不依赖 `ui/` 内部文件路径。
+- acrux-ui 不导入 `Memo`、`Type`、`Attachment` 等业务实体，也不依赖宿主 app、store 或 server。
+- acrux-ui 只通过基础组件目录的公开 barrel 或公开 variant 使用基础组件，不依赖 `ui/` 内部文件路径。包内使用相对路径（例如从组目录引用 `../../ui/button`），跨组引用兄弟 barrel（例如 `../base`），不依赖宿主的 `@` alias。
 - 同一类手写应用模式在真实页面重复出现时，评估收进 acrux-ui；不预先为一次性场景造组件。
 
 ## 3. 五组职责
 
 五组保留，一组对应一个 registry item。
 
-| 组        | 目标职责                                                         | 目标归属示例                                                            |
-| --------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `base`    | 跨组使用的小型行为原语。                                         | `Icon`、`IconBtn`、`CopyBtn`、`VSeparator`                              |
-| `display` | 数据呈现，以及复制、展开、下载、二维码等附属动作；不是严格只读。 | `DataView`、`CopyTag`、`Link`、`Route`、`Pem`、`Token`、`UUID`、`QrBtn` |
-| `fields`  | 受控值的编辑与选择。                                             | `MultiLineInput`、`JsonTextArea`、`EntitySelect`、`Select`              |
-| `page`    | 页面布局，以及 loading / error / empty / content 表达。          | `PageEntry`、`PageDetail`、`BackButton`                                 |
-| `actions` | 确认、删除、模态表单等多步操作流程。                             | `RemovalButton`、`ConfirmPopover` / `useConfirmPopover`、`useFormModel` |
+| 组        | 目标职责                                                         | 目标归属示例                                                                                                 |
+| --------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `base`    | 跨组使用的小型行为原语。                                         | `Text`、`Icon`、`IconBtn`、`CopyBtn`、`VSeparator`                                                           |
+| `display` | 数据呈现，以及复制、展开、下载、二维码等附属动作；不是严格只读。 | `DataView`、`CopyTag`、`Link`、`Route`、`Pem`、`Token`、`UUID`、`QrBtn`、`CodeBlock`、`Disclosure`、`Notice` |
+| `fields`  | 受控值的编辑与选择。                                             | `MultiLineInput`、`JsonTextArea`、`EntitySelect`、`Select`                                                   |
+| `page`    | 页面布局，以及 loading / error / empty / content 表达。          | `PageEntry`、`PageDetail`、`BackButton`                                                                      |
+| `actions` | 确认、删除、模态表单等多步操作流程。                             | `RemovalButton`、`ConfirmPopover` / `useConfirmPopover`、`useFormModel`                                      |
 
 目标归属是规范状态，不代表迁移已经完成。未完成前，当前源码归属以 manifest 与实际文件为准。
+
+- `Link` / `Route` 的非 `raw` 形态是 Badge 展示组件，Badge 高度与 Button 尺寸无关；不要把它们当作操作按钮使用。
+- 与按钮并列的动作导航统一使用 `Button as-child` 包 `RouterLink`，并显式使用同一 `size` / `variant`，避免一个动作走 Button 尺寸、另一个走 Badge 尺寸。
 
 ## 4. 视觉
 
@@ -79,6 +82,10 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - 控件高度只有 24 / 28 / 32px 三档。
 - 间距以 4px 为步进。
 - 页面内容默认 `max-w-5xl`。
+
+`Text` 提供完整的 `h1` / `h2` / `h3` / `h4` / `body` / `lead` / `large` / `small` / `muted` / `blockquote` / `list` / `inlineCode` 变体，默认 `body`。默认标签依次为 `h1` / `h2` / `h3` / `h4` / `p` / `p` / `div` / `small` / `p` / `blockquote` / `ul` / `code`；`as` 可完整覆盖标签。组件只渲染一个动态原生根，调用方 attrs 落到该根，调用方 `class` 在变体样式之后合并。
+
+变体取自 shadcn-vue Typography 的语义，但采用 acrux 紧凑尺度：标题依次为 `text-2xl` / `text-xl` / `text-lg` / `text-base` 的 semibold 层级，不带 h2 边框、居中或大段落 margin；`body` / `muted` 使用 `text-xs leading-relaxed`；`inlineCode` 必须保持 `rounded-none bg-muted font-mono`；`list` 保留 `ul` 语义及紧凑 `li` 间距。不引入 `@tailwindcss/typography`。
 
 ### 4.5 字体
 
@@ -188,6 +195,18 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - stale 判断基于未过滤的完整 items，而不是筛选后的可见集合。
 - items 为空时显示空态，不渲染空下拉。
 
+### 9.7 代码块、折叠与状态提示
+
+- `CodeBlock` 只读展示文本，不做语法高亮；复制统一走 `CopyBtn`。
+- 无 `label` 且非折叠模式时，复制动作覆盖在代码右上角，不单独占一行；代码容器保留右侧 padding，避免遮挡换行文本。带 `label` 或折叠动作时保留头部行。
+- `CodeBlock` 的复制、展开、收起 accessible name 默认由 `label` 生成；`copyLabel` / `expandLabel` / `collapseLabel` 可分别完整覆盖。
+- `collapsible` 时默认折叠，`defaultExpanded` 只设置初始展开状态，不响应后续 prop 回写；展开状态通过 `aria-expanded` / `aria-controls` 暴露。空值展开时 `aria-controls` 也必须指向实际存在的空值内容，空值不显示复制按钮。
+- `pre` / `code` 容器可键盘聚焦滚动；`wrap` 默认开启，长行换行而不是横向溢出，`maxHeight` 控制可视高度。
+- `Disclosure` 基于 `Collapsible` Root / Trigger / Content，不伪装原生 `details` / `summary`；`summary: string` 必填，`v-model:open: boolean` 默认 `false`，默认 slot 是内容，attrs 与 `class` 落到 Root。触发器使用方角边框、`text-xs` 与 `focus-visible`，label 旁 chevron 随状态旋转，旋转只在允许动效时启用，键盘交互交给 Collapsible。
+- `Notice` 基于 `ui/alert`，`info` / `success` / `warning` 使用中性语义 token 与图标区分，`error` 使用 `destructive`。
+- `Notice` 的默认 `role`：`error` 为 `alert`，其余为 `status`，调用方可显式覆盖。
+- `Notice` 的 actions 在组件内以文档流网格行展示（不使用 AlertAction 的绝对定位），窄容器下与标题、描述不重叠，多按钮允许换行。
+
 ## 10. 页面外壳
 
 - `PageEntry` 与 `PageDetail` 共享 loading / error / empty 表达。
@@ -240,7 +259,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 其他约定：
 
 - 保留 `Pem`、`Token`、`UUID`；不为了凑数强塞 Memo 专用组件。
-- Dogfood 采用 kitchen-sink 内一个可执行组件示例页：覆盖五组，包含 `Pem`、`Token`、`UUID` 与 loading / error / empty 等关键状态。
+- Dogfood 采用 kitchen-sink 内一个可执行组件示例页，通过 `@acrux/ui` 使用权威源：覆盖五组，包含 `Pem`、`Token`、`UUID` 与 loading / error / empty 等关键状态。
 - 该示例页即可验收，不新增组件测试框架；dogfood 指真实使用或可执行示例，不要求全部进入主业务流程。
 - 不无验证地增加预备组件。
 
@@ -252,12 +271,14 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - `pem.ts` 的纯函数暂为内部实现，不承诺兼容。
 - 内部 helper 没有兼容承诺；需要稳定能力时再显式导出。
 
-## 16. Registry 与主题责任
+## 16. 包、registry 与宿主责任
 
-- 按五组源码发布，一组一个 registry item，不拆单文件 item。
-- 不强制 `cssVars`、字体或全局 CSS。
+- 同一份源码通过 private source-only 包 `@acrux/ui` 与 shadcn-vue registry 双分发，不维护第二份组件副本。
+- 按五组源码发布，一组一个 registry item，不拆单文件 item。包内相对路径与标准兄弟物理布局是 registry 契约，不能用宿主 alias 替代。
+- 不强制 `cssVars`、字体或全局 CSS。组件包不拥有主题；`components.json` 只让 shadcn CLI 定位包内组件与 kitchen-sink 的唯一主题 CSS。
 - 应用拥有主题、字体与明暗策略；组件只依赖语义 token，不拥有色值。
-- 应用负责提供 `background`、`foreground`、`muted`、`border`、`primary`、`destructive` 等 token；缺少这些 token 时组件不保证正确显示。
+- 应用负责提供 `background`、`foreground`、`muted`、`border`、`primary`、`destructive` 等 token；缺少这些 token 时组件不保证正确显示。直接消费 workspace 源码时，宿主 Tailwind CSS 必须用 `@source` 扫描 `packages/acrux-ui/src`。
+- 使用路由组件的宿主负责安装、注册 vue-router；使用模态组件的宿主负责安装、注册 vue-final-modal 并引入其样式。
 - manifest 的描述、直接依赖、`registryDependencies` 与文件列表必须与源码一致；改源时同步 manifest。
 
 ## 17. 文档职责

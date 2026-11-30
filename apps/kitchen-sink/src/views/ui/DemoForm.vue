@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet, FieldTitle } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { JsonTextArea, MultiLineInput } from "@/components/acrux-ui/fields";
+import { Text } from "@acrux/ui/base";
+import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet, FieldTitle } from "@acrux/ui/ui/field";
+import { Input } from "@acrux/ui/ui/input";
+import { Button } from "@acrux/ui/ui/button";
+import { JsonTextArea, MultiLineInput } from "@acrux/ui/fields";
 import { useAsyncState } from "@acrux/core";
 
 const props = defineProps<{ id: string | undefined }>();
@@ -44,7 +45,9 @@ const save = async () => {
       </Field>
     </FieldGroup>
   </FieldSet>
-  <p v-if="status.error" role="alert" class="mt-2 text-xs text-destructive">保存失败：{{ saveErrorText }}</p>
+  <Text v-if="status.error" variant="body" role="alert" class="mt-2 text-xs text-destructive"
+    >保存失败：{{ saveErrorText }}</Text
+  >
   <div class="mt-4 flex justify-end gap-2">
     <Button :disabled="status.loading" @click="save">{{ status.loading ? "保存中…" : "保存" }}</Button>
     <Button variant="secondary" :disabled="status.loading" @click="emit('close')">取消</Button>

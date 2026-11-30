@@ -6,7 +6,7 @@ Acrux 是从 [cfworker-template](https://github.com/geektr-cloud/cfworker-templa
 
 - **[@acrux/core](/packages/core)** — 前端抽象层（`useAsyncState` / `useCachedCollection` / `useValidation` / `useHonoApi`）。
 - **[@acrux/server](/packages/server)** — 服务端 `createCrudRoutes` 工厂 + HTTP / 校验工具。
-- **[UI Registry](/packages/registry)** — shadcn-vue 组件 registry，源码分发（源在 kitchen-sink，acrux-docs 托管）。
+- **[@acrux/ui / UI Registry](/packages/registry)** — source-only 组件包与 shadcn-vue registry 双分发（源在 packages/acrux-ui，acrux-docs 托管）。
 
 核心理念：前端 `useCachedCollection` 与后端 `createCrudRoutes` 是**对称镜像**，两端只共享 `{ id }` + Standard Schema 这一隐式契约。
 

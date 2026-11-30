@@ -1,25 +1,16 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { PageDetail } from "@/components/acrux-ui/page";
-import { EmptyValue, IconBtn, VSeparator } from "@/components/acrux-ui/base";
-import { RemovalButton, useFormModel } from "@/components/acrux-ui/actions";
-import {
-  CopyTag,
-  DataItem,
-  DataView,
-  DateFormatter,
-  Link,
-  MultiLine,
-  QrBtn,
-  UUID,
-} from "@/components/acrux-ui/display";
-import { EntitySelect } from "@/components/acrux-ui/fields";
+import { PageDetail } from "@acrux/ui/page";
+import { EmptyValue, IconBtn, Text, VSeparator } from "@acrux/ui/base";
+import { RemovalButton, useFormModel } from "@acrux/ui/actions";
+import { CopyTag, DataItem, DataView, DateFormatter, Link, MultiLine, QrBtn, UUID } from "@acrux/ui/display";
+import { EntitySelect } from "@acrux/ui/fields";
 import { useRouteParams } from "@vueuse/router";
 import { useAsyncState, useHonoApi } from "@acrux/core";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@acrux/ui/ui/card";
+import { Badge } from "@acrux/ui/ui/badge";
+import { Button } from "@acrux/ui/ui/button";
 import { useAuthStore } from "@/stores/auth";
 import { useMemoStore } from "@/stores/memos";
 import { useTypeStore } from "@/stores/types";
@@ -200,12 +191,14 @@ const transformAttachment = (a: attachment.Attachment) => ({
             <DataItem label="附件">
               <div class="flex w-full flex-col gap-2">
                 <div v-if="assocStatus.error" class="flex flex-wrap items-center gap-2">
-                  <p role="alert" class="text-xs text-destructive">附件关联加载失败：{{ assocErrorText }}</p>
+                  <Text variant="body" role="alert" class="text-xs text-destructive"
+                    >附件关联加载失败：{{ assocErrorText }}</Text
+                  >
                   <Button variant="ghost" size="sm" @click="void reloadAssoc()">重试</Button>
                 </div>
-                <p v-if="assocSaveError" role="alert" class="text-xs text-destructive">
+                <Text v-if="assocSaveError" variant="body" role="alert" class="text-xs text-destructive">
                   保存关联失败：{{ assocSaveError instanceof Error ? assocSaveError.message : "未知错误" }}
-                </p>
+                </Text>
                 <div v-if="!editing" class="flex flex-wrap items-center gap-1">
                   <Badge v-for="a in assoc" :key="a.id" variant="outline">{{ a.filename }}</Badge>
                   <span v-if="assocStatus.loading" role="status" class="text-xs text-muted-foreground">加载中…</span>

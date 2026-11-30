@@ -2,14 +2,14 @@
 import { ref } from "vue";
 import { useAttachmentStore, MAX_SIZE } from "@/stores/attachments";
 import { useAuthStore } from "@/stores/auth";
-import { CopyBtn, Icon, IconBtn } from "@/components/acrux-ui/base";
-import { useConfirmPopover, useFormModel } from "@/components/acrux-ui/actions";
-import { DateFormatter } from "@/components/acrux-ui/display";
-import { PageEntry } from "@/components/acrux-ui/page";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Card } from "@/components/ui/card";
+import { CopyBtn, Icon, IconBtn, Text } from "@acrux/ui/base";
+import { useConfirmPopover, useFormModel } from "@acrux/ui/actions";
+import { DateFormatter } from "@acrux/ui/display";
+import { PageEntry } from "@acrux/ui/page";
+import { Button } from "@acrux/ui/ui/button";
+import { Spinner } from "@acrux/ui/ui/spinner";
+import { Skeleton } from "@acrux/ui/ui/skeleton";
+import { Card } from "@acrux/ui/ui/card";
 import { Upload, SquarePen, Trash2, FileText } from "@lucide/vue";
 import { attachment } from "@server/core/attachments";
 
@@ -81,7 +81,7 @@ const kindLabel = attachment.kindLabel;
     </template>
 
     <div class="flex flex-col gap-3">
-      <p v-if="uploadError" role="alert" class="text-xs text-destructive">{{ uploadError }}</p>
+      <Text v-if="uploadError" variant="body" role="alert" class="text-xs text-destructive">{{ uploadError }}</Text>
 
       <removal.ConfirmPopover />
 

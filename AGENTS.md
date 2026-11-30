@@ -4,20 +4,21 @@
 
 ## 工作区边界
 
-- `apps/kitchen-sink/` — 唯一应用，也是公共组件库的唯一权威源。`server/`、`src/`、`drizzle/`、`wrangler.jsonc`、各 tsconfig 都可改。
-- `apps/acrux-docs/` — VitePress 文档站，同时是 registry 的构建与发布宿主。
+- `apps/kitchen-sink/` — 唯一应用与 acrux-ui dogfood 宿主。`server/`、`src/`、`drizzle/`、`wrangler.jsonc`、各 tsconfig 都可改。
+- `apps/acrux-docs/` — VitePress 文档站，同时是 registry 的发布宿主。
 - `packages/acrux/` — `@acrux/core`（前端集合 / 异步 / 校验抽象）。
 - `packages/acrux-server/` — `@acrux/server`（CRUD / 分页 / cursor 路由工厂与 HTTP 工具）。
+- `packages/acrux-ui/` — `@acrux/ui`（五组应用组件、shadcn 基础原语与 registry manifest 的唯一权威源）。
 - `packages/eslint-config/` — 共享 ESLint flat config + Prettier 配置。
-- `apps/acme-hub/` — 被 `.gitignore` 排除的**独立仓库 checkout**，不是本仓库内容。不要修改或提交。pnpm workspace 已用 `!apps/acme-hub` 显式排除：它不进入根 lockfile，也不受根 `pnpm -r` 影响；其依赖与命令在独立仓库内处理。
+- `apps/acme-hub/` — 被 `.gitignore` 排除的**独立仓库 checkout**，不是本仓库内容，有自己的 git / `AGENTS.md` / ADR。正常状态下 pnpm workspace 用 `!apps/acme-hub` 显式排除：它不进入根 lockfile，也不受根 `pnpm -r` 影响，依赖与命令都在独立仓库内处理。**临时例外**：本地源码依赖窗口内它纳入根 workspace（`pnpm-workspace.yaml` 去掉 `!apps/acme-hub`），以便 `workspace:*` 解析到本地 `@acrux/*`；此时它仍按独立仓库对待，不含在 arcux 的提交里。该例外持续到 `@acrux/*` 发布并切换 semver，届时恢复排除行。
 
 生成物只通过对应命令重建，不手改：
 
 - `apps/kitchen-sink/worker-configuration.d.ts` ← `pnpm cf-typegen`
 - `apps/kitchen-sink/drizzle/**/migration.sql` ← `pnpm drizzle-kit generate`
-- `apps/acrux-docs/public/r/**` ← `pnpm registry:build`
+- `apps/acrux-docs/public/r/**` ← `pnpm --filter @acrux/ui registry:build`
 
-`@acrux/core` 与 `@acrux/server` 是 source-only 包（`exports` 指向 `src/index.ts`）。不要给它们加构建步骤或 `dist` 入口。
+`@acrux/core`、`@acrux/server` 与 `@acrux/ui` 是 source-only 包（`exports` 指向 `src/`）。不要给它们加构建步骤或 `dist` 入口。
 
 ## 命令
 
@@ -34,9 +35,10 @@
 - `pnpm drizzle-kit generate` — 生成迁移
 - `pnpm exec wrangler d1 execute main --local --file=drizzle/<migration>/migration.sql` — 应用到本地 D1；`--remote` 应用到生产
 - `pnpm cf-typegen` — 由 `wrangler.jsonc` 重生成 `worker-configuration.d.ts`
-- `pnpm registry:build` — 编译 acrux-ui 到 `apps/acrux-docs/public/r/acrux-ui/v0/`
 
-验证顺序：`pnpm type-check` → 受影响范围内 `pnpm --filter kitchen-sink test:run` → 需要时 `pnpm --filter kitchen-sink lint`。根 `pnpm lint` 会扇出到所有 workspace importer 并改写文件，一般不要直接跑（`acme-hub` 已排除）。Vitest 发现范围是 `apps/kitchen-sink/{server,src}/**/*.test.ts`（node 环境，主要覆盖协议解析等纯逻辑）；没有 Worker 路由级集成测试环境。
+组件包用 `pnpm --filter @acrux/ui <script>`；`registry:build` 编译到 `apps/acrux-docs/public/r/acrux-ui/v0/`。
+
+验证顺序：受影响包的 `type-check` → `test:run` → 需要时 `lint`，再验证 kitchen-sink 集成。根 `pnpm lint` 会扇出到所有 workspace importer 并改写文件，一般不要直接跑（`acme-hub` 正常情况下已被排除；临时纳入 workspace 期间仍不要跑根 `lint` / `type-check` / `test:run` 等会扇出到它的命令，改用 `pnpm --filter acme-hub <script>`）。Vitest 分别发现 `apps/kitchen-sink/{server,src}/**/*.test.ts` 与 `packages/acrux-ui/src/**/*.test.ts`（含 PEM 测试）；没有 Worker 路由级集成测试环境。
 
 ## 实体与数据层
 
@@ -97,22 +99,24 @@ SQLite 注意：`ALTER TABLE ADD COLUMN ... NOT NULL DEFAULT '<literal>'` 可用
   - `useRemoval(idRef)` → `Removal<T>` 元组，直接传给 `<RemovalButton :ctx="removal" />`
 - 基础 hook：`useAsyncState(promise, initial, opts?)` → `[Ref<T>, { loading, error }, reload]`；`useHonoApi(fn)` 把 Hono RPC 调用包成异步函数；`useValidation(form, schema)` 暴露 `errors` / `valid` / `validate`。
 - 页面外壳：`<PageEntry>` / `<PageDetail>` 的 `title` 必填；`loading` / `error` 与各状态文案 props 控制呈现，`PageEntry` 用 `items` 判空，`PageDetail` 用 `empty` 开关，`backTo` / `backLabel` 透传给 `BackButton`。用户意图走 emits（`PageEntry` 的 `create` / `retry`，`PageDetail` 的 `retry`）；默认插槽放内容，另有 `actions` / `skeleton` / `error` / `empty` 插槽。目标 API 见 [`docs/acrux-ui.md`](docs/acrux-ui.md)。
-- acrux-ui 五组（目标职责，详见 [`docs/acrux-ui.md`](docs/acrux-ui.md)）：`base/` 是跨组小型行为原语；`display/` 负责数据呈现与复制/展开/下载/二维码等附属动作；`fields/` 负责受控值编辑与选择；`page/` 负责布局及 loading/error/empty/content；`actions/` 负责确认、删除与模态表单等多步流程。优先用组 barrel，不要重复裸 `<Button size="icon">` + svg。
-- shadcn 基础组件在 `src/components/ui/`（被 ESLint ignore）。`shadcn-vue add` 或手改 `ui/**` 后**立刻** `pnpm --filter kitchen-sink lint`，把 shadcn 自带的格式重写折叠掉。
+- acrux-ui 五组（目标职责，详见 [`docs/acrux-ui.md`](docs/acrux-ui.md)）：`base/` 是跨组小型行为原语；`display/` 负责数据呈现与复制/展开/下载/二维码等附属动作；`fields/` 负责受控值编辑与选择；`page/` 负责布局及 loading/error/empty/content；`actions/` 负责确认、删除与模态表单等多步流程。优先用组 barrel，不要重复裸 `<Button size="icon">` + svg。kitchen-sink 从 `@acrux/ui/<group>` 与 `@acrux/ui/ui/<primitive>` 导入，不保留本地组件 shim。
+- shadcn 基础组件在 `packages/acrux-ui/src/components/ui/`（在该包被 ESLint ignore）。在 `packages/acrux-ui` 运行 `shadcn-vue add` 或手改 `ui/**` 后**立刻** `pnpm --filter @acrux/ui lint`，把 shadcn 自带的格式重写折叠掉。
 - Vue 组件名默认必须多词（`vue/multi-word-component-names`）。acrux-ui 的单词组件用 `<!-- eslint-disable vue/multi-word-component-names -->` 显式豁免（如 `Icon.vue`、`Select.vue`），或在 barrel 用别名导出多词文件名。
 
-## acrux-ui registry
+## acrux-ui 与 registry
 
 - **规范**：唯一详细目标是 [`docs/acrux-ui.md`](docs/acrux-ui.md)。新增或修改组件必须遵守：只用语义 token（不写 zinc/red/cyan 等色阶）；保持方角与单一紧凑密度；图标按钮提供 `aria-label`；只从组 barrel 暴露公共 API；不引入规范外的依赖或抽象。该文是目标规范，当前源码未全部达标，审计按文逐项修正。
-- **权威源**：`apps/kitchen-sink/src/components/acrux-ui/**`（五组）。它在 kitchen-sink 里真实使用（dogfood），因此也被该 app 直接类型检查与 lint。
-- **清单**：`apps/kitchen-sink/registries/acrux-ui.json`，按文件夹一项（`base`、`display`、`fields`、`page`、`actions`）。`files[].path` 形如 `src/components/acrux-ui/<group>/...`；跨组依赖写成 `@acrux/<item>`，基础 shadcn 依赖用裸名（`button`、`table`）；npm 依赖（`@acrux/core`、`date-fns` 等）放 `dependencies`。
-- **构建**：`pnpm --filter kitchen-sink registry:build`，`cwd` 固定在 kitchen-sink，产物写入 `apps/acrux-docs/public/r/acrux-ui/v0/`。`acrux-docs` 的 `dev` / `build` 会先跑它再跑 VitePress，顺序不能反。
+- **权威源**：`packages/acrux-ui/src/components/acrux-ui/**`（五组）与相邻的 `src/components/ui/**`。包自身运行完整 type-check / test / lint；kitchen-sink 通过 `@acrux/ui` dogfood，不保留 re-export shim 或第二份源码。
+- **包入口**：根入口 re-export 五组；组入口是 `@acrux/ui/<group>`；基础原语入口是 `@acrux/ui/ui/<primitive>`。包保持 private、source-only，不加 dist 或构建入口。
+- **清单**：`packages/acrux-ui/registries/acrux-ui.json`，按文件夹一项（`base`、`display`、`fields`、`page`、`actions`）。`files[].path` 保持 `src/components/acrux-ui/<group>/...`；跨组依赖写成 `@acrux/<item>`，基础 shadcn 依赖用裸名（`button`、`table`）；npm 直接依赖（含源码直接使用的类型包）放 `dependencies`。
+- **构建**：`pnpm --filter @acrux/ui registry:build`，`cwd` 固定在 `packages/acrux-ui`，产物写入 `apps/acrux-docs/public/r/acrux-ui/v0/`。`acrux-docs` 的 `dev` / `build` 会先跑它再跑 VitePress，顺序不能反。
 - **发布**：`acrux-docs` 把 `public/` 原样带入产物，同域托管在 `/r/acrux-ui/v0/{name}.json`（生产 `acrux.geektr.cloud`）。
-- **消费**：在 `components.json` 配 `registries`，再 `npx shadcn-vue add @acrux/<item>`。不要在消费端 `components.json` 写 `"font"`，它会在每次 add 时重复注入 Google Fonts `@import`。
+- **registry 消费**：在消费端 `components.json` 配 `registries`，再 `npx shadcn-vue add @acrux/<item>`。不要在消费端 `components.json` 写 `"font"`，它会在每次 add 时重复注入 Google Fonts `@import`。
 - **本地端到端验证**：构建后把 `apps/acrux-docs/public/r/` 用静态服务器（例如 `python3 -m http.server 8799`）起起来，临时把消费端 `registries` 指向 `http://127.0.0.1:8799/acrux-ui/v0/{name}.json`，验证完改回生产 URL。
-- **改组件**：改源 → 更新 manifest（文件列表 / 依赖）→ 本地 `registry:build` 验证 → 提醒消费者（如 `apps/acme-hub`）重新 add 并合并。跨组引用用 `@/components/acrux-ui/<group>`，基础组件用 `@/components/ui/*`。
+- **改组件**：改源 → 更新 manifest（文件列表 / 依赖）→ 本地 `registry:build` 验证 → 提醒 registry 消费者重新 add 并合并。包内跨组引用用 `../<group>`，组内到基础组件用 `../../ui/<primitive>`，`ui/` 内部跨原语用 `../<primitive>`。这些相对路径依赖标准兄弟物理布局，不能改回 `@/components/*`。
+- **CLI 配置**：在 `packages/acrux-ui` 运行 shadcn-vue。其 `components.json` 的 `tailwind.css` 指向 `../../apps/kitchen-sink/src/assets/main.css`，只定位宿主唯一主题；不为 registry build 复制主题或新建第二份全局 CSS。
 - shadcn-vue 2.9.0：`shadcn-vue diff [component]` 是只读核对本地 ui 与 registry 差异的命令；列出的差异需人工分辨是否为格式差异。`add` 的帮助里虽列出 `--dry-run` / `--diff` / `--view`，但这些选项仍未实现，不要依赖。`shadcn-vue migrate cn` 可把直接使用 clsx/tailwind-merge 的代码迁到官方 `cn` 包。
-- 2.9 的 ui 源码直接从 `cn` 包导入 `{ cn }`；`src/lib/utils.ts` 只保留 `export { cn } from "cn"` 作为兼容别名。新加的 ui 组件不要再从 `@/lib/utils` 引 `cn`。
+- 2.9 的 ui 源码直接从 `cn` 包导入 `{ cn }`。新加的 ui 组件不要从 `@/lib/utils` 引 `cn`。
 
 ## 其他规则
 

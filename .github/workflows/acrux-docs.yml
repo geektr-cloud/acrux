@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - "apps/acrux-docs/**"
-      - "packages/acrux-registry/**"
+      - "packages/acrux-ui/**"
       - ".github/workflows/acrux-docs.yml"
   workflow_dispatch:
 

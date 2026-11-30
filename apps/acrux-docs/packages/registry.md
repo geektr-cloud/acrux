@@ -6,9 +6,13 @@ shadcn-vue 组件 registry，以**源码分发**方式跨 app 复用 acrux-ui �
 
 ## 源与构建
 
-组件源码即 `kitchen-sink` 示例 app 自己安装并使用的副本（`apps/kitchen-sink/src/components/acrux-ui/**`），按 `base` / `display` / `fields` / `page` / `actions` 五组组织。kitchen-sink 存在的目的就是穷尽演练 acrux 的每一项能力，所以它的安装副本就是 registry 的**权威源**（dogfood）。清单是 `apps/kitchen-sink/registries/acrux-ui.json`。（该 app 对外/架构层叫 kitchen-sink，内部业务自我认知仍是 memos。）
+唯一权威源是 source-only workspace 包 `@acrux/ui`：应用组件在 `packages/acrux-ui/src/components/acrux-ui/**`，基础原语在相邻的 `packages/acrux-ui/src/components/ui/**`，按 `base` / `display` / `fields` / `page` / `actions` 五组组织。清单是 `packages/acrux-ui/registries/acrux-ui.json`。kitchen-sink 通过 workspace 依赖真实使用同一个包并继续 dogfood，不再保存组件副本。
 
-本站（acrux-docs）是 registry 的**宿主**。构建由 npm script 完成（不在 `.vitepress/config.ts` 里特殊处理）：`pnpm --filter acrux-docs build` 先跑 `registry:build`（委托 `kitchen-sink` 的 `shadcn-vue build -c . -o ../acrux-docs/public/r/acrux-ui/v0 registries/acrux-ui.json`，cwd=kitchen-sink 使 `src/components/...` 相对路径解析到该 app、输出 JSON 保持消费端剥前缀所需的形态），把产物落进本站静态目录 `public/r/acrux-ui/v0/`，再跑 `vitepress build`——VitePress 原样把 `public/` 拷进产物，于是同域托管在 `/r/acrux-ui/v0/*`。
+workspace 消费方可从 `@acrux/ui/<group>` 导入组 barrel，从 `@acrux/ui/ui/<primitive>` 导入基础原语；包根也 re-export 五组。外部消费方仍通过下方 registry 安装可编辑源码，两种分发不产生第二份权威源。
+
+本站（acrux-docs）是 registry 的**宿主**。构建由 npm script 完成（不在 `.vitepress/config.ts` 里特殊处理）：`pnpm --filter acrux-docs build` 先跑 `registry:build`（委托 `@acrux/ui` 的 `shadcn-vue build -c . -o ../../apps/acrux-docs/public/r/acrux-ui/v0 registries/acrux-ui.json`，cwd=packages/acrux-ui），把产物落进本站静态目录 `public/r/acrux-ui/v0/`，再跑 `vitepress build`——VitePress 原样把 `public/` 拷进产物，于是同域托管在 `/r/acrux-ui/v0/*`。
+
+包内跨组与跨层引用使用相对路径。registry 消费方必须保持标准的 `src/components/acrux-ui/<group>/` 与兄弟 `src/components/ui/<primitive>/` 物理布局；manifest 的 `registryDependencies` 会安装这些兄弟树，不能省略。
 
 ## Registry 端点
 
@@ -40,23 +44,27 @@ npx shadcn-vue add @acrux/page
 npx shadcn-vue add @acrux/actions
 ```
 
-一组一个 item，安装某组会得到该组完整源码。跨组 `@acrux/*` 依赖与基础 shadcn 组件由 manifest 的 `registryDependencies` 自动解析，落到消费端的 `@/components/ui`。
+一组一个 item，安装某组会得到该组完整源码。跨组 `@acrux/*` 依赖与基础 shadcn 组件由 manifest 的 `registryDependencies` 自动解析，分别落到消费端的 `@/components/acrux-ui` 与 `@/components/ui` 标准兄弟目录。
 
 ## 依赖
 
 以下是当前 manifest 声明的直接依赖。安装时由 shadcn-vue 写入消费端，源码不会在运行时从 registry 拉取。
 
-- `base`：npm `cn`、`reka-ui`、`@lucide/vue`；registry `button`、`separator`。
-- `display`：npm `cn`、`date-fns`、`qrcode`、`vue-final-modal`、`vue-router`、`@lucide/vue`；registry `@acrux/base`、`badge`、`card`、`spinner`。
+- `base`：npm `cn`、`reka-ui`、`class-variance-authority`、`@lucide/vue`；registry `button`、`separator`。
+- `display`：npm `cn`、`date-fns`、`qrcode`、`@types/qrcode`、`vue-final-modal`、`vue-router`、`@lucide/vue`；registry `@acrux/base`、`alert`、`badge`、`card`、`collapsible`、`spinner`。
 - `fields`：npm `cn`、`reka-ui`、`@acrux/core`、`@lucide/vue`；registry `@acrux/base`、`button`、`input`、`popover`、`select`、`skeleton`、`textarea`。
-- `page`：npm `cn`、`vue-router`、`@lucide/vue`；registry `button`、`empty`、`skeleton`。
+- `page`：npm `cn`、`vue-router`、`@lucide/vue`；registry `@acrux/base`、`button`、`empty`、`skeleton`。
 - `actions`：npm `cn`、`reka-ui`、`@acrux/core`、`vue-final-modal`、`@lucide/vue`；registry `@acrux/base`、`button`、`card`、`popover`、`spinner`。
+
+`fields` 与 `actions` 声明的 `@acrux/core` 是 npm 依赖，公开的干净消费端必须能从 npm 解析并安装该包。`@acrux/core` 当前尚未发布，因此发布它是这两组对外可用的已知前置条件；不要在 registry 中伪造版本，或改用 `workspace:` / `file:` 依赖。内部 workspace 消费不受影响。
 
 ## 主题与字体责任
 
 - Registry 不携带 `cssVars`、字体文件或全局 CSS，不覆盖应用的 `:root` / `.dark`。
 - 应用负责提供语义 token：`background`、`foreground`、`muted`、`border`、`primary`、`destructive` 等；组件按这些 token 取色。
-- 应用负责字体与明暗策略；registry 不绑定 Web Font，组件本身不提供主题切换。
+- 应用负责字体、明暗策略与 Tailwind 扫描。直接消费 workspace 源码时，在宿主 CSS 中用 `@source` 纳入 `packages/acrux-ui/src`。
+- 使用路由组件时由宿主注册 vue-router；使用模态组件时由宿主注册 vue-final-modal 并引入 `vue-final-modal/style.css`。
+- registry 不绑定 Web Font，组件本身不提供主题切换。
 - 完整规则见目标规范第 4 节与第 16 节：[`docs/acrux-ui.md`](https://github.com/geektr-cloud/arcux/blob/main/docs/acrux-ui.md)。
 - 二维码 quiet zone 的固定白底是颜色规则的显式功能例外，见规范 9.5。
 
@@ -73,6 +81,7 @@ npx shadcn-vue add @acrux/actions
 - `CopyBtn` — 图标复制按钮，复制成功切到 `Check` 并带辅助技术可读状态。
 - `VSeparator` — 竖分隔，包装基础 `separator`。
 - `EmptyValue` — 普通空值的统一 `—` 占位，不可选中且光标显示 `not-allowed`。
+- `Text` — 单一动态原生根的紧凑语义排版；完整变体为 `h1` / `h2` / `h3` / `h4` / `body` / `lead` / `large` / `small` / `muted` / `blockquote` / `list` / `inlineCode`，默认 `body` / `p`，`as` 可覆盖标签。正文与 muted 为 `text-xs leading-relaxed`，标题为紧凑 semantic scale，inline code 方角并使用 `bg-muted font-mono`，list 保留 `ul` / `li` 语义；不依赖 typography 插件。
 
 ### display
 
@@ -88,8 +97,11 @@ npx shadcn-vue add @acrux/actions
 - `QrBtn` — 二维码按钮，内部懒加载 `QrModal`；白底规则见规范 9.5。
 - `Token` — 掩码 token、复制与可选轮换。
 - `UUID` — UUID 截短与复制。
+- `CodeBlock` — 只读代码块（无语法高亮），可选复制、折叠、换行与最大高度。
+- `Disclosure` — 基于 Collapsible 的折叠内容，支持受控展开状态。
+- `Notice` — 基于 `ui/alert` 的状态提示，`info` / `success` / `warning` / `error` 四 tone。
 
-`CopyBtn` 与 `VSeparator` 已移到 `base`，display 内部从 `@acrux/base` 导入，不再属于本组文件。
+`CopyBtn` 与 `VSeparator` 已移到 `base`，display 内部从兄弟 barrel `../base` 导入，不再属于本组文件。
 
 ### fields
 
@@ -119,6 +131,10 @@ npx shadcn-vue add @acrux/actions
 ## 关键公共 API
 
 - `IconBtn`：`icon?: Component` 直接传图标组件；不传时用默认插槽。`as` / `asChild` 只做渲染委托。
+- `Text`：`variant` 默认 `body`；`as` 完整覆盖变体默认标签；默认 slot 提供内容。调用方 class 在变体之后合并，attrs 保留到同一个原生根。
+- `CodeBlock`：`value` / `label` / `copy` / `collapsible` / `defaultExpanded` / `wrap` / `maxHeight` / `copyLabel` / `expandLabel` / `collapseLabel`；折叠时默认收起，`defaultExpanded` 只作初始值、之后由用户交互维护状态；空值展开仍有有效 `aria-controls` 目标且不显示复制按钮，`pre` 可聚焦滚动。
+- `Disclosure`：`summary: string` 必填，`v-model:open: boolean` 默认 `false`，默认 slot 为内容；`class` 与 attrs 落到 Collapsible Root，不增加标题或动画配置矩阵。
+- `Notice`：`tone` / `title` / `role`，slots `default` / `actions`；`error` 默认 `role="alert"`，其余默认 `role="status"`；actions 走文档流网格行，窄容器不覆盖正文。
 - `PageEntry`：emits `create`、`retry`；slots `actions`、`skeleton`、`error`、`empty`、默认内容。标题、描述与各状态文案均可通过 props 覆盖。
 - `PageDetail`：emits `retry`；slots `actions`、`skeleton`、`error`、`empty`、默认内容。`title` 必填，`empty` 控制空态；`backTo` / `backLabel` 传内部 `BackButton`。
 - `RemovalButton`：`message: string` 必填，`ctx: Removal<T>` 直接接 `useRemoval` 元组；成功后 emit `removed`，返回与刷新由调用方决定。

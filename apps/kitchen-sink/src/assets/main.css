@@ -6,8 +6,9 @@
 
 @import "shadcn-vue/tailwind.css";
 
-/* @acrux/auth 的 AuthLogin 组件在 workspace 包源码中，需要显式纳入扫描。 */
+/* workspace 包中的组件源码需要显式纳入扫描。 */
 @source "../../../../packages/acrux-auth/src";
+@source "../../../../packages/acrux-ui/src";
 
 @layer base {
   input[type="number"]::-webkit-outer-spin-button,

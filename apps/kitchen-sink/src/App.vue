@@ -3,8 +3,8 @@ import { computed } from "vue";
 import { RouterLink, RouterView, useRoute } from "vue-router";
 import { ModalsContainer } from "vue-final-modal";
 import { LogOut } from "@lucide/vue";
-import { IconBtn } from "@/components/acrux-ui/base";
-import { Button } from "@/components/ui/button";
+import { IconBtn } from "@acrux/ui/base";
+import { Button } from "@acrux/ui/ui/button";
 import { useAuthStore } from "@/stores/auth";
 
 const route = useRoute();

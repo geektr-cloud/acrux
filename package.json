@@ -14,8 +14,7 @@
     "type-check": "pnpm -r type-check",
     "lint": "pnpm -r lint",
     "test": "pnpm -r test",
-    "test:run": "pnpm -r test:run",
-    "sync:acrux-ui": "rsync -av --delete apps/kitchen-sink/src/components/acrux-ui/ apps/acme-hub/src/components/acrux-ui/"
+    "test:run": "pnpm -r test:run"
   },
   "engines": {
     "node": "^22.12.0 || ^24.0.0 || >=26.0.0"

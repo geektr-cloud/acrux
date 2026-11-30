@@ -4,10 +4,11 @@ import { useAuthStore } from "@/stores/auth";
 import { useMemoStore } from "@/stores/memos";
 import { useTypeStore } from "@/stores/types";
 import MemoList from "./MemoList.vue";
-import { PageEntry } from "@/components/acrux-ui/page";
-import { IconBtn } from "@/components/acrux-ui/base";
-import { useFormModel } from "@/components/acrux-ui/actions";
-import { Input } from "@/components/ui/input";
+import { PageEntry } from "@acrux/ui/page";
+import { IconBtn } from "@acrux/ui/base";
+import { useFormModel } from "@acrux/ui/actions";
+import { Select } from "@acrux/ui/fields";
+import { Input } from "@acrux/ui/ui/input";
 import { ChevronLeft, ChevronRight } from "@lucide/vue";
 
 const store = useMemoStore();
@@ -20,10 +21,13 @@ const [items, status, refresh, page] = useAll();
 // 分类下拉数据。
 const { useAll: useAllTypes } = useTypeStore();
 const [types] = useAllTypes();
+const typeOptions = computed(() =>
+  types.value.map((type) => ({ value: type.id, label: type.name || type.id.slice(0, 8) })),
+);
 
 // 本地 search / typeId → 序列化进 store.filter（JSON）。store debounce 后自动回到第 1 页重拉。
 const search = ref("");
-const typeId = ref("");
+const typeId = ref<string | null>(null);
 watch([search, typeId], ([s, t]) => {
   const f: { search?: string; typeId?: string } = {};
   if (s) f.search = s;
@@ -52,14 +56,14 @@ const rangeLabel = computed(() => `第 ${page.page} / ${page.pages} 页 · 共 $
         placeholder="搜索标题/内容..."
         aria-label="搜索 memo 标题或内容"
       />
-      <select
+      <Select
         v-model="typeId"
+        :items="typeOptions"
+        placeholder="全部分类"
+        clearable
         aria-label="按分类筛选"
-        class="dark:bg-input/30 border-input h-8 w-full min-w-0 rounded-none border bg-transparent px-2.5 py-1 text-xs outline-none sm:w-auto"
-      >
-        <option value="">全部分类</option>
-        <option v-for="t in types" :key="t.id" :value="t.id">{{ t.name || t.id.slice(0, 8) }}</option>
-      </select>
+        class="w-full min-w-0 sm:w-auto"
+      />
     </template>
 
     <MemoList />

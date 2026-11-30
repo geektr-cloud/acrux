@@ -1,9 +1,8 @@
 import { defineConfig } from "vitepress";
 
 // Registry note: the shadcn-vue component registry is built by an npm script
-// (`registry:build`, which delegates to the kitchen-sink app — the canonical
-// source) into this
-// app's static `public/r/acrux-ui/v0/` dir BEFORE `vitepress build`/`dev` runs.
+// (`registry:build`, which delegates to @acrux/ui — the canonical source) into
+// this app's static `public/r/acrux-ui/v0/` dir BEFORE `vitepress build`/`dev` runs.
 // VitePress copies `public/` verbatim into the output, so the registry JSON is
 // served same-domain at `/r/acrux-ui/v0/<name>.json` (prod: acrux.geektr.cloud)
 // with zero config here. `public/r/` is gitignored (generated).

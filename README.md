@@ -1,6 +1,6 @@
 # Arcux
 
-Arcux 是一个 pnpm monorepo，沉淀一套 **Cloudflare Workers 上的全栈类型安全 CRUD 范式**：Vue 3 SPA 与 Hono JSON API 跑在同一个 Worker 里，D1（SQLite）+ Drizzle 负责持久化；前端的集合抽象与服务端的路由工厂抽成 `@acrux/*` workspace 包复用；展示层组件通过 shadcn-vue registry 以源码分发。
+Arcux 是一个 pnpm monorepo，沉淀一套 **Cloudflare Workers 上的全栈类型安全 CRUD 范式**：Vue 3 SPA 与 Hono JSON API 跑在同一个 Worker 里，D1（SQLite）+ Drizzle 负责持久化；前端的集合抽象、服务端路由工厂与展示层组件抽成 `@acrux/*` workspace 包复用；展示层同时通过 shadcn-vue registry 以源码分发。
 
 仓库里同时包含一个穷尽演示这些能力的参考应用、一个托管文档与 registry 的 VitePress 站点，以及可复用的抽象包。
 
@@ -10,8 +10,8 @@ Arcux 是一个 pnpm monorepo，沉淀一套 **Cloudflare Workers 上的全栈�
 apps/
   kitchen-sink/   参考应用：Vue 3 SPA + Hono API + D1，现有 memo / type /
                   attachment 三类实体。部署为 `memos` Worker
-                  （memos.geektr.cloud），同时是 acrux-ui registry 的权威源。
-  acrux-docs/     VitePress 文档站；构建并同域托管 registry JSON
+                  （memos.geektr.cloud），同时是 acrux-ui 的 dogfood 宿主。
+  acrux-docs/     VitePress 文档站；同域托管 registry JSON
                   （acrux.geektr.cloud/r/acrux-ui/v0/）。
   acme-hub/       独立 checkout 的 registry 消费者，被 .gitignore 排除，
                   不属于本仓库内容。
@@ -19,10 +19,11 @@ packages/
   acrux/          @acrux/core           Vue 集合 / 异步 / 校验抽象（元组式 API）
   acrux-server/   @acrux/server         CRUD / 分页 / cursor 路由工厂 + HTTP / 校验工具
   acrux-auth/     @acrux/auth           认证 UI（AuthLogin）+ 服务端 userpass / session / OIDC 工具
+  acrux-ui/       @acrux/ui             五组应用组件 + shadcn 原语；registry 权威源
   eslint-config/  @acrux/eslint-config  共享 ESLint flat config + Prettier 配置
 ```
 
-`@acrux/core`、`@acrux/server`、`@acrux/auth` 是 **source-only** 包：`exports` 直接指向 `src/`，没有构建步骤，Vite 与 vue-tsc 直接编译源码。`@acrux/auth` 通过 `./server` 入口隔离 Hono / openid-client 依赖，SPA 只能从根入口导入。
+`@acrux/core`、`@acrux/server`、`@acrux/auth`、`@acrux/ui` 是 **source-only** 包：`exports` 直接指向 `src/`，没有构建步骤，Vite 与 vue-tsc 直接编译源码。`@acrux/auth` 通过 `./server` 入口隔离 Hono / openid-client 依赖，SPA 只能从根入口导入。`@acrux/ui` 暴露五组子路径与 `./ui/*`，同时保留 shadcn-vue registry 分发。
 
 ## 要求
 
@@ -145,7 +146,7 @@ Passkey 用于验证 WebAuthn 登录流程，不是通用凭据管理。整个�
 | `pnpm lint`                                    | `pnpm -r lint`（包含 `eslint --fix` 与 `prettier --write`，会改写文件） |
 | `pnpm docs:dev` / `docs:build` / `docs:deploy` | acrux-docs 文档站；`dev` / `build` 会先构建 registry                    |
 
-App 专属脚本用 `pnpm --filter kitchen-sink <script>`，或进入 `apps/kitchen-sink` 直接运行，例如 `cf-typegen`、`registry:build`、`drizzle-kit generate`。
+App 专属脚本用 `pnpm --filter kitchen-sink <script>`，或进入 `apps/kitchen-sink` 直接运行，例如 `cf-typegen`、`drizzle-kit generate`。组件包的检查与 `registry:build` 用 `pnpm --filter @acrux/ui <script>`。
 
 注意：`apps/acme-hub` 已被 pnpm workspace 的 `!apps/acme-hub` 显式排除，不进入根 lockfile，也不受 `pnpm -r` 影响；它的依赖与命令在独立仓库内处理。面向单个应用的操作仍优先用 `pnpm --filter <app> <script>`。
 
@@ -162,11 +163,11 @@ pnpm exec wrangler d1 execute main --remote --file=drizzle/<migration>/migration
 
 主键使用应用层 UUIDv7，时间戳由数据库生成；详细工作流和 SQLite 注意事项见 [AGENTS.md](AGENTS.md)。
 
-## 组件 registry
+## 组件包与 registry
 
-`apps/kitchen-sink/src/components/acrux-ui/**` 是 shadcn-vue registry 的权威源，按 `base` / `display` / `fields` / `page` / `actions` 五组装载。`apps/acrux-docs` 通过构建脚本组织 registry 生成与发布。
+`packages/acrux-ui/src/components/acrux-ui/**` 与相邻的 `ui/**` 是唯一权威源，按 `base` / `display` / `fields` / `page` / `actions` 五组装载。workspace 应用从 `@acrux/ui/<group>` 和 `@acrux/ui/ui/<primitive>` 导入源码包；`apps/acrux-docs` 委托 `@acrux/ui` 生成并发布同一源码的 shadcn-vue registry。kitchen-sink 负责 dogfood，其 `src/assets/main.css` 通过 `@source` 扫描组件包，`/ui` 示例页覆盖 `Text` 全变体、`Disclosure` 受控折叠与 `CodeBlock` 状态；完整 API 与紧凑排版规则见 [acrux-ui 规范](docs/acrux-ui.md) 和 [registry 文档](apps/acrux-docs/packages/registry.md)。
 
-在消费端 `components.json` 中配置命名空间：
+外部消费端在 `components.json` 中配置命名空间：
 
 ```json
 {

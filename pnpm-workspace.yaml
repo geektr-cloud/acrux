@@ -1,6 +1,8 @@
 packages:
   - "apps/*"
-  - "!apps/acme-hub"
+  # TEMPORARY: apps/acme-hub is an independent git checkout, re-included while
+  # @acrux/* are consumed as unpublished workspace sources. Restore the exclusion
+  # when acme-hub switches to published semver dependencies.
   - "packages/*"
 
 allowBuilds:

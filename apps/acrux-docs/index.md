@@ -22,7 +22,7 @@ features:
     details: 服务端 createCrudRoutes 工厂 + HTTP / 校验工具，与前端集合对称。
     link: /packages/server
   - title: "UI Registry"
-    details: shadcn-vue 组件 registry，源码分发，消费端可改。源在 kitchen-sink，acrux-docs 托管。
+    details: shadcn-vue 组件 registry，源码分发，消费端可改。源在 @acrux/ui，acrux-docs 托管。
     link: /packages/registry
 ---
 

@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { Field, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet, FieldTitle } from "@/components/ui/field";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
-import { Switch } from "@/components/ui/switch";
+import { Text } from "@acrux/ui/base";
+import { Field, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet, FieldTitle } from "@acrux/ui/ui/field";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@acrux/ui/ui/input-group";
+import { Switch } from "@acrux/ui/ui/switch";
 import { useMemoStore } from "@/stores/memos";
 import { useTypeStore } from "@/stores/types";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { MultiLineInput, JsonTextArea, Select } from "@/components/acrux-ui/fields";
+import { Button } from "@acrux/ui/ui/button";
+import { Textarea } from "@acrux/ui/ui/textarea";
+import { MultiLineInput, JsonTextArea, Select } from "@acrux/ui/fields";
 import { Link as LinkIcon } from "@lucide/vue";
 
 const props = defineProps<{ id: string | undefined }>();
@@ -113,7 +114,9 @@ const onSave = async () => {
       </Field>
     </FieldGroup>
   </FieldSet>
-  <p v-if="status.error" role="alert" class="mt-2 text-xs text-destructive">保存失败：{{ saveErrorText }}</p>
+  <Text v-if="status.error" variant="body" role="alert" class="mt-2 text-xs text-destructive"
+    >保存失败：{{ saveErrorText }}</Text
+  >
   <div class="mt-4 flex justify-end gap-2">
     <Button :disabled="status.loading" @click="onSave">保存</Button>
     <Button variant="secondary" :disabled="status.loading" @click="emit('close')">取消</Button>
