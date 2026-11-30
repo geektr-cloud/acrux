@@ -46,7 +46,23 @@ export {
   type PubKeyShell,
   type PubKeySignCommandOptions,
 } from "./pubkey-client";
-export type { ResolvedPubKey } from "./pubkey-types";
+export {
+  getPubKeyPasskeyKeys,
+  PubKeyPasskeyRequestError,
+  refreshPubKeyPasskeyKeys,
+  registerPubKeyPasskey,
+  type PubKeyPasskeyClientOptions,
+  type PubKeyPasskeyKeysResult,
+} from "./pubkey-transport";
+export type {
+  PubKeyPasskeyCredential,
+  PubKeyPasskeyKeysResponse,
+  PubKeyPasskeyRefreshResponse,
+  PubKeyPasskeyRegisterRequest,
+  PubKeyPasskeyRegisterResponse,
+  PubKeyResolverStatus,
+  ResolvedPubKey,
+} from "./pubkey-types";
 export type {
   AuthLoginActionSlotProps,
   AuthLoginEmits,

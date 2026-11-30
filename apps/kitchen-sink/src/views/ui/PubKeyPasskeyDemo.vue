@@ -3,12 +3,17 @@ import { computed, onMounted, ref } from "vue";
 import { v7 as uuidv7 } from "uuid";
 import {
   buildPubKeyProofMessage,
+  getPubKeyPasskeyKeys,
   PasskeyRequestError,
   PUBKEY_PROOF_USERNAME_MAX_LENGTH,
   PubKeyClient,
+  PubKeyPasskeyRequestError,
+  refreshPubKeyPasskeyKeys,
   registerPasskey,
+  registerPubKeyPasskey,
   supportsPasskeys,
   type PasskeyRegistrationResult,
+  type PubKeyPasskeyKeysResult,
   type ResolvedPubKey,
 } from "@acrux/auth";
 import { useAuthStore } from "@/stores/auth";
@@ -45,40 +50,16 @@ const registeredId = ref<string | null>(null);
 const selectedKey = computed(() => keys.value.find((key) => key.fingerprint === fingerprint.value) ?? null);
 const suggestedUsernames = computed(() => selectedKey.value?.suggested_usernames ?? []);
 
-const isResolvedKey = (value: unknown): value is ResolvedPubKey => {
-  if (!value || typeof value !== "object") return false;
-  const candidate = value as Record<string, unknown>;
-  return (
-    typeof candidate.fingerprint === "string" &&
-    candidate.fingerprint.length > 0 &&
-    typeof candidate.armoredKey === "string" &&
-    Array.isArray(candidate.suggested_usernames) &&
-    candidate.suggested_usernames.every((name) => typeof name === "string")
-  );
-};
-
-const readKeys = (data: unknown): ResolvedPubKey[] => {
-  const container = data && typeof data === "object" ? (data as { keys?: unknown }) : undefined;
-  const raw = Array.isArray(data) ? data : container?.keys;
-  return Array.isArray(raw) ? raw.filter(isResolvedKey) : [];
-};
-
-const readStatus = (data: unknown): string | undefined => {
-  const container = data && typeof data === "object" ? (data as { status?: unknown }) : undefined;
-  return typeof container?.status === "string" ? container.status : undefined;
-};
-
-const applyPayload = (data: unknown, emptyMessage: string) => {
-  const parsed = readKeys(data);
-  if (parsed.length > 0) {
-    keys.value = parsed;
+const applyPayload = (result: PubKeyPasskeyKeysResult, emptyMessage: string) => {
+  if (result.keys.length > 0) {
+    keys.value = result.keys;
     keysState.value = "ready";
     keysMessage.value = "";
     return;
   }
 
   keys.value = [];
-  if (readStatus(data) === "loading") {
+  if (result.status === "loading") {
     keysState.value = "loading";
     keysMessage.value = "公钥正在解析，可稍等或点击“刷新公钥”。";
     return;
@@ -102,19 +83,18 @@ const loadKeys = async () => {
   if (refreshing.value) return;
   refreshing.value = true;
   try {
-    const response = await fetch("/api/auth/pubkey/keys", { headers: { accept: "application/json" } });
-    if (response.status === 404) {
-      keys.value = [];
-      keysState.value = "disabled";
-      keysMessage.value = "";
+    applyPayload(await getPubKeyPasskeyKeys(), "没有解析到可用公钥，请检查 INITIAL_PUBLIC_KEY。");
+  } catch (caught) {
+    if (caught instanceof PubKeyPasskeyRequestError) {
+      if (caught.status === 404) {
+        keys.value = [];
+        keysState.value = "disabled";
+        keysMessage.value = "";
+        return;
+      }
+      failKeys(caught.status === 503 ? "公钥尚未就绪，可稍后重试或刷新公钥。" : "公钥列表加载失败，请稍后重试。");
       return;
     }
-    if (!response.ok) {
-      failKeys(response.status === 503 ? "公钥尚未就绪，可稍后重试或刷新公钥。" : "公钥列表加载失败，请稍后重试。");
-      return;
-    }
-    applyPayload(await response.json().catch(() => undefined), "没有解析到可用公钥，请检查 INITIAL_PUBLIC_KEY。");
-  } catch {
     failKeys("网络错误：无法连接公钥端点。");
   } finally {
     refreshing.value = false;
@@ -125,23 +105,22 @@ const refreshKeys = async () => {
   if (refreshing.value) return;
   refreshing.value = true;
   try {
-    const response = await fetch("/api/auth/pubkey/refresh", { method: "POST", credentials: "same-origin" });
-    if (response.status === 404) {
-      keys.value = [];
-      keysState.value = "disabled";
-      keysMessage.value = "";
-      return;
-    }
-    if (!response.ok) {
+    applyPayload(await refreshPubKeyPasskeyKeys(), "刷新后仍没有可用公钥，请检查 INITIAL_PUBLIC_KEY。");
+  } catch (caught) {
+    if (caught instanceof PubKeyPasskeyRequestError) {
+      if (caught.status === 404) {
+        keys.value = [];
+        keysState.value = "disabled";
+        keysMessage.value = "";
+        return;
+      }
       failKeys(
-        response.status === 403
+        caught.status === 403
           ? "请求来源校验失败，请确认访问地址与 PUBLIC_ORIGIN 一致。"
           : "刷新公钥失败，旧缓存可能仍可用，请稍后重试。",
       );
       return;
     }
-    applyPayload(await response.json().catch(() => undefined), "刷新后仍没有可用公钥，请检查 INITIAL_PUBLIC_KEY。");
-  } catch {
     failKeys("网络错误：无法连接公钥端点。");
   } finally {
     refreshing.value = false;
@@ -233,28 +212,20 @@ const onSubmit = async (payload: { fingerprint: string; signature: string }) => 
   submitting.value = true;
   submitError.value = null;
   try {
-    const response = await fetch("/api/auth/pubkey/register", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        fingerprint: payload.fingerprint,
-        message: message.value,
-        signature: payload.signature,
-        credential: { id: current.id, public_key: current.public_key },
-      }),
+    const result = await registerPubKeyPasskey({
+      fingerprint: payload.fingerprint,
+      message: message.value,
+      signature: payload.signature,
+      credential: { id: current.id, public_key: current.public_key },
     });
-    if (!response.ok) {
-      submitError.value = submitErrorText(response.status);
-      return;
-    }
-
-    const data = (await response.json().catch(() => undefined)) as { id?: unknown } | undefined;
-    registeredId.value = typeof data?.id === "string" && data.id ? data.id : current.id;
+    registeredId.value = result.id;
     // 动态凭据已加入当前 isolate 的登录凭据集合，刷新登录页按钮状态。
     await auth.loadPasskeyStatus();
-  } catch {
-    submitError.value = "网络错误：注册请求未完成，请确认连接后重试。";
+  } catch (caught) {
+    submitError.value =
+      caught instanceof PubKeyPasskeyRequestError
+        ? submitErrorText(caught.status)
+        : "网络错误：注册请求未完成，请确认连接后重试。";
   } finally {
     submitting.value = false;
   }

@@ -1,3 +1,5 @@
+import type { PubKeyProofCredential } from "./pubkey-proof";
+
 /**
  * 已解析的 OpenPGP 公钥。此文件必须保持 client-safe：只含纯类型，不导入
  * openpgp、Node 内置模块或任何服务端代码。
@@ -9,4 +11,28 @@ export interface ResolvedPubKey {
   armoredKey: string;
   /** 由所有 UID 的 name / email local-part 及来源账号汇总的去重候选用户名。 */
   suggested_usernames: string[];
+}
+
+export type PubKeyResolverStatus = "loading" | "ready" | "error";
+
+export type PubKeyPasskeyCredential = PubKeyProofCredential;
+
+/** `POST /register` 请求体；字段名与浏览器端 PGP proof 一致。 */
+export interface PubKeyPasskeyRegisterRequest {
+  fingerprint: string;
+  message: string;
+  signature: string;
+  credential: PubKeyPasskeyCredential;
+}
+
+export interface PubKeyPasskeyKeysResponse {
+  status: PubKeyResolverStatus;
+  keys: ResolvedPubKey[];
+}
+
+export type PubKeyPasskeyRefreshResponse = PubKeyPasskeyKeysResponse;
+
+export interface PubKeyPasskeyRegisterResponse {
+  registered: true;
+  id: string;
 }

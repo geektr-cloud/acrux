@@ -1,8 +1,8 @@
-import type { ResolvedPubKey } from "../../pubkey-types";
+import type { PubKeyResolverStatus, ResolvedPubKey } from "../../pubkey-types";
 import { normalizeFullFingerprint } from "./keys";
 import { resolvePubKey, type ResolvePubKeyOptions } from "./resolve";
 
-export type PubKeyResolverStatus = "loading" | "ready" | "error";
+export type { PubKeyResolverStatus } from "../../pubkey-types";
 
 export interface PubKeyResolverOptions extends ResolvePubKeyOptions {
   /** 构造时是否立即启动解析；默认 true。Workers 禁止 module global fetch 时可设 false。 */

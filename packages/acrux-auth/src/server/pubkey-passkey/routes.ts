@@ -7,11 +7,16 @@ import {
   PUBKEY_PROOF_MESSAGE_MAX_LENGTH,
   PubKeyProofError,
 } from "../../pubkey-proof";
-import type { ResolvedPubKey } from "../../pubkey-types";
+import type {
+  PubKeyPasskeyCredential,
+  PubKeyPasskeyKeysResponse,
+  PubKeyPasskeyRegisterRequest,
+  PubKeyPasskeyRegisterResponse,
+} from "../../pubkey-types";
 import { hasJsonContentType, hasSameOrigin, parsePublicOrigin } from "../http";
 import { PasskeyCredentialConflictError, type PasskeyCredentialStore } from "../passkey/store";
 import { PubKeyError } from "../pubkey/errors";
-import type { PubKeyResolver, PubKeyResolverStatus } from "../pubkey/resolver";
+import type { PubKeyResolver } from "../pubkey/resolver";
 import { verifyDetachedSignature } from "../pubkey/verify";
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -21,31 +26,22 @@ const MAX_SIGNATURE_LENGTH = 16_384;
 const credentialSchema = z.strictObject({
   id: z.string().min(1).max(PUBKEY_PROOF_CREDENTIAL_ID_MAX_LENGTH),
   public_key: z.string().min(1).max(PUBKEY_PROOF_CREDENTIAL_PUBLIC_KEY_MAX_LENGTH),
-});
+}) satisfies z.ZodType<PubKeyPasskeyCredential>;
 
 const registerSchema = z.strictObject({
   fingerprint: z.string().min(1).max(MAX_FINGERPRINT_LENGTH),
   message: z.string().min(1).max(PUBKEY_PROOF_MESSAGE_MAX_LENGTH),
   signature: z.string().min(1).max(MAX_SIGNATURE_LENGTH),
   credential: credentialSchema,
-});
+}) satisfies z.ZodType<PubKeyPasskeyRegisterRequest>;
 
-export type PubKeyPasskeyCredential = z.infer<typeof credentialSchema>;
-
-/** `POST /register` 请求体；字段名与浏览器端 PGP proof 一致。 */
-export type PubKeyPasskeyRegisterRequest = z.infer<typeof registerSchema>;
-
-export interface PubKeyPasskeyKeysResponse {
-  status: PubKeyResolverStatus;
-  keys: ResolvedPubKey[];
-}
-
-export type PubKeyPasskeyRefreshResponse = PubKeyPasskeyKeysResponse;
-
-export interface PubKeyPasskeyRegisterResponse {
-  registered: true;
-  id: string;
-}
+export type {
+  PubKeyPasskeyCredential,
+  PubKeyPasskeyKeysResponse,
+  PubKeyPasskeyRefreshResponse,
+  PubKeyPasskeyRegisterRequest,
+  PubKeyPasskeyRegisterResponse,
+} from "../../pubkey-types";
 
 export interface PubKeyPasskeyErrorResponse {
   error: string;

@@ -12,20 +12,25 @@ pnpm --filter <app> add @acrux/auth@workspace:*
 ```
 
 ```ts
-// 前端：只导出 Vue 组件、Passkey 流程、proof message 纯函数、sanitizeNext 与公开类型，不会拖入 Hono / openid-client / Node runtime。
+// 前端：只导出 Vue 组件、Passkey / PubKey 客户端流程、proof message 纯函数、sanitizeNext 与公开类型，不会拖入 Hono / openid-client / Node runtime。
 import {
   AuthLogin,
   PubKeyClient,
+  PubKeyPasskeyRequestError,
   authenticatePasskey,
   buildPubKeyProofMessage,
   createPowerShellSignCommand,
   createPubKeySignCommand,
   detectPreferredShell,
   getPasskeyStatus,
+  getPubKeyPasskeyKeys,
+  refreshPubKeyPasskeyKeys,
   registerPasskey,
+  registerPubKeyPasskey,
   sanitizeNext,
   supportsPasskeys,
   type AuthLoginProvider,
+  type PubKeyPasskeyKeysResult,
   type ResolvedPubKey,
 } from "@acrux/auth";
 
@@ -532,6 +537,26 @@ app.route(
 ```
 
 状态码：`400` 请求体 / 消息格式无效，`401` 签名或消息后缀不匹配，`403` 来源不符，`409` 同 credential id 携带不同 public key，`410` 消息过期，`413` 请求体过大，`415` 非 JSON，`500` 内部错误，`502` refresh 失败，`503` 公钥尚未就绪。
+
+### 客户端传输
+
+包根的 client-safe 传输模块集中封装固定路径、fetch 参数、JSON 解析与响应 runtime 校验，不返回 `Response`：
+
+```ts
+const snapshot = await getPubKeyPasskeyKeys();
+const refreshed = await refreshPubKeyPasskeyKeys();
+
+// 保持现有顺序：app 生成 UUIDv7 → 共享 builder → PubKeyClient 收集本地签名 → register。
+const credential = await registerPasskey();
+const message = buildPubKeyProofMessage(uuidv7(), username, credential);
+const result = await registerPubKeyPasskey({ fingerprint, message, signature, credential });
+```
+
+- 默认 `basePath` 为 `/api/auth/pubkey`，三个函数都可传 `{ basePath }`；POST 使用 `credentials: "same-origin"`，register 发送 JSON。
+- keys / refresh 返回规范化的 `{ status?, keys }`。服务端当前契约仍是 `{ status, keys }`；为保持 demo 已有兼容性，也接受顶层 `ResolvedPubKey[]`，此时没有 `status`。数组中的 malformed key 条目会被过滤，malformed 顶层数据或未知 `status` 会被拒绝。
+- register 的成功响应必须同时满足 `registered === true` 与非空字符串 `id`，否则按无效响应处理，不在客户端伪造成功或回退 id。
+- 非 2xx 与 2xx 的 malformed JSON / 数据统一抛 `PubKeyPasskeyRequestError`，通过只读 `status` 保留 HTTP 状态；网络失败原样抛出，不伪装成 HTTP 错误。调用方据此区分 404 disabled、503 not ready、403 origin、502 refresh 失败、409 conflict 与 410 expired。
+- 传输层不含 UI 文案，不操作 Pinia / auth store，也不调用 `auth.loadPasskeyStatus()`。视图状态、中文文案、失败时旧缓存保留、成功后的 `registeredId` 与 Passkey 状态刷新都由 app 负责。完整动态 PGP 授权流程仍只由 kitchen-sink `/ui` demo 组合，不进入 acme-hub。
 
 ### 消息、时效与重放
 
