@@ -49,6 +49,8 @@ pnpm exec wrangler d1 execute main --local --file=drizzle/<migration>/migration.
 INITIAL_USER=root
 INITIAL_PASSWORD=dev-password
 PUBLIC_ORIGIN=http://localhost:5173
+# 可选：PGP 授权 Passkey 的信任起点，例如 github:username；留空关闭
+# INITIAL_PUBLIC_KEY=
 ```
 
 `INITIAL_USER` 缺省为 `root`；`INITIAL_PASSWORD` 必填，缺失时 Worker 拒绝启动（无法签名 cookie）。本地通过 Vite 时必须显式配置 `PUBLIC_ORIGIN=http://localhost:5173`：Worker 看到的请求 origin 可能丢掉 5173 端口（变成 `http://localhost`），导致 OIDC 回调与 Passkey 的 origin / rpID 校验不一致。生产改为 `https://memos.geektr.cloud`。
@@ -103,7 +105,7 @@ Cloudflare 登录走 Access SaaS OIDC，配置流程见官方文档：[Generic O
 
 **Passkey（手动单凭据）**
 
-Passkey 用于验证 WebAuthn 登录流程，不是通用凭据管理。整个部署只保留一把凭据，注册结果要手工写入 env，改动后必须重启 / 重新部署才生效。两个值都配置后登录页才显示“使用 Passkey 登录”按钮，`GET /api/auth/passkey/status` 返回 `{ enabled: true }`；未配置时注册仍可用，但登录端点返回 503。
+Passkey 用于验证 WebAuthn 登录流程，不是通用凭据管理。静态配置只保留一把凭据，注册结果要手工写入 env，改动后必须重启 / 重新部署才生效。两个值都配置后登录页才显示“使用 Passkey 登录”按钮，`GET /api/auth/passkey/status` 返回 `{ enabled: true }`；未配置时注册仍可用，但登录端点返回 503。
 
 本地流程：
 
@@ -123,9 +125,57 @@ Passkey 用于验证 WebAuthn 登录流程，不是通用凭据管理。整个�
 
 限制：`counter` 固定为 0，不做克隆检测；没有凭据列表、删除或多用户绑定。撤销或轮换只需清空 / 替换这两个 env 值并重启，不提供运行时撤销接口。注册成功后不会自动更新 env，也不会自动让登录生效。challenge 存在签名 cookie 中，响应读取后由浏览器侧删除；它不是服务端原子一次性，已捕获的 cookie 在 5 分钟有效期内仍有重放窗口。
 
+**PGP 授权 Passkey（动态凭据）**
+
+在静态 `PASSKEY_*` 之外，可以用 OpenPGP detached 签名匿名注册额外的 Passkey 凭据。`INITIAL_PUBLIC_KEY` 是唯一信任起点，留空时 `/api/auth/pubkey/*` 返回 JSON 404（关闭），匿名 attestation 关闭，旧的手动流程保持不变。
+
+支持的公钥来源：
+
+```dotenv
+# GitHub / GitLab 账号（拉取 https://github.com/<user>.gpg 或 gitlab.com 对应文件）
+INITIAL_PUBLIC_KEY=github:geektr
+# 或 inline armored 公钥（可以粘贴多段）
+# INITIAL_PUBLIC_KEY="-----BEGIN PGP PUBLIC KEY BLOCK-----..."
+# 也支持：
+# gitlab:username
+# https://example.com/pubkey.asc
+# user@example.com            （WKD）
+# ubuntu:0x<16 位 long key id>（也接受 40/64 位 fingerprint）
+# openpgp:<16 位 long key id 或 40/64 位 fingerprint>
+```
+
+keyserver 只接受 16 位 hex long ID（可带 `0x`）；完整 fingerprint 匹配 primary 或其 signing subkey，解析结果里的 `fingerprint` 始终是 primary。
+
+本地流程：
+
+1. 在 `.dev.vars` 设置 `INITIAL_PUBLIC_KEY=github:...`（或上表其它形式），并保持 `PUBLIC_ORIGIN=http://localhost:5173`；重启 `pnpm dev`。
+2. 打开 `/ui`。匿名即可，“PGP 授权 Passkey · 匿名注册”区会加载公钥列表；默认选中第一把，可切换并显示 fingerprint、armored key 与签名命令。
+3. 填用户名（可点建议按钮；名字只进入签名消息，不落库），点“创建 Passkey”完成系统对话框。此步只拿匿名 attestation 的 `{ id, public_key }`，不写 session、不自动登录。
+4. 页面生成 `${uuidv7}:${username}:${credential.id}:${credential.public_key}` 消息和 gpg 命令。在本地终端执行（可加 `> proof.sig`），把 `-----BEGIN PGP SIGNATURE-----` 开头的 binary detached armor 文本粘贴回页面：
+
+   ```sh
+   echo -n '<消息>' | gpg --local-user '<fingerprint>' --detach-sign --armor
+   ```
+
+   消息以 `-` 开头或含反斜杠时，页面会自动改用 `printf '%s' '<消息>' | gpg ...` 保字节；以页面显示的命令为准。textmode 签名不被接受。
+
+5. 点“使用 Passkey 注册”。验签通过后 credential id 加入当前 Worker 内存，登录页 Passkey 状态立即刷新；退出 session 后可直接用新 Passkey 登录。
+
+补充行为：
+
+- 公钥解析在首个 `/api/auth/pubkey/*` 请求上下文启动（resolver 以 `autoStart: false` 构造，由 middleware 调用 `ensureStarted()`），避免 Workers global scope 异步 I/O；首个 GET 可能先返回 `loading`，随后变 `ready`。
+- “刷新公钥”调用 `POST /api/auth/pubkey/refresh`，匿名可用、没有内置限流；刷新失败时保留旧缓存并返回错误。
+- 动态凭据只在当前 isolate 内存中：Worker 重启、部署更新或 isolate 漂移后失效，需要重新走一遍；多 isolate 部署下各实例的凭据集合可能不一致。
+- 消息内嵌 UUIDv7 时间戳，有效窗口 5 分钟（允许 60 秒未来偏移）；同一个 60 秒容忍也用于 OpenPGP 签名创建时间，当前 key 的 revoked / expiry 仍按真实时间判断。窗口内可重放。credential id 是幂等键：重复提交同 id 同公钥不新增，同 id 不同公钥返回 409。
+- 验签只认 binary detached 签名；armor 里即使有多个签名 packet，只要所选 primary key 或其 signing subkey 至少一个有效即通过，其它 key 的 packet 不会导致失败。
+- `attestationType: "none"` 的匿名 attestation 不证明客户端持有 Passkey 私钥，也不是授权；唯一授权是 PGP 签名绑定 credential id 与 public key，验签成功后才把凭据加入 store。OpenPGP 只在 Worker 侧加载，SPA 不含 `openpgp`。
+- 想生成新的静态 `PASSKEY_*` 时，旧的“Passkey · 手动注册”流程仍可登录后使用。
+
+`/ui` 还有纯展示的“PubKeyClient · 双形态”示例：固定 mock 公钥，不请求 resolver、不调用注册接口；整页形态在 `/ui/pubkey-client/page`。
+
 **访问策略**
 
-- `/api/auth/*` 公开（登录、登出、`me`、OIDC 与 Passkey 流程）。
+- `/api/auth/*` 公开（登录、登出、`me`、OIDC、Passkey 与 PGP 授权注册流程）。
 - `GET` / `HEAD` 匿名放行；其他方法必须带有效 session，否则 401。
 - 前端隐藏写按钮只是交互，不构成安全边界；服务端校验才是。
 

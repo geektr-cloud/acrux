@@ -45,6 +45,12 @@ const router = createRouter({
       component: UiDemoPage,
       meta: { title: "组件示例" },
     },
+    {
+      path: "/ui/pubkey-client/page",
+      name: "ui-pubkey-client-page",
+      component: () => import("../views/ui/PubKeyClientPage.vue"),
+      meta: { standalone: true, title: "PubKeyClient 整页示例" },
+    },
   ],
 });
 

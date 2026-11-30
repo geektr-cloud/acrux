@@ -1,4 +1,5 @@
 export { default as AuthLogin } from "./components/AuthLogin.vue";
+export { default as PubKeyClient } from "./components/PubKeyClient.vue";
 export { sanitizeNext } from "./next";
 export {
   authenticatePasskey,
@@ -11,6 +12,27 @@ export {
   type PasskeyRegistrationResult,
   type PasskeyStatus,
 } from "./passkey-client";
+export {
+  createPowerShellSignCommand,
+  createPubKeySignCommand,
+  detectPreferredShell,
+  normalizeFingerprint,
+  powershellEscape,
+  shellEscape,
+  type PubKeyClientActionSlotProps,
+  type PubKeyClientCommandSlotProps,
+  type PubKeyClientDefaultSlotProps,
+  type PubKeyClientEmits,
+  type PubKeyClientErrorSlotProps,
+  type PubKeyClientKeySlotProps,
+  type PubKeyClientProps,
+  type PubKeyClientSlots,
+  type PubKeyClientSubmitPayload,
+  type PubKeyClientVariant,
+  type PubKeyShell,
+  type PubKeySignCommandOptions,
+} from "./pubkey-client";
+export type { ResolvedPubKey } from "./pubkey-types";
 export type {
   AuthLoginActionSlotProps,
   AuthLoginEmits,

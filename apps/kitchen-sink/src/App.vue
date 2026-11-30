@@ -28,6 +28,7 @@ const onLogout = async () => {
   <div class="min-h-screen bg-background text-foreground">
     <ModalsContainer />
     <header
+      v-if="!route.meta.standalone"
       class="sticky top-0 z-10 flex h-14 items-center gap-4 border-b border-border bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/80 sm:gap-6"
     >
       <RouterLink

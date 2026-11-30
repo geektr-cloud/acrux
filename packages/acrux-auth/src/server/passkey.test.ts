@@ -2,13 +2,20 @@ import { cose, isoBase64URL, isoCBOR } from "@simplewebauthn/server/helpers";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import {
+  PASSKEY_ANONYMOUS_REGISTRATION_IDENTITY,
   PASSKEY_CHALLENGE_MAX_AGE_MS,
   PASSKEY_CHALLENGE_PREFIX,
   parsePasskeyChallenge,
   serializePasskeyChallenge,
   type PasskeyChallenge,
 } from "./passkey/challenge";
-import { createPasskeyRoutes, type PasskeyVerifier, type PasskeyRoutesOptions } from "./passkey";
+import {
+  createPasskeyCredentialStore,
+  createPasskeyRoutes,
+  PasskeyCredentialConflictError,
+  type PasskeyVerifier,
+  type PasskeyRoutesOptions,
+} from "./passkey";
 import { createAuthSession } from "./session";
 import { createUserPassRoutes } from "./userpass";
 
@@ -20,6 +27,24 @@ const CREDENTIAL_ID = "ZXhpc3RpbmctY3JlZGVudGlhbA";
 const CREDENTIAL_PUBLIC_KEY =
   "pQECAyYgASFYIAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBIlggAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI";
 const CREDENTIAL_PUBLIC_KEY_BYTES = isoBase64URL.toBuffer(CREDENTIAL_PUBLIC_KEY);
+const SECOND_CREDENTIAL_ID = "c2Vjb25kLWNyZWRlbnRpYWw";
+
+/** 生成另一把合法 COSE EC2 P-256 公钥，用于多凭据 fixture。 */
+const cosePublicKey = (fill: number): string =>
+  isoBase64URL.fromBuffer(
+    isoCBOR.encode(
+      new Map<number, number | Uint8Array>([
+        [cose.COSEKEYS.kty, cose.COSEKTY.EC2],
+        [cose.COSEKEYS.alg, cose.COSEALG.ES256],
+        [cose.COSEKEYS.crv, cose.COSECRV.P256],
+        [cose.COSEKEYS.x, new Uint8Array(32).fill(fill)],
+        [cose.COSEKEYS.y, new Uint8Array(32).fill(fill + 1)],
+      ]),
+    ),
+  );
+
+const SECOND_CREDENTIAL_PUBLIC_KEY = cosePublicKey(3);
+const SECOND_CREDENTIAL_PUBLIC_KEY_BYTES = isoBase64URL.toBuffer(SECOND_CREDENTIAL_PUBLIC_KEY);
 
 interface TestVerifier {
   verifier: PasskeyVerifier;
@@ -132,6 +157,20 @@ const startAuthentication = async (app: Hono) => {
   const response = await request(app, "/passkey/login/options");
   expect(response.status).toBe(200);
   return { response, challengeCookie: setCookie(response, PASSKEY_COOKIE) };
+};
+
+const startAnonymousRegistration = async (app: Hono) => {
+  const response = await request(app, "/passkey/register/options");
+  expect(response.status).toBe(200);
+  return { response, challengeCookie: setCookie(response, PASSKEY_COOKIE) };
+};
+
+const readRegistrationChallenge = (response: Response): PasskeyChallenge => {
+  const full = decodeURIComponent(cookieHeader(response, PASSKEY_COOKIE));
+  const serialized = full.slice(0, full.lastIndexOf("."));
+  const challenge = parsePasskeyChallenge(serialized, "registration");
+  expect(challenge).toBeDefined();
+  return challenge as PasskeyChallenge;
 };
 
 describe("passkey status", () => {
@@ -541,6 +580,22 @@ describe("passkey challenge parsing", () => {
     expect(parsePasskeyChallenge(undefined, "registration")).toBeUndefined();
     expect(parsePasskeyChallenge(false, "registration")).toBeUndefined();
   });
+
+  it("binds anonymous registration to its fixed identity and mode", () => {
+    const anonymous: PasskeyChallenge = {
+      ...challenge,
+      identity: PASSKEY_ANONYMOUS_REGISTRATION_IDENTITY,
+      anonymous: true,
+    };
+    expect(parsePasskeyChallenge(serializePasskeyChallenge(anonymous), "registration", 1_000)).toEqual(anonymous);
+    expect(
+      parsePasskeyChallenge(serializePasskeyChallenge({ ...anonymous, identity: "user-1" }), "registration", 1_000),
+    ).toBeUndefined();
+    expect(parsePasskeyChallenge(serializePasskeyChallenge(anonymous), "authentication", 1_000)).toBeUndefined();
+    expect(
+      parsePasskeyChallenge(`pk1.${JSON.stringify({ ...challenge, anonymous: "yes" })}`, "registration", 1_000),
+    ).toBeUndefined();
+  });
 });
 
 describe("passkey cookie isolation", () => {
@@ -566,5 +621,255 @@ describe("passkey cookie isolation", () => {
       headers: { cookie: challengeCookie },
     });
     expect(await me.json()).toEqual({ authenticated: false });
+  });
+});
+
+describe("passkey credential store", () => {
+  it("offers every credential and verifies the matching one", async () => {
+    const store = createPasskeyCredentialStore(
+      { id: CREDENTIAL_ID, publicKey: CREDENTIAL_PUBLIC_KEY },
+      { id: SECOND_CREDENTIAL_ID, publicKey: SECOND_CREDENTIAL_PUBLIC_KEY },
+    );
+    const { verifier, verifyAuthentication } = createVerifier();
+    verifyAuthentication.mockResolvedValue({ verified: true, authenticationInfo: {} });
+    const { app } = createApp({ store }, verifier);
+
+    const { response, challengeCookie } = await startAuthentication(app);
+    const options = (await response.json()) as { allowCredentials: { id: string; type: string }[] };
+    expect(options.allowCredentials).toEqual([
+      { id: CREDENTIAL_ID, type: "public-key" },
+      { id: SECOND_CREDENTIAL_ID, type: "public-key" },
+    ]);
+
+    const verified = await request(app, "/passkey/login/verify", {
+      cookie: challengeCookie,
+      body: authenticationBody(SECOND_CREDENTIAL_ID),
+    });
+
+    expect(verified.status).toBe(200);
+    expect(verifyAuthentication).toHaveBeenCalledWith(
+      expect.objectContaining({
+        credential: { id: SECOND_CREDENTIAL_ID, publicKey: SECOND_CREDENTIAL_PUBLIC_KEY_BYTES, counter: 0 },
+      }),
+    );
+  });
+
+  it("returns 404 for an unknown id when multiple credentials exist", async () => {
+    const store = createPasskeyCredentialStore(
+      { id: CREDENTIAL_ID, publicKey: CREDENTIAL_PUBLIC_KEY },
+      { id: SECOND_CREDENTIAL_ID, publicKey: SECOND_CREDENTIAL_PUBLIC_KEY },
+    );
+    const { verifier, verifyAuthentication } = createVerifier();
+    const { app } = createApp({ store }, verifier);
+    const { challengeCookie } = await startAuthentication(app);
+
+    const response = await request(app, "/passkey/login/verify", {
+      cookie: challengeCookie,
+      body: authenticationBody("unknown-credential"),
+    });
+
+    expect(response.status).toBe(404);
+    expect(verifyAuthentication).not.toHaveBeenCalled();
+  });
+
+  it("sees credentials added at runtime in status, login options and login verify", async () => {
+    const store = createPasskeyCredentialStore();
+    const { verifier, verifyAuthentication } = createVerifier();
+    verifyAuthentication.mockResolvedValue({ verified: true, authenticationInfo: {} });
+    const { app } = createApp({ store }, verifier);
+
+    const before = await app.request("http://localhost/passkey/status");
+    expect(await before.json()).toEqual({ enabled: false });
+    expect((await request(app, "/passkey/login/options")).status).toBe(503);
+
+    store.add({ id: CREDENTIAL_ID, publicKey: CREDENTIAL_PUBLIC_KEY });
+
+    const after = await app.request("http://localhost/passkey/status");
+    expect(await after.json()).toEqual({ enabled: true });
+
+    const { response, challengeCookie } = await startAuthentication(app);
+    const options = (await response.json()) as { allowCredentials: { id: string; type: string }[] };
+    expect(options.allowCredentials).toEqual([{ id: CREDENTIAL_ID, type: "public-key" }]);
+
+    const verified = await request(app, "/passkey/login/verify", {
+      cookie: challengeCookie,
+      body: authenticationBody(),
+    });
+    expect(verified.status).toBe(200);
+    expect(verifyAuthentication).toHaveBeenCalledTimes(1);
+  });
+
+  it("merges the legacy credential option into a supplied store", async () => {
+    const store = createPasskeyCredentialStore();
+    const { app } = createApp({
+      store,
+      credential: { id: CREDENTIAL_ID, publicKey: CREDENTIAL_PUBLIC_KEY },
+    });
+
+    expect(store.list().map((credential) => credential.id)).toEqual([CREDENTIAL_ID]);
+    const response = await app.request("http://localhost/passkey/status");
+    expect(await response.json()).toEqual({ enabled: true });
+  });
+
+  it("rejects a conflicting legacy credential at startup", () => {
+    const store = createPasskeyCredentialStore({
+      id: CREDENTIAL_ID,
+      publicKey: CREDENTIAL_PUBLIC_KEY,
+    });
+
+    expect(() =>
+      createApp({ store, credential: { id: CREDENTIAL_ID, publicKey: SECOND_CREDENTIAL_PUBLIC_KEY } }),
+    ).toThrow(PasskeyCredentialConflictError);
+  });
+});
+
+describe("passkey anonymous attestation", () => {
+  it("is disabled by default", async () => {
+    const { verifier, verifyRegistration } = createVerifier();
+    const { app } = createApp({ credential: { id: CREDENTIAL_ID, publicKey: CREDENTIAL_PUBLIC_KEY } }, verifier);
+
+    const options = await request(app, "/passkey/register/options");
+    const verify = await request(app, "/passkey/register/verify", { body: registrationBody() });
+
+    expect(options.status).toBe(401);
+    expect(verify.status).toBe(401);
+    expect(verifyRegistration).not.toHaveBeenCalled();
+  });
+
+  it("allows anonymous registration options and verification without a session", async () => {
+    const store = createPasskeyCredentialStore({
+      id: CREDENTIAL_ID,
+      publicKey: CREDENTIAL_PUBLIC_KEY,
+    });
+    const { verifier, verifyRegistration } = createVerifier();
+    verifyRegistration.mockResolvedValue({
+      verified: true,
+      registrationInfo: {
+        credential: { id: "anonymous-credential", publicKey: new Uint8Array([4, 5, 6]), counter: 0 },
+      },
+    });
+    const { app } = createApp({ store, allowAnonymousRegistration: true }, verifier);
+
+    const { response, challengeCookie } = await startAnonymousRegistration(app);
+    const options = (await response.json()) as { excludeCredentials: { id: string; type: string }[] };
+    expect(options.excludeCredentials).toEqual([{ id: CREDENTIAL_ID, type: "public-key" }]);
+
+    const challenge = readRegistrationChallenge(response);
+    expect(challenge.anonymous).toBe(true);
+    expect(challenge.identity).toBe(PASSKEY_ANONYMOUS_REGISTRATION_IDENTITY);
+
+    const verified = await request(app, "/passkey/register/verify", {
+      cookie: challengeCookie,
+      body: registrationBody("anonymous-credential"),
+    });
+
+    expect(verified.status).toBe(200);
+    expect(await verified.json()).toEqual({ id: "anonymous-credential", public_key: "BAUG" });
+    expect(verifyRegistration).toHaveBeenCalledWith(
+      expect.objectContaining({
+        expectedOrigin: "http://localhost",
+        expectedRPID: "localhost",
+        requireUserPresence: true,
+        requireUserVerification: true,
+      }),
+    );
+    expect(verified.headers.getSetCookie().some((cookie) => cookie.startsWith(`${SESSION_COOKIE}=`))).toBe(false);
+  });
+
+  it("does not add anonymously attested credentials to the store", async () => {
+    const store = createPasskeyCredentialStore();
+    const { verifier, verifyRegistration } = createVerifier();
+    verifyRegistration.mockResolvedValue({
+      verified: true,
+      registrationInfo: {
+        credential: { id: "anonymous-credential", publicKey: new Uint8Array([7]), counter: 0 },
+      },
+    });
+    const { app } = createApp({ store, allowAnonymousRegistration: true }, verifier);
+
+    const { challengeCookie } = await startAnonymousRegistration(app);
+    const verified = await request(app, "/passkey/register/verify", {
+      cookie: challengeCookie,
+      body: registrationBody("anonymous-credential"),
+    });
+
+    expect(verified.status).toBe(200);
+    expect(store.list()).toEqual([]);
+    const status = await app.request("http://localhost/passkey/status");
+    expect(await status.json()).toEqual({ enabled: false });
+    expect((await request(app, "/passkey/login/options")).status).toBe(503);
+  });
+
+  it("keeps the session registration path unchanged when anonymous is enabled", async () => {
+    const { verifier, verifyRegistration } = createVerifier();
+    verifyRegistration.mockResolvedValue({
+      verified: true,
+      registrationInfo: {
+        credential: { id: "session-credential", publicKey: new Uint8Array([8]), counter: 0 },
+      },
+    });
+    const { app } = createApp({ allowAnonymousRegistration: true }, verifier);
+    const cookie = await sessionCookie(app);
+
+    const { response, challengeCookie } = await startRegistration(app, cookie);
+    const challenge = readRegistrationChallenge(response);
+    expect(challenge.identity).toBe("user-1");
+    expect(challenge.anonymous).toBeUndefined();
+
+    const verified = await request(app, "/passkey/register/verify", {
+      cookie: `${cookie}; ${challengeCookie}`,
+      body: registrationBody("session-credential"),
+    });
+    expect(verified.status).toBe(200);
+  });
+
+  it("rejects an anonymous challenge verified with a session", async () => {
+    const { verifier, verifyRegistration } = createVerifier();
+    const { app } = createApp({ allowAnonymousRegistration: true }, verifier);
+    const { challengeCookie } = await startAnonymousRegistration(app);
+    const cookie = await sessionCookie(app);
+
+    const response = await request(app, "/passkey/register/verify", {
+      cookie: `${cookie}; ${challengeCookie}`,
+      body: registrationBody(),
+    });
+
+    expect(response.status).toBe(401);
+    expect(verifyRegistration).not.toHaveBeenCalled();
+  });
+
+  it("rejects a session challenge verified anonymously", async () => {
+    const { verifier, verifyRegistration } = createVerifier();
+    const { app } = createApp({ allowAnonymousRegistration: true }, verifier);
+    const cookie = await sessionCookie(app);
+    const { challengeCookie } = await startRegistration(app, cookie);
+
+    const response = await request(app, "/passkey/register/verify", {
+      cookie: challengeCookie,
+      body: registrationBody(),
+    });
+
+    expect(response.status).toBe(401);
+    expect(verifyRegistration).not.toHaveBeenCalled();
+  });
+
+  it("does not let an anonymous registration challenge drive login", async () => {
+    const { verifier, verifyAuthentication } = createVerifier();
+    const { app } = createApp(
+      {
+        store: createPasskeyCredentialStore({ id: CREDENTIAL_ID, publicKey: CREDENTIAL_PUBLIC_KEY }),
+        allowAnonymousRegistration: true,
+      },
+      verifier,
+    );
+    const { challengeCookie } = await startAnonymousRegistration(app);
+
+    const response = await request(app, "/passkey/login/verify", {
+      cookie: challengeCookie,
+      body: authenticationBody(),
+    });
+
+    expect(response.status).toBe(401);
+    expect(verifyAuthentication).not.toHaveBeenCalled();
   });
 });

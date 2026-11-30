@@ -6,6 +6,7 @@
   "description": "认证 UI 与 Hono 服务端工具：userpass、signed session、OIDC / OAuth provider、Passkey。",
   "exports": {
     ".": "./src/index.ts",
+    "./pubkey-types": "./src/pubkey-types.ts",
     "./server": "./src/server/index.ts"
   },
   "scripts": {
@@ -22,6 +23,7 @@
     "@acrux/ui": "workspace:*",
     "@simplewebauthn/server": "^14.1.0",
     "openid-client": "^6.9.1",
+    "openpgp": "^6.3.3",
     "webauthn-polyfills": "0.1.7"
   },
   "devDependencies": {

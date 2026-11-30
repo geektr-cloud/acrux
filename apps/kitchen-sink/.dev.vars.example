@@ -24,3 +24,9 @@ PUBLIC_ORIGIN=http://localhost:5173
 # 127.0.0.1 不是有效 RP ID。
 # PASSKEY_CREDENTIAL_ID=
 # PASSKEY_PUBLIC_KEY=
+
+# PGP 授权 Passkey 注册的信任起点；留空关闭，非空才提供 /api/auth/pubkey。
+# 支持 inline armored 公钥、github:user、gitlab:user、https://...、裸 email（WKD）、
+# ubuntu:<key id> / openpgp:<key id|fingerprint>。示例：
+# INITIAL_PUBLIC_KEY=github:username
+INITIAL_PUBLIC_KEY=

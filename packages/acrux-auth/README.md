@@ -15,19 +15,27 @@ pnpm --filter <app> add @acrux/auth@workspace:*
 // 前端：只导出 Vue 组件、Passkey 流程、sanitizeNext 与公开类型，不会拖入 Hono / openid-client / Node runtime。
 import {
   AuthLogin,
+  PubKeyClient,
   authenticatePasskey,
+  createPowerShellSignCommand,
+  createPubKeySignCommand,
+  detectPreferredShell,
   getPasskeyStatus,
   registerPasskey,
   sanitizeNext,
   supportsPasskeys,
   type AuthLoginProvider,
+  type ResolvedPubKey,
 } from "@acrux/auth";
 
-// 服务端：Hono、session、userpass、OIDC / OAuth、Passkey 工具。
+// 服务端：Hono、session、userpass、OIDC / OAuth、Passkey 与 OpenPGP 工具。
 import {
   createAuthSession,
   createOidcRoutes,
+  createPasskeyCredentialStore,
   createPasskeyRoutes,
+  createPubKeyPasskeyRoutes,
+  createPubKeyResolver,
   createRequireAuth,
   createUserPassRoutes,
   cloudflare,
@@ -35,10 +43,11 @@ import {
   defineAuthProviders,
   github,
   google,
+  verifyDetachedSignature,
 } from "@acrux/auth/server";
 ```
 
-不要从根入口导入服务端 API；`./server` 也不应被 SPA 代码引用。`sanitizeNext` 在根入口和 `./server` 同时导出，SPA 不需要复制一份。
+不要从根入口导入服务端 API；`./server` 也不应被 SPA 代码引用。`sanitizeNext` 在根入口和 `./server` 同时导出，SPA 不需要复制一份。OpenPGP 只在 `./server` 值导入，SPA 根入口不含 `openpgp`。
 
 ## 前端 `AuthLogin`
 
@@ -140,6 +149,135 @@ const login = async (payload: { username: string; password: string }) => {
 
 两条 `@source` 都需要；只扫描 auth 会漏掉 `@acrux/ui` 内部的样式类。路径按 app CSS 文件位置调整。本包不改任何 app CSS。
 
+## 前端 `PubKeyClient`
+
+通用的 OpenPGP detached 签名引导组件：展示待签名原文、可选公钥、armored 公钥与本地 gpg 命令，收集签名后发出 `submit`。组件不执行命令、不发起网络请求、不做验签，也不导入 `openpgp`；验签只能在服务端完成。
+
+```vue
+<script setup lang="ts">
+import { ref } from "vue";
+import { PubKeyClient, type PubKeyClientSubmitPayload, type ResolvedPubKey } from "@acrux/auth";
+
+const message = ref("待签名内容");
+const keys = ref<ResolvedPubKey[]>([]);
+const fingerprint = ref("");
+const loading = ref(false);
+
+const submit = async ({ fingerprint, signature }: PubKeyClientSubmitPayload) => {
+  loading.value = true;
+  try {
+    await fetch("/api/example/verify", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ fingerprint, message: message.value, signature }),
+    });
+  } finally {
+    loading.value = false;
+  }
+};
+</script>
+
+<template>
+  <PubKeyClient
+    v-model:fingerprint="fingerprint"
+    :message="message"
+    :public-keys="keys"
+    :loading="loading"
+    submit-label="验证签名"
+    @select="(key) => (key ? key.suggested_usernames : [])"
+    @submit="submit"
+  >
+    <template #default>用户名、Passkey 或其它附加内容</template>
+    <template #button="{ loading }">{{ loading ? "提交中…" : "提交签名" }}</template>
+  </PubKeyClient>
+</template>
+```
+
+### Props
+
+| prop                  | 默认值       | 说明                                                  |
+| --------------------- | ------------ | ----------------------------------------------------- |
+| `message`             | 必填         | 被签名原文；按字节原样使用，不 trim、不补换行         |
+| `publicKeys`          | 必填         | `ResolvedPubKey[]`，调用方保证 fingerprint 完整且唯一 |
+| `v-model:fingerprint` | `""`         | 当前 primary fingerprint；空值自动落到第一个公钥      |
+| `loading`             | `false`      | 提交中；与 `disabled` 一起禁用表单                    |
+| `disabled`            | `false`      | 禁用交互（例如尚未生成待签名内容）                    |
+| `name`                | `"pubkey"`   | 表单 name / id 前缀                                   |
+| `submitLabel`         | `"验证签名"` | 提交按钮文案                                          |
+| `loadingLabel`        | `"验证中…"`  | `loading` 时的按钮文案                                |
+| `variant`             | `"modal"`    | `"page"` 整页拦截；`"modal"` 大模态内布局             |
+| `vulgar`              | `false`      | 使用 `Normal Shell` / `Fucking PowerShell` tab 文案   |
+
+### Emits
+
+| 事件                 | 参数                            | 说明                                   |
+| -------------------- | ------------------------------- | -------------------------------------- |
+| `update:fingerprint` | `(fingerprint: string)`         | 选择变化；用于 `v-model:fingerprint`   |
+| `select`             | `(key: ResolvedPubKey \| null)` | 当前所选公钥；初始挂载与变化时都会触发 |
+| `submit`             | `{ fingerprint, signature }`    | 只有消息、公钥、签名都非空时才触发     |
+
+### Slots
+
+组件内部结构都带 `data-slot`；插槽只覆盖内容，原生 `<form>` 与 submit button 语义保留。
+
+默认 `key` 插槽在主区域展示 Primary fingerprint，Armored public key 放进 `@acrux/ui` 的 `Disclosure`，默认折叠；需要完整 armor 时展开，`#key` 插槽仍可整体替换这块内容。`suggested_usernames` 不在默认 UI 中展示，调用方可通过 `select` 事件或 `#default` / `#key` 插槽自行使用。
+
+| slot      | 作用域                                                   | fallback                                 |
+| --------- | -------------------------------------------------------- | ---------------------------------------- |
+| `guide`   | `{ command: string \| null }`                            | 说明 gpg 本地签名的用途                  |
+| `key`     | `{ publicKey, fingerprint }`                             | fingerprint、默认折叠的 armored key      |
+| `default` | `{ publicKey, fingerprint, command, disabled, loading }` | 无；适合放 username / Passkey 等附加流程 |
+| `command` | `{ command }`                                            | `CodeBlock` 只读纯文本与复制动作         |
+| `button`  | `{ disabled, loading }`                                  | 按钮文案；原生 submit button 不会被替换  |
+| `actions` | `{ disabled, loading }`                                  | 整个动作区；完全替换按钮时才用           |
+| `error`   | `{ message }`                                            | 组件自身的校验错误                       |
+
+### 布局形态
+
+`variant` 只改变外层布局，插槽与提交行为完全一致：
+
+- `variant="page"`：`min-h-svh` 页面居中，内容区 `max-w-4xl`，适合独立 URL 的整页拦截和较长的签名表单。消息与签名框更高，动作区随文档流排列。
+- `variant="modal"`（默认）：`w-full` 填满调用方容器，最高约 `85vh`，内部滚动；底部动作区 `sticky` 且使用与卡片相同的 `bg-card` 背景，长内容滚动时提交按钮仍可见。组件不自带 modal primitive，遮罩、焦点陷阱和关闭行为由调用方负责。
+
+两种形态都使用语义 token、方角和紧凑密度。
+
+### 命令 tab 与 shell 选择
+
+签名命令区提供 `Unix-like Shell` / `PowerShell` 两个 tab。`vulgar` 为 `true` 时文案变为 `Normal Shell` / `Fucking PowerShell`。tab 是 `role="tablist"` 下的原生 `button type="button"`，带 `role="tab"`、`aria-selected`、roving `tabindex` 与对应的 `role="tabpanel"`；`ArrowLeft` / `ArrowRight` / `Home` / `End` 移动并同步选中（selection follows focus）。选中态用下划线加字重，不只靠颜色区分，两个 tab 等宽等高。
+
+默认 tab 由 `detectPreferredShell(navigator.userAgent)` 决定：Windows → `powershell`，其他 → `unix`；SSR / Node 没有 `navigator` 时安全回退 `unix`。组件挂载后应用该默认值，首屏服务端渲染始终是 `unix`，避免 hydration 不一致。`detectPreferredShell` 可单独导入测试。
+
+签名命令由纯函数生成，也可单独导入复用。
+
+Unix 使用 `createPubKeySignCommand`。常规消息：
+
+```
+echo -n '<message>' | gpg --local-user '<fingerprint>' --detach-sign --armor
+```
+
+`message` 以 `-` 开头或包含反斜杠时，自动改用 `printf '%s'` 保字节：
+
+```
+printf '%s' '<message>' | gpg --local-user '<fingerprint>' --detach-sign --armor
+```
+
+- `echo -n` 在不同 shell / 实现下可能把以 `-` 开头的参数当作选项、或解释反斜杠；这两种消息改用 `printf '%s'`，不假设所有情况都能用 `echo`。
+- 单引号按 POSIX shell 规则转义（`'` → `'\''`），消息里的换行、引号与元字符不会被解释。
+- fingerprint 不追加 `!`，让 gpg 按默认规则为该 primary key 选择 signing subkey。
+
+PowerShell 使用 `createPowerShellSignCommand`：
+
+```
+$m='<message>'; $f=[IO.Path]::GetTempFileName(); [IO.File]::WriteAllText($f,$m,[Text.UTF8Encoding]::new($false)); gpg --local-user '<fingerprint>' --detach-sign --armor --output - $f; Remove-Item $f
+```
+
+- 不使用 `echo ... | gpg`：PowerShell 管道会补 CRLF，Windows PowerShell 5 的管道还可能加 UTF-8 BOM，gpg 会把 BOM / CRLF 一起签进去，与服务端按原始字节验签不一致。临时文件方案用 `[Text.UTF8Encoding]::new($false)` 明确写入无 BOM UTF-8，签完立即删除。
+- 单引号字符串不做变量展开或反引号转义，只需把 `'` 写成 `''`；`$`、反引号、换行都按原样保留。
+- message 不 trim、不补换行；fingerprint 规范化后同样按单引号规则转义。
+- `message` 为空时不生成命令，提交按钮禁用；不会产出空消息命令这种容易误判的提示。
+
+组件本身不调用这些命令。请在受信任的本地终端手动运行，把 stdout 的 `-----BEGIN PGP SIGNATURE-----` 文本粘贴回签名框。
+
 ## 服务端 session
 
 ```ts
@@ -200,7 +338,14 @@ app.route(
 ### 服务端
 
 ```ts
-import { createPasskeyRoutes } from "@acrux/auth/server";
+import { createPasskeyCredentialStore, createPasskeyRoutes } from "@acrux/auth/server";
+
+// 静态 PASSKEY_* 作为 seed；PGP 授权路由可在运行时向同一个 store 加入更多凭据。
+const store = createPasskeyCredentialStore(
+  env.PASSKEY_CREDENTIAL_ID && env.PASSKEY_PUBLIC_KEY
+    ? { id: env.PASSKEY_CREDENTIAL_ID, publicKey: env.PASSKEY_PUBLIC_KEY }
+    : undefined,
+);
 
 app.route(
   "/api/auth/passkey",
@@ -210,11 +355,9 @@ app.route(
     session,
     secret: env.INITIAL_PASSWORD,
     publicOrigin: env.PUBLIC_ORIGIN,
-    // 首次没有凭据时不传；用注册结果写入 env 后再传入。
-    credential:
-      env.PASSKEY_CREDENTIAL_ID && env.PASSKEY_PUBLIC_KEY
-        ? { id: env.PASSKEY_CREDENTIAL_ID, publicKey: env.PASSKEY_PUBLIC_KEY }
-        : undefined,
+    store,
+    // 仅当部署了 PGP 信任起点时才开启匿名 attestation；见「OpenPGP 授权 Passkey 注册」。
+    allowAnonymousRegistration: Boolean(env.INITIAL_PUBLIC_KEY),
   }),
 );
 ```
@@ -227,7 +370,7 @@ app.route(
 | `POST` | `/login/options`    | 无 session 要求，但校验同源；未配置凭据返回 503                |
 | `POST` | `/login/verify`     | 校验断言；凭据 id 不匹配返回 404，其他失败 401，成功写 session |
 
-- `credential` 缺省时注册仍可用，`GET /status` 为 `false`，登录端点返回 503。404 只保留给认证断言的 `credential.id` 不匹配。单实例只有一把凭据。
+- `credential` / `store` 都缺省时注册仍可用，`GET /status` 为 `false`，登录端点返回 503。404 只保留给认证断言的 `credential.id` 不匹配。静态配置只有一把凭据；运行时 `store.add` 可追加动态凭据（见下节）。
 - 注册 `user.name` / `user.displayName` 非空；`attestationType: "none"`，`userVerification: "required"`，`residentKey: "discouraged"`（非 discoverable），已配置凭据会进入 `excludeCredentials`。
 - `expectedOrigin` 是 `publicOrigin`（未配置则为请求 origin）的完整 origin；RP ID 是它的 hostname，不含端口。生产配置 `publicOrigin`；本地经 Vite 代理时把 `publicOrigin` 设为浏览器地址 `http://localhost:5173`，否则会按内部请求 origin 校验而失败。
 - 挑战放在签名 `HttpOnly; Secure; SameSite=Lax; Path=/` cookie，默认名 `__Host-acrux_passkey`，值带 `pk1.` 用途前缀，绑定 mode、identity（仅注册）、origin、rpID 与 `iat`，5 分钟有效，读取后立即删除。`pk1.` 与 session `s1.`、OIDC `tx1.` 不能互换。
@@ -276,10 +419,150 @@ PASSKEY_PUBLIC_KEY="<register 返回的 public_key，未填充 base64url COSE>"
 
 ### 限制
 
-- 整个部署只有一把凭据，不提供注册管理、删除、重命名、多用户或多设备列表。
+- 静态配置只有一把凭据；PGP 授权可在同一 store 追加 per-isolate 动态凭据（见下节）。仍不提供注册管理、删除、重命名、多用户或多设备列表。
 - `counter` 固定 0，明确不做克隆检测；不要把它当成高安全级别的唯一认证。
 - 没有 KV 或其他服务端挑战存储：挑战靠签名 cookie + 读取即删实现浏览器侧单次使用，5 分钟内重放抓到的 cookie 不在防护范围内；登录断言本身仍绑定 challenge。
 - 注册成功后不会自动更新 env，也不会自动让后续请求生效；需要重新配置部署。
+
+## OpenPGP 授权 Passkey 注册
+
+在静态 `PASSKEY_*` 之外，用 OpenPGP detached 签名授权新的 Passkey 凭据。用户先匿名创建 Passkey，再用 PGP 私钥签署一条包含 credential 的消息；服务端验签通过后把凭据加入同一个 per-isolate store。动态凭据不保存 username、不绑定账户，也不落库。
+
+OpenPGP 只在 `@acrux/auth/server` 值导入；SPA 只拿 `PubKeyClient` 与 `ResolvedPubKey` 纯类型，不会打包 `openpgp`。
+
+### 公钥解析
+
+```ts
+import { createPubKeyResolver, resolvePubKey, verifyDetachedSignature } from "@acrux/auth/server";
+
+// 一次性解析：返回每把 key 一条记录。
+const keys = await resolvePubKey("github:geektr");
+
+// per-isolate 缓存：默认构造即发起一次解析；Workers 禁止 global fetch 时用 autoStart: false。
+const resolver = createPubKeyResolver(env.INITIAL_PUBLIC_KEY, {
+  autoStart: false, // 在首个请求上下文调用 ensureStarted()
+  // fetch?: typeof fetch; // 测试注入
+  // timeoutMs?: number;   // 默认 5000
+  // maxBytes?: number;    // 默认 1 MiB
+});
+
+resolver.status; // "loading" | "ready" | "error"
+resolver.error; // 最近一次失败；成功后清空
+resolver.list(); // ResolvedPubKey[] 快照
+resolver.get("ABCD..."); // 按 primary fingerprint 精确查找
+resolver.ensureStarted(); // 首次调用触发一次后台解析；之后幂等
+await resolver.refresh(); // 手动重试；并发调用共享同一个 Promise（singleflight）
+```
+
+支持的 `source`：
+
+| source                               | 行为                                                                                                              |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| inline armored                       | 一段或多段 `-----BEGIN PGP PUBLIC KEY BLOCK-----`；不联网                                                         |
+| `github:user` / `gitlab:user`        | 拉取 `https://github.com/<user>.gpg` / `https://gitlab.com/<user>.gpg`；只接受账号名，`.keys` / `.pgp` 后缀会拒绝 |
+| `https://...`                        | 直接下载 armored 或 binary；只允许 HTTPS，禁止 URL 内嵌凭据                                                       |
+| 裸 email（含 `@`）                   | WKD：先 advanced，DNS / 404 / 410 失败才回退 direct；超时与 5xx 不回退                                            |
+| `ubuntu:<long key id\|fingerprint>`  | `keyserver.ubuntu.com`；KeyID 只接受 16 位 hex，完整 fingerprint 支持 40 / 64 位                                  |
+| `openpgp:<long key id\|fingerprint>` | `keys.openpgp.org`；16 位 KeyID 用 by-keyid，40/64 位完整 fingerprint 用 by-fingerprint                           |
+| 其它（`http://`、未知 scheme、空值） | `PubKeyError("invalid-source")`                                                                                   |
+
+- keyserver 的 KeyID 只接受 16 位 hex long ID（可带 `0x` 前缀）；8 位 short ID 会被拒绝。完整 fingerprint 支持 40 / 64 位，可匹配 primary key 或其 signing subkey。
+- fingerprint 统一规范化为无空格大写 hex；`ResolvedPubKey.fingerprint` 始终是 primary fingerprint，不会输出 subkey fingerprint。
+- 结果按 primary fingerprint 去重；`ResolvedPubKey` 为 `{ fingerprint, armoredKey, suggested_usernames }`。
+- `suggested_usernames` 汇总所有 UID 的 email local-part、name 与来源账号（`github:` / `gitlab:`），按小写去重。
+- 远程请求 5 秒超时、1 MiB 上限、只允许 HTTPS；错误统一为 `PubKeyError`，`code` 为 `invalid-source` / `invalid-input` / `fetch-failed` / `http-error` / `timeout` / `too-large` / `parse-failed` / `no-key` / `fingerprint-mismatch`。
+- 缓存只在当前 isolate：重启、部署更新或 isolate 漂移后重新解析。`refresh` 成功时原子替换；失败保留上一次成功缓存。
+
+### 验签
+
+```ts
+const valid = await verifyDetachedSignature({
+  keys: resolver.list(),
+  fingerprint: "ABCD...",
+  message,
+  signature, // armored detached signature
+});
+```
+
+- 只接受 binary detached 签名（`gpg --detach-sign --armor` 的默认输出）；textmode 签名会被拒绝。
+- 只使用 primary fingerprint 完全匹配的那把 key，不遍历解析结果里的其它密钥；允许该 key 自己的 signing subkey。
+- armor 里可能有多个签名 packet：只要所选 primary key 或其 signing subkey 至少有一个有效签名就返回 `true`，其它 key 的签名 packet 不会拖垮整体结果。
+- 签名不匹配、消息被改、key / subkey 当前过期或撤销、签名过期都返回 `false`；fingerprint 或 signature 格式非法抛 `PubKeyError("invalid-input")`。
+- 验签用 OpenPGP.js，并额外检查当前时刻 key 仍有效，拒绝“签名之后才过期 / 撤销”的 key；60 秒容忍只用于签名创建时间，不放松当前 revoked / expiry 判断。
+- string message 有意提供两种 byte-level 候选：先验原始 UTF-8 bytes，失败后验 `EF BB BF + 原始 UTF-8 bytes + 0D 0A`，兼容 Windows PowerShell 管道。任一候选通过相同的签名与 key 状态检查即返回 `true`，两者都失败才返回 `false`。
+- 不做 trim、通用换行归一化或独立 BOM 去除；`message + LF`、`message + CRLF`、`BOM + message` 不会因此额外放行。`Uint8Array` 输入始终只按调用方提供的原始 bytes 验签，不增加候选。
+
+### 路由
+
+```ts
+import { createPasskeyCredentialStore, createPubKeyPasskeyRoutes, createPubKeyResolver } from "@acrux/auth/server";
+
+const resolver = createPubKeyResolver(env.INITIAL_PUBLIC_KEY);
+const store = createPasskeyCredentialStore(staticCredential);
+
+app.route(
+  "/api/auth/pubkey",
+  createPubKeyPasskeyRoutes({
+    resolver,
+    store, // 与 createPasskeyRoutes 共用，注册后立即对登录生效
+    publicOrigin: env.PUBLIC_ORIGIN,
+  }),
+);
+```
+
+| 方法   | 路径        | 鉴权              | 说明                                                                        |
+| ------ | ----------- | ----------------- | --------------------------------------------------------------------------- |
+| `GET`  | `/keys`     | 公开              | `{ status, keys }`，始终 200；`status` 为 resolver 状态                     |
+| `POST` | `/refresh`  | 公开，但必须同源  | 重新解析并返回 `{ status, keys }`；来源不符 403，解析失败 502（旧缓存保留） |
+| `POST` | `/register` | 公开，同源 + JSON | 验签并加入 store，成功 `{ registered: true, id }`                           |
+
+未配置信任起点时，app 可以挂载一个统一返回 JSON 404 的 disabled 子应用。不要只依赖“路由未匹配 → 404”：SPA 兜底路由可能把未匹配的 `GET` 变成 HTML 200，前端无法区分“未配置”和加载失败。
+
+`POST /register` 请求体：
+
+```json
+{
+  "fingerprint": "<primary fingerprint>",
+  "message": "<uuidv7>:<username>:<credential.id>:<credential.public_key>",
+  "signature": "<armored detached signature>",
+  "credential": { "id": "<credential id>", "public_key": "<base64url COSE>" }
+}
+```
+
+状态码：`400` 请求体 / 消息格式无效，`401` 签名或消息后缀不匹配，`403` 来源不符，`409` 同 credential id 携带不同 public key，`410` 消息过期，`413` 请求体过大，`415` 非 JSON，`500` 内部错误，`502` refresh 失败，`503` 公钥尚未就绪。
+
+### 消息、时效与重放
+
+- 消息格式固定为 `${uuidv7}:${username}:${credential.id}:${credential.public_key}`，用第一个冒号切出 UUID，再用固定的 credential 后缀反推 username；username 本身可以含冒号。PowerShell 兼容只增加验签字节候选，UUID、username 与 credential 后缀等业务绑定始终解析并校验请求中的原始 message。
+- UUIDv7 内嵌的 48 bit 毫秒时间就是 Message Timestamp：允许最多 60 秒未来偏移，最多回溯 5 分钟，超窗返回 410。
+- 同一个 60 秒未来偏移也用于容忍 OpenPGP 签名创建时间；当前 key 的 revoked / expiry 状态仍按真实 `now` 判断，不因容忍放宽。
+- 消息不允许换行；username 非空且 ≤ 256 字符；请求体 ≤ 64 KiB，message ≤ 4096 字符，signature ≤ 16 KiB。
+- **没有服务端 pending 状态**：有效窗口内同一消息可以被重放。credential id 是幂等键——同 id 同 public key 重复注册返回成功但不新增，同 id 不同 public key 返回 409。
+- 凭据只存在于当前 isolate 内存，不保存 username，不与 session 或账户绑定；重启 / 部署 / isolate 漂移后失效，需要重新授权。多 isolate 部署下不同实例的凭据集合可能不一致。
+
+### 与匿名 attestation 配合
+
+动态注册依赖“先拿到 attestation、再证明 PGP 控制权”的顺序：
+
+```ts
+// 仅当配置了 INITIAL_PUBLIC_KEY 时开启。
+createPasskeyRoutes({ /* ... */ store, allowAnonymousRegistration: true });
+```
+
+1. 浏览器调用 `registerPasskey()`：`POST /register/options` → `navigator.credentials.create` → `POST /register/verify`。匿名路径只返回 `{ id, public_key }`，不写 session、不加入 store。
+2. 前端用 UUIDv7 拼出消息，展示 `PubKeyClient` 的 gpg 命令。
+3. 用户在本地生成 detached armor 签名并粘贴。
+4. `POST /register` 验签；成功才把凭据加入 store。
+
+`attestationType: "none"` 的匿名 attestation 不证明客户端持有 Passkey 私钥，也不构成授权；它只是把 credential id 与 public key 交给后续步骤。唯一授权是 PGP 签名同时绑定该 credential id 与 public key，验签通过后凭据才生效。`allowAnonymousRegistration` 默认 `false`，未配置 PGP 信任起点时不要开启。
+
+### 限制
+
+- `INITIAL_PUBLIC_KEY` 是单一信任起点：谁控制对应私钥，谁就能注册 Passkey；没有多用户、撤销列表或按来源分权。
+- `POST /refresh` 匿名可调用且没有内置限流，可被用来反复触发外部解析请求；singleflight 只合并并发。
+- 无 pending / 一次性 nonce，签名在 5 分钟窗口内可重放；幂等只覆盖 credential id。
+- 动态凭据不持久化，也不提供列表、删除或轮换接口；轮换只能等 isolate 重启或重新授权。
+- 远端公钥来源依赖第三方可用性；解析失败不影响 Worker 启动，但会让 `GET /keys` 的 `status` 为 `error`。
 
 ## OIDC / OAuth
 
@@ -406,4 +689,4 @@ pnpm --filter @acrux/auth test:run
 pnpm --filter @acrux/auth type-check
 ```
 
-Vitest 只跑 Node 纯逻辑，不需要 Workers pool；OIDC 测试通过注入 `Configuration` 避免外网。安全回归覆盖：cookie 用途改名重放、tx 服务端过期、未知 provider 不清理 tx、publicOrigin 下的 token `redirect_uri`、Origin/Content-Type、GitHub verified email 选择；Passkey 覆盖挑战前缀 / mode / 过期、503 与 404 语义、canonical base64url / COSE 配置校验，以及能力位为 false 时仍支持安全密钥。
+Vitest 只跑 Node 纯逻辑，不需要 Workers pool；OIDC 测试通过注入 `Configuration` 避免外网。安全回归覆盖：cookie 用途改名重放、tx 服务端过期、未知 provider 不清理 tx、publicOrigin 下的 token `redirect_uri`、Origin/Content-Type、GitHub verified email 选择；Passkey 覆盖挑战前缀 / mode / 过期、503 与 404 语义、canonical base64url / COSE 配置校验，以及能力位为 false 时仍支持安全密钥。签名命令 helper 覆盖 POSIX / PowerShell 转义、fingerprint 规范化与 userAgent 默认 shell；布局与 tab 交互不为组件强行引入测试框架。签名命令 helper 覆盖 POSIX / PowerShell 转义、fingerprint 规范化与 userAgent 默认 shell；布局与 tab 交互不为组件强行引入测试框架。

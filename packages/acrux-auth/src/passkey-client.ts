@@ -123,7 +123,7 @@ export const registerPasskey = async (options: PasskeyClientOptions = {}): Promi
   const credential = (await navigator.credentials.create({ publicKey })) as PublicKeyCredential | null;
   if (!credential) throw new Error("Passkey registration was cancelled");
 
-  const encoded = credential.toJSON() as PasskeyCredentialJSON;
+  const encoded = credential.toJSON() as unknown as PasskeyCredentialJSON;
   return fetchJson<PasskeyRegistrationResult>(`${basePath}/register/verify`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -144,7 +144,7 @@ export const authenticatePasskey = async (options: PasskeyClientOptions = {}): P
   const credential = (await navigator.credentials.get({ publicKey })) as PublicKeyCredential | null;
   if (!credential) throw new Error("Passkey authentication was cancelled");
 
-  const encoded = credential.toJSON() as PasskeyCredentialJSON;
+  const encoded = credential.toJSON() as unknown as PasskeyCredentialJSON;
   const response = await post(`${basePath}/login/verify`, encoded);
   if (!response.ok) {
     // 只有服务端明确返回未知凭据 404 时才同步密码管理器；注册流程不标记。

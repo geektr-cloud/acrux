@@ -67,6 +67,7 @@
     "CLOUDFLARE_ACCESS_CLIENT_SECRET": "",
     "PASSKEY_CREDENTIAL_ID": "",
     "PASSKEY_PUBLIC_KEY": "",
+    "INITIAL_PUBLIC_KEY": "",
   },
   /**
    * Service Bindings (communicate between multiple Workers)

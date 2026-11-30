@@ -27,6 +27,8 @@ import { Field, FieldLabel, FieldTitle } from "@acrux/ui/ui/field";
 import { Pencil, RotateCcw, SquarePen, Trash2 } from "@lucide/vue";
 import type { Removal } from "@acrux/core";
 import PasskeyDemo from "./PasskeyDemo.vue";
+import PubKeyClientDemo from "./PubKeyClientDemo.vue";
+import PubKeyPasskeyDemo from "./PubKeyPasskeyDemo.vue";
 
 type DemoState = "content" | "loading" | "error" | "empty";
 
@@ -347,6 +349,10 @@ const { create: openCreate, update: openUpdate } = useFormModel(() => import("./
           <span class="text-muted-foreground text-xs">本页由 PageEntry 承载，顶部按钮演示四态互斥。</span>
         </CardContent>
       </Card>
+
+      <PubKeyClientDemo />
+
+      <PubKeyPasskeyDemo />
 
       <PasskeyDemo />
     </div>

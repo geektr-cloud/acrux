@@ -74,6 +74,22 @@ _Avoid_: 把 token 或用户资料放进 cookie
 手动配置的 WebAuthn 登录流程：整个部署只有一把凭据，由 `PASSKEY_CREDENTIAL_ID` / `PASSKEY_PUBLIC_KEY` 两个 env 值提供，注册结果需人工写入并重启才生效。注册要求已登录，`counter` 固定 0，不做凭据 CRUD、多用户、conditional UI 或自动登录。
 _Avoid_: 把 Passkey 当通用凭据管理器；指望注册后自动启用
 
+**INITIAL_PUBLIC_KEY**:
+部署期提供的 OpenPGP 公钥引用，可指向 inline armored 公钥、GitHub / GitLab 用户、HTTPS 上的公钥文件、走 WKD 的裸 email，或 keyserver 的 key ID / fingerprint。它是 PGP 授权的信任起点，不是账户或会话密钥。
+_Avoid_: 把它当用户表或运行时凭据
+
+**Resolved PGP Key**:
+由一个公钥引用解析出的实际 OpenPGP 公钥及其 primary fingerprint。解析成功后只在单个 Worker isolate 内复用；刷新失败时保留旧值继续服务。
+_Avoid_: 把引用字符串当公钥；假设解析结果跨 isolate 一致
+
+**Message Timestamp**:
+OpenPGP 授权消息内嵌的 UUIDv7 生成时间，是服务端判断签名时效的依据，不是请求到达时间或 PGP 签名时间。
+_Avoid_: 用请求时间或签名时间判断有效窗口
+
+**Volatile Passkey Credential**:
+静态 `PASSKEY_*` 之外、由 PGP 授权匿名注册的额外 Passkey 凭据。它只存在于单个 Worker isolate 的内存中，不落库、不保存 username、不与账户建立关系，重启或部署更新后失效。
+_Avoid_: 把它当持久凭据或账户绑定
+
 **匿名只读 (Anonymous read-only)**:
 参考应用的访问策略：`GET` / `HEAD` 不需要 session；写操作必须已登录并由服务端校验，前端隐藏按钮不是安全边界。
 _Avoid_: 把 UI 隐藏当成权限控制
