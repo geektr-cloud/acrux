@@ -14,6 +14,7 @@ import { CopyBtn, Text } from "@acrux/ui/base";
 import { Notice } from "@acrux/ui/display";
 import { Button } from "@acrux/ui/ui/button";
 import { Card, CardContent } from "@acrux/ui/ui/card";
+import { Input } from "@acrux/ui/ui/input";
 
 type KeysState = "loading" | "ready" | "error" | "disabled";
 
@@ -323,14 +324,7 @@ onMounted(async () => {
           已加载 {{ keys.length }} 把公钥。选择公钥后会自动填入建议用户名，但可改成任意名字；名字只存在于签名消息里。
         </Text>
 
-        <Text
-          v-if="keysMessage"
-          variant="body"
-          role="status"
-          class="border border-border bg-muted/20 px-2 py-1 text-xs text-destructive"
-        >
-          {{ keysMessage }}
-        </Text>
+        <Notice v-if="keysMessage" tone="error">{{ keysMessage }}</Notice>
 
         <PubKeyClient
           :key="clientKey"
@@ -354,7 +348,7 @@ onMounted(async () => {
           <template #default>
             <div class="grid gap-2 border border-border bg-muted/20 p-3">
               <label for="pubkey-passkey-username" class="text-sm font-medium leading-none">用户名</label>
-              <input
+              <Input
                 id="pubkey-passkey-username"
                 v-model="username"
                 type="text"
@@ -365,7 +359,6 @@ onMounted(async () => {
                 spellcheck="false"
                 required
                 placeholder="例如 GitHub / GitLab 账号名"
-                class="h-9 w-full border border-input bg-background px-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
                 :disabled="creating || submitting || Boolean(credential)"
               />
               <datalist id="pubkey-passkey-usernames">
@@ -417,23 +410,14 @@ onMounted(async () => {
                 </span>
               </div>
 
-              <Text v-if="createError" variant="body" role="alert" class="text-destructive text-xs">{{
-                createError
-              }}</Text>
+              <Notice v-if="createError" tone="error">{{ createError }}</Notice>
             </div>
           </template>
 
           <template #button="{ loading }">{{ loading ? "注册中…" : "使用 Passkey 注册" }}</template>
         </PubKeyClient>
 
-        <Text
-          v-if="submitError"
-          variant="body"
-          role="alert"
-          class="border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-        >
-          {{ submitError }}
-        </Text>
+        <Notice v-if="submitError" tone="error">{{ submitError }}</Notice>
 
         <div v-if="registeredId" class="flex flex-col gap-2 border border-border p-3">
           <Text variant="h3" class="text-xs font-medium">已加入当前 Worker 内存</Text>

@@ -112,7 +112,7 @@ const login = async (payload: { username: string; password: string }) => {
 | `providers`                                                        | `[]`                        | 只含 `{ id, label, href }` 的安全 DTO      |
 | `name`                                                             | `auth`                      | 表单 name / id 前缀                        |
 
-`submit` 事件参数是 `{ username, password }`。provider 使用 `href` 做原生站内跳转，不依赖 router 或 app store。
+`submit` 事件参数是 `{ username, password }`。provider 使用 `Button as-child` 包裹 `href` 链接做原生站内跳转，不依赖 router 或 app store。
 
 ### Slots
 
@@ -134,9 +134,9 @@ const login = async (payload: { username: string; password: string }) => {
 | `footer`                     | —                                                       | 卡片底部                                   |
 | `before-form` / `after-form` | —                                                       | 表单前后                                   |
 
-默认样式使用语义 token（`bg-card`、`border-border`、`text-muted-foreground` 等）、方角与紧凑密度。根元素支持 `class` 透传。
+默认样式复用 `@acrux/ui` 的 Card、Input、Button 与 Notice，使用语义 token、方角与紧凑密度。根元素支持 `class` 透传。
 
-错误容器始终挂载为 `role="alert"`，无错误时为空且不占 margin；初始 `error`（例如 OIDC callback 返回）或 `error` 从空变为非空时，组件会在 `nextTick` 后聚焦该容器，方便读屏与键盘用户感知。错误文案始终按纯文本渲染。
+错误容器始终挂载为 `role="alert"`，无错误时为空且不占 margin；初始 `error`（例如 OIDC callback 返回）或 `error` 从空变为非空时，组件会在 `nextTick` 后聚焦该容器，方便读屏与键盘用户感知。默认 Notice 不再创建第二个 live region，错误文案按纯文本渲染；自定义 `error` slot 仍位于同一错误容器内。
 
 ### Tailwind source 扫描
 
@@ -222,24 +222,25 @@ const submit = async ({ fingerprint, signature }: PubKeyClientSubmitPayload) => 
 
 默认 `key` 插槽在主区域展示 Primary fingerprint，Armored public key 放进 `@acrux/ui` 的 `Disclosure`，默认折叠；需要完整 armor 时展开，`#key` 插槽仍可整体替换这块内容。`suggested_usernames` 不在默认 UI 中展示，调用方可通过 `select` 事件或 `#default` / `#key` 插槽自行使用。
 
-| slot      | 作用域                                                   | fallback                                 |
-| --------- | -------------------------------------------------------- | ---------------------------------------- |
-| `guide`   | `{ command: string \| null }`                            | 说明 gpg 本地签名的用途                  |
-| `key`     | `{ publicKey, fingerprint }`                             | fingerprint、默认折叠的 armored key      |
-| `default` | `{ publicKey, fingerprint, command, disabled, loading }` | 无；适合放 username / Passkey 等附加流程 |
-| `command` | `{ command }`                                            | `CodeBlock` 只读纯文本与复制动作         |
-| `button`  | `{ disabled, loading }`                                  | 按钮文案；原生 submit button 不会被替换  |
-| `actions` | `{ disabled, loading }`                                  | 整个动作区；完全替换按钮时才用           |
-| `error`   | `{ message }`                                            | 组件自身的校验错误                       |
+| slot         | 作用域                                                   | fallback                                              |
+| ------------ | -------------------------------------------------------- | ----------------------------------------------------- |
+| `guide`      | `{ command: string \| null }`                            | 两种 variant 都说明 gpg 本地签名的用途                |
+| `page-aside` | —                                                        | 两种 variant 都在公钥辅助栏追加内容；名称为兼容保留   |
+| `key`        | `{ publicKey, fingerprint }`                             | fingerprint、默认折叠的 armored key                   |
+| `default`    | `{ publicKey, fingerprint, command, disabled, loading }` | 无；适合放 username / Passkey 等附加流程              |
+| `command`    | `{ command }`                                            | `CodeBlock` 只读纯文本与复制动作                      |
+| `button`     | `{ disabled, loading }`                                  | 按钮文案；原生 submit button 不会被替换               |
+| `actions`    | `{ disabled, loading }`                                  | 整个动作区；完全替换按钮时才用                        |
+| `error`      | `{ message }`                                            | 组件自身的校验错误；默认 Notice 位于可聚焦 alert 容器 |
 
 ### 布局形态
 
 `variant` 只改变外层布局，插槽与提交行为完全一致：
 
-- `variant="page"`：`min-h-svh` 页面居中，内容区 `max-w-4xl`，适合独立 URL 的整页拦截和较长的签名表单。消息与签名框更高，动作区随文档流排列。
-- `variant="modal"`（默认）：`w-full` 填满调用方容器，最高约 `85vh`，内部滚动；底部动作区 `sticky` 且使用与卡片相同的 `bg-card` 背景，长内容滚动时提交按钮仍可见。组件不自带 modal primitive，遮罩、焦点陷阱和关闭行为由调用方负责。
+- `variant="page"`：`min-h-svh` 页面居中，内容区 `max-w-7xl`，主体不渲染 Card 外框或阴影，适合独立 URL 的整页拦截和较长的签名表单。消息展示区更高，动作区随文档流排列。
+- `variant="modal"`（默认）：`w-full` 填满调用方容器，保留 Card 外壳，最高约 `85vh`，body 内部滚动，提交动作随内容滚动。组件不自带 modal primitive，遮罩、焦点陷阱和关闭行为由调用方负责。
 
-两种形态都使用语义 token、方角和紧凑密度。
+两种形态提供同一组 slots；未覆盖 `guide` 时都有同一条默认说明，`page-aside` 也都会在公钥辅助栏渲染。两者都使用语义 token、方角和紧凑密度。
 
 ### 命令 tab 与 shell 选择
 

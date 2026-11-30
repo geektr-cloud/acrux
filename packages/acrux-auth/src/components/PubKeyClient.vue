@@ -4,6 +4,7 @@ import { Text } from "@acrux/ui/base";
 import { CodeBlock, Disclosure, Notice } from "@acrux/ui/display";
 import { Select } from "@acrux/ui/fields";
 import { Button } from "@acrux/ui/ui/button";
+import { Card } from "@acrux/ui/ui/card";
 import { Textarea } from "@acrux/ui/ui/textarea";
 import {
   createPowerShellSignCommand,
@@ -16,6 +17,7 @@ import {
   type PubKeyClientSubmitPayload,
   type PubKeyShell,
 } from "../pubkey-client";
+import AuthError from "./AuthError.vue";
 
 const props = withDefaults(defineProps<PubKeyClientProps>(), {
   fingerprint: "",
@@ -104,8 +106,8 @@ const isPage = computed(() => props.variant === "page");
 const rootClass = computed(() => (isPage.value ? "min-h-svh w-full bg-background text-foreground" : "w-full"));
 const cardClass = computed(() =>
   isPage.value
-    ? "mx-auto w-full max-w-7xl px-6 py-10 text-foreground sm:px-10 lg:px-14"
-    : "flex max-h-[85vh] w-full flex-col overflow-hidden border border-border bg-card text-card-foreground shadow-sm",
+    ? "mx-auto w-full max-w-7xl px-6 py-10 sm:px-10 lg:px-14"
+    : "flex max-h-[85vh] w-full flex-col gap-0 py-0 shadow-sm",
 );
 const bodyClass = computed(() => (isPage.value ? "" : "min-h-0 flex-1 overflow-y-auto p-5"));
 const formClass = "mt-6 grid gap-6";
@@ -143,12 +145,8 @@ const selectionError = computed(() => {
   if (selectedKey.value || props.publicKeys.length === 0) return "";
   return `所选公钥 ${normalizeFingerprint(fingerprint.value)} 不在可用列表中，请重新选择。`;
 });
-const errorContainer = ref<HTMLElement | null>(null);
-
-const showError = async (message: string) => {
+const showError = (message: string) => {
   submitError.value = message;
-  await nextTick();
-  errorContainer.value?.focus();
 };
 
 let submitLock = false;
@@ -156,15 +154,15 @@ let submitLock = false;
 const handleSubmit = () => {
   if (submitLock || isBusy.value) return;
   if (!selectedKey.value) {
-    void showError(selectionError.value || "请选择用于验证签名的公钥");
+    showError(selectionError.value || "请选择用于验证签名的公钥");
     return;
   }
   if (!command.value) {
-    void showError("请填写要签名的内容");
+    showError("请填写要签名的内容");
     return;
   }
   if (signature.value.trim().length === 0) {
-    void showError("请粘贴 armored 签名");
+    showError("请粘贴 armored 签名");
     return;
   }
 
@@ -192,16 +190,15 @@ watch(isBusy, (busy) => {
 
 <template>
   <div data-slot="pubkey-client" :data-variant="variant" :class="rootClass">
-    <section data-slot="card" :class="cardClass">
+    <component :is="isPage ? 'section' : Card" data-slot="card" :class="cardClass">
       <div data-slot="body" :class="bodyClass">
-        <div v-if="isPage" data-slot="page-header">
-          <slot name="guide" :command="command" />
+        <div :data-slot="isPage ? 'page-header' : 'guide'">
+          <slot name="guide" :command="command">
+            <Text variant="lead">
+              在本地终端执行下方命令，用所选 OpenPGP 公钥对应的私钥对内容做 detached armor 签名，再把签名粘贴回来。
+            </Text>
+          </slot>
         </div>
-        <slot v-else name="guide" :command="command">
-          <Text variant="lead" class="text-sm text-muted-foreground">
-            在本地终端执行下方命令，用所选 OpenPGP 公钥对应的私钥对内容做 detached armor 签名，再把签名粘贴回来。
-          </Text>
-        </slot>
 
         <form data-slot="form" :class="formClass" :aria-busy="isBusy || undefined" @submit.prevent="handleSubmit">
           <section data-slot="step-content" :class="sectionClass" :aria-labelledby="stepHeadingId('content')">
@@ -221,27 +218,15 @@ watch(isBusy, (busy) => {
                   :aria-labelledby="stepHeadingId('content')"
                   :aria-invalid="selectionError ? 'true' : undefined"
                   :aria-describedby="selectionError ? selectionErrorId : undefined"
-                  class="[&_[data-slot=select-trigger]]:h-9"
                 />
                 <input type="hidden" :name="`${name}-fingerprint`" :value="selectedFingerprint" :disabled="isBusy" />
               </div>
 
-              <Notice
-                v-else-if="publicKeys.length === 0"
-                data-slot="key-empty"
-                class="border border-border bg-muted/20 p-3 text-sm text-muted-foreground"
-              >
+              <Notice v-else-if="publicKeys.length === 0" data-slot="key-empty">
                 没有可用公钥，无法生成签名命令。
               </Notice>
 
-              <Notice
-                v-if="selectionError"
-                :id="selectionErrorId"
-                data-slot="key-invalid"
-                tone="error"
-                role="alert"
-                class="border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-              >
+              <Notice v-if="selectionError" :id="selectionErrorId" data-slot="key-invalid" tone="error">
                 {{ selectionError }}
               </Notice>
 
@@ -260,9 +245,9 @@ watch(isBusy, (busy) => {
                 <slot name="key" :public-key="selectedKey" :fingerprint="selectedKey.fingerprint">
                   <dl class="grid gap-2 text-xs">
                     <div data-slot="key-fingerprint">
-                      <Text as="dt" variant="muted" class="font-medium text-muted-foreground">Primary fingerprint</Text>
+                      <Text as="dt" variant="muted" class="font-medium">Primary fingerprint</Text>
                       <Text as="dd" class="mt-0.5">
-                        <Text variant="inlineCode" class="break-all font-mono">{{ selectedKey.fingerprint }}</Text>
+                        <Text variant="inlineCode" class="break-all">{{ selectedKey.fingerprint }}</Text>
                       </Text>
                     </div>
                   </dl>
@@ -296,15 +281,13 @@ watch(isBusy, (busy) => {
                     :max-height="messageMaxHeight"
                   />
                 </div>
-                <Text v-if="message.length === 0" variant="muted" class="mt-1.5 text-xs text-muted-foreground">
-                  内容为空，无法生成签名命令。
-                </Text>
+                <Text v-if="message.length === 0" variant="muted" class="mt-1.5"> 内容为空，无法生成签名命令。 </Text>
               </div>
             </div>
 
             <aside aria-label="签名命令与辅助信息" class="grid min-w-0 content-start gap-4 lg:border-l lg:pl-6">
               <div data-slot="command">
-                <Text as="p" variant="small" class="text-sm font-medium leading-none">签名命令</Text>
+                <Text as="p" variant="small">签名命令</Text>
                 <div
                   data-slot="command-tabs"
                   role="tablist"
@@ -349,15 +332,13 @@ watch(isBusy, (busy) => {
                         class="overflow-x-auto"
                       />
                     </div>
-                    <Text v-else variant="muted" class="text-xs text-muted-foreground">
-                      填写签名内容并选择有效公钥后生成命令。
-                    </Text>
+                    <Text v-else variant="muted"> 填写签名内容并选择有效公钥后生成命令。 </Text>
                   </slot>
                 </div>
               </div>
               <div class="grid gap-2">
                 <Text variant="h3" class="text-sm font-medium">命令安全</Text>
-                <Text variant="muted" class="text-sm text-muted-foreground">
+                <Text variant="muted">
                   页面不会执行命令；请复制后在受信任的本地终端运行，生成 detached armor 签名。
                 </Text>
               </div>
@@ -383,39 +364,19 @@ watch(isBusy, (busy) => {
                   required
                   spellcheck="false"
                   autocomplete="off"
-                  class="block field-sizing-auto w-full border border-input bg-background px-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+                  class="field-sizing-auto"
                 />
               </div>
 
-              <div
-                :id="errorId"
-                ref="errorContainer"
-                data-slot="error"
-                :class="submitError ? 'mt-1' : undefined"
-                role="alert"
-                aria-live="polite"
-                tabindex="-1"
-              >
-                <slot v-if="submitError" name="error" :message="submitError">
-                  <Notice
-                    tone="error"
-                    role="status"
-                    aria-live="off"
-                    class="border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-                  >
-                    {{ submitError }}
-                  </Notice>
-                </slot>
-              </div>
+              <AuthError :id="errorId" :message="submitError" :class="submitError ? 'mt-1' : undefined">
+                <template v-if="$slots.error" #default="{ message }">
+                  <slot name="error" :message="message" />
+                </template>
+              </AuthError>
 
               <div data-slot="actions" :class="actionsClass">
                 <slot name="actions" :disabled="isBusy || !command" :loading="loading">
-                  <Button
-                    data-slot="submit"
-                    type="submit"
-                    :disabled="isBusy || !command"
-                    class="inline-flex h-9 min-w-32 items-center justify-center border border-primary bg-primary px-3 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
+                  <Button data-slot="submit" type="submit" :disabled="isBusy || !command" class="min-w-32">
                     <slot name="button" :disabled="isBusy || !command" :loading="loading">
                       {{ loading ? loadingLabel : submitLabel }}
                     </slot>
@@ -426,14 +387,14 @@ watch(isBusy, (busy) => {
 
             <aside aria-label="签名辅助信息" class="grid min-w-0 content-start gap-2 lg:border-l lg:pl-6">
               <Text variant="h3" class="text-sm font-medium">签名格式</Text>
-              <Text :id="signatureHintId" variant="muted" class="text-sm text-muted-foreground">
-                粘贴 <Text variant="inlineCode" class="break-all font-mono">-----BEGIN PGP SIGNATURE-----</Text>
+              <Text :id="signatureHintId" variant="muted">
+                粘贴 <Text variant="inlineCode" class="break-all">-----BEGIN PGP SIGNATURE-----</Text>
                 开头的完整文本。
               </Text>
             </aside>
           </section>
         </form>
       </div>
-    </section>
+    </component>
   </div>
 </template>

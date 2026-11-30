@@ -79,7 +79,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - 正文、表格、控件、辅助信息：`text-xs`（12px）。
 - 卡片/区块标题、页面描述：`text-sm`（14px）。
 - 页面标题：`text-2xl font-semibold`（24px）。
-- 控件高度只有 24 / 28 / 32px 三档。
+- 控件高度只有 24 / 28 / 32px 三档。acrux 应用 module（含 `@acrux/auth` 认证组件与 app-local 组合）只可使用这三档；shadcn 基础原语可能保留额外 `lg` 等尺寸以维持原语契约，但不代表获准在应用 module 中使用。
 - 间距以 4px 为步进。
 - 页面内容默认 `max-w-5xl`。
 
