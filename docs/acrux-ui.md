@@ -225,6 +225,9 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - 删除失败保持确认开放并显示错误；成功后才关闭。
 - 成功后的返回、刷新、移除由调用方决定；`RemovalButton` 不固定执行 `router.back()`。
 - `BackButton` 可接受显式 fallback；仅当没有历史且没有 fallback 时禁用。
+- `FormShell` 接收 `title`、`status`、`submit` 与可选 `validate`，默认 slot 只放字段；保存、取消文案与错误文案可通过 props 覆盖。成功与取消都 emit `close`，编辑器对父级的 `id` / `close` 接口不变。
+- `FormShell` 用原生 `form` 的 submit 事件执行 `validate`（未提供则跳过）→ `submit` → `status.error` 检查；`novalidate` 让现有 schema / 外部字段错误保持为唯一校验入口。校验失败、保存失败或命令抛错时不关闭；本地 pending 与 `status.loading` 同时阻止重复提交，保存为 `type="submit"`，取消为 `type="button"`。
+- `FormShell` 拥有 `FieldSet` / `FieldGroup`、标题、保存失败 `Notice` 与底栏；根为自适应 `w-full max-w-md`，字段组合仍由页面决定。`useFormModel` 只负责模态生命周期。
 - `useFormModel` 的 `id` / `close` 显式类型化；模态不推断业务路由，也不在内部自动跳转；调用方可在 `onClosed` 中刷新详情与关联，避免二次编辑 seed 旧值。
 
 ## 12. 响应式与动效
@@ -261,6 +264,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - 保留 `Pem`、`Token`、`UUID`；不为了凑数强塞 Memo 专用组件。
 - Dogfood 采用 kitchen-sink 内一个可执行组件示例页，通过 `@acrux/ui` 使用权威源：覆盖五组，包含 `Pem`、`Token`、`UUID` 与 loading / error / empty 等关键状态。
 - 该示例页即可验收，不新增组件测试框架；dogfood 指真实使用或可执行示例，不要求全部进入主业务流程。
+- `FormShell` 由 `MemoEditor`、`TypeEditor`、`AttachmentEditor` 与 `/ui` 的 `DemoForm` dogfood；四处只保留字段、store 接线和提交命令，不另建静态示例。
 - 不无验证地增加预备组件。
 
 ## 15. 公共边界

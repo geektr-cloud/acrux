@@ -54,7 +54,7 @@ npx shadcn-vue add @acrux/actions
 - `display`：npm `cn`、`date-fns`、`qrcode`、`@types/qrcode`、`vue-final-modal`、`vue-router`、`@lucide/vue`；registry `@acrux/base`、`alert`、`badge`、`card`、`collapsible`、`spinner`。
 - `fields`：npm `cn`、`reka-ui`、`@acrux/core`、`@lucide/vue`；registry `@acrux/base`、`button`、`input`、`popover`、`select`、`skeleton`、`textarea`。
 - `page`：npm `cn`、`vue-router`、`@lucide/vue`；registry `@acrux/base`、`button`、`empty`、`skeleton`。
-- `actions`：npm `cn`、`reka-ui`、`@acrux/core`、`vue-final-modal`、`@lucide/vue`；registry `@acrux/base`、`button`、`card`、`popover`、`spinner`。
+- `actions`：npm `cn`、`reka-ui`、`@acrux/core`、`vue-final-modal`、`@lucide/vue`；registry `@acrux/base`、`@acrux/display`、`button`、`card`、`field`、`popover`、`spinner`。
 
 `fields` 与 `actions` 声明的 `@acrux/core` 是 npm 依赖，公开的干净消费端必须能从 npm 解析并安装该包。`@acrux/core` 当前尚未发布，因此发布它是这两组对外可用的已知前置条件；不要在 registry 中伪造版本，或改用 `workspace:` / `file:` 依赖。内部 workspace 消费不受影响。
 
@@ -124,6 +124,7 @@ npx shadcn-vue add @acrux/actions
 
 确认、删除与模态表单等多步流程。
 
+- `FormShell` — 原生表单外壳，统一字段分组、标题、保存失败 Notice、保存 / 取消底栏与 `w-full max-w-md` 自适应宽度；校验或保存失败不关闭，成功与取消都 emit `close`。
 - `RemovalButton` — 删除确认按钮，`message` 必填，成功后 emit `removed`。
 - `ConfirmPopover` / `useConfirmPopover` — 行内锚定确认。
 - `useFormModel` — 接收异步表单 loader（`() => import("./XxxEditor.vue")`），返回 create / update；表单通过 `close` 事件交回关闭意图，模态不自行导航；可选 `onClosed` 在模态关闭后回调。
@@ -137,6 +138,7 @@ npx shadcn-vue add @acrux/actions
 - `Notice`：`tone` / `title` / `role`，slots `default` / `actions`；`error` 默认 `role="alert"`，其余默认 `role="status"`；actions 走文档流网格行，窄容器不覆盖正文。
 - `PageEntry`：emits `create`、`retry`；slots `actions`、`skeleton`、`error`、`empty`、默认内容。标题、描述与各状态文案均可通过 props 覆盖。
 - `PageDetail`：emits `retry`；slots `actions`、`skeleton`、`error`、`empty`、默认内容。`title` 必填，`empty` 控制空态；`backTo` / `backLabel` 传内部 `BackButton`。
+- `FormShell`：`title` / `status` / `submit` 必填，`validate` 可选；默认 slot 放字段，emits 只有 `close`。文案 props 为 `saveLabel` / `savingLabel` / `cancelLabel` / `errorTitle` / `unknownErrorText`；原生 submit 依次执行校验、提交和 `status.error` 检查，pending / loading 禁止重复操作。
 - `RemovalButton`：`message: string` 必填，`ctx: Removal<T>` 直接接 `useRemoval` 元组；成功后 emit `removed`，返回与刷新由调用方决定。
 - `useFormModel`：第一个参数是异步表单 loader，而非已加载组件；返回 `create` / `update`，表单通过 `close` 事件关闭；可选 `onClosed` 在关闭后回调，供调用方刷新数据。
 

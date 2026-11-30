@@ -5,6 +5,7 @@ import type { BaseData, BaseId, UseRemoval } from "@acrux/core";
 
 export { useFormModel } from "./utils";
 export type { FormModelComponent, FormModelEmits, FormModelLoader, FormModelProps, UseFormModelOptions } from "./utils";
+export { default as FormShell } from "./FormShell.vue";
 export { default as RemovalButton } from "./RemovalButton.vue";
 export { default as ConfirmPopover } from "./ConfirmPopover.vue";
 

@@ -46,7 +46,7 @@ export const useFormModel = (loader: FormModelLoader, options: UseFormModelOptio
           AsyncVueFinalModal,
           {
             class: "flex overflow-y-auto py-[10vh]",
-            contentClass: "m-auto flex flex-col max-w-5xl px-4",
+            contentClass: "m-auto flex w-full flex-col max-w-5xl px-4",
             focusTrap: { returnFocusOnDeactivate: true },
             escToClose: true,
             zIndexFn: ({ index }) => 50 + index,

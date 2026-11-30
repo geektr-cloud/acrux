@@ -113,7 +113,7 @@ SQLite 注意：`ALTER TABLE ADD COLUMN ... NOT NULL DEFAULT '<literal>'` 可用
 - **发布**：`acrux-docs` 把 `public/` 原样带入产物，同域托管在 `/r/acrux-ui/v0/{name}.json`（生产 `acrux.geektr.cloud`）。
 - **registry 消费**：在消费端 `components.json` 配 `registries`，再 `npx shadcn-vue add @acrux/<item>`。不要在消费端 `components.json` 写 `"font"`，它会在每次 add 时重复注入 Google Fonts `@import`。
 - **本地端到端验证**：构建后把 `apps/acrux-docs/public/r/` 用静态服务器（例如 `python3 -m http.server 8799`）起起来，临时把消费端 `registries` 指向 `http://127.0.0.1:8799/acrux-ui/v0/{name}.json`，验证完改回生产 URL。
-- **改组件**：改源 → 更新 manifest（文件列表 / 依赖）→ 本地 `registry:build` 验证 → 提醒 registry 消费者重新 add 并合并。包内跨组引用用 `../<group>`，组内到基础组件用 `../../ui/<primitive>`，`ui/` 内部跨原语用 `../<primitive>`。这些相对路径依赖标准兄弟物理布局，不能改回 `@/components/*`。
+- **改组件**：改源与 barrel → 更新 manifest 全字段（`description` / `files` / `dependencies` / `registryDependencies`）→ 包内 `type-check` / `test:run` / 需要时 `lint` → `registry:build` 并抽查产物中的源文件与依赖 → 公共行为变化同步 `/ui` dogfood → 提醒 registry 消费者重新 add 并合并。包内跨组引用用 `../<group>`，组内到基础组件用 `../../ui/<primitive>`，`ui/` 内部跨原语用 `../<primitive>`。这些相对路径依赖标准兄弟物理布局，不能改回 `@/components/*`。
 - **CLI 配置**：在 `packages/acrux-ui` 运行 shadcn-vue。其 `components.json` 的 `tailwind.css` 指向 `../../apps/kitchen-sink/src/assets/main.css`，只定位宿主唯一主题；不为 registry build 复制主题或新建第二份全局 CSS。
 - shadcn-vue 2.9.0：`shadcn-vue diff [component]` 是只读核对本地 ui 与 registry 差异的命令；列出的差异需人工分辨是否为格式差异。`add` 的帮助里虽列出 `--dry-run` / `--diff` / `--view`，但这些选项仍未实现，不要依赖。`shadcn-vue migrate cn` 可把直接使用 clsx/tailwind-merge 的代码迁到官方 `cn` 包。
 - 2.9 的 ui 源码直接从 `cn` 包导入 `{ cn }`。新加的 ui 组件不要从 `@/lib/utils` 引 `cn`。

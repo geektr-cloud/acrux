@@ -79,11 +79,13 @@
       "name": "actions",
       "type": "registry:component",
       "title": "Actions",
-      "description": "确认、删除与模态表单的多步流程：RemovalButton 删除确认、ConfirmPopover + useConfirmPopover 行内锚定确认、useFormModel 模态表单。",
+      "description": "确认、删除与模态表单的多步流程：FormShell 原生表单提交与保存状态、RemovalButton 删除确认、ConfirmPopover + useConfirmPopover 行内锚定确认、useFormModel 模态生命周期。",
       "dependencies": ["cn", "reka-ui", "@acrux/core", "vue-final-modal", "@lucide/vue"],
-      "registryDependencies": ["@acrux/base", "button", "card", "popover", "spinner"],
+      "registryDependencies": ["@acrux/base", "@acrux/display", "button", "card", "field", "popover", "spinner"],
       "files": [
         { "path": "src/components/acrux-ui/actions/index.ts", "type": "registry:component" },
+        { "path": "src/components/acrux-ui/actions/FormShell.vue", "type": "registry:component" },
+        { "path": "src/components/acrux-ui/actions/form.ts", "type": "registry:component" },
         { "path": "src/components/acrux-ui/actions/RemovalButton.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/actions/ConfirmPopover.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/actions/utils.ts", "type": "registry:component" }
