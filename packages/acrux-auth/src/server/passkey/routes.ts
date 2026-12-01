@@ -9,6 +9,7 @@ import {
 import { Hono, type Context } from "hono";
 import { deleteCookie, getSignedCookie, setSignedCookie } from "hono/cookie";
 import { z } from "zod";
+import type { PasskeyRegistrationMetadata } from "../../passkey-metadata";
 import { hasJsonContentType, hasSameOrigin, parsePublicOrigin } from "../http";
 import type { AuthSession } from "../session";
 import {
@@ -60,7 +61,7 @@ export interface PasskeyRoutesOptions {
    * 显式允许无 session 的匿名 attestation 注册；默认 false。
    *
    * 开启后 `register/options` 与 `register/verify` 可匿名运行，但匿名 verify
-   * 只返回 `{ id, public_key }`，不写 session、不自动加入 store。
+   * 只返回 `{ id, public_key, metadata }`，不写 session、不自动加入 store。
    */
   allowAnonymousRegistration?: boolean;
   /** 覆盖挑战 cookie 名，主要用于测试。 */
@@ -116,7 +117,7 @@ interface ChallengeContext {
  * 成功后写入 `passkey:<username>` session。counter 固定 0，本流程不提供克隆检测。
  *
  * 注册默认要求已登录；显式 `allowAnonymousRegistration` 后，无 session 的匿名
- * attestation 也能拿到 `{ id, public_key }`，用于后续外部授权（如 PGP proof）决定是否注册。
+ * attestation 也能拿到 `{ id, public_key, metadata }`，用于后续外部授权（如 PGP proof）决定是否注册。
  */
 export const createPasskeyRoutes = (options: PasskeyRoutesOptions) => {
   if (!options.secret) throw new Error("createPasskeyRoutes: secret is required");
@@ -227,10 +228,21 @@ export const createPasskeyRoutes = (options: PasskeyRoutesOptions) => {
         if (!result.verified) return unauthorized(c);
 
         // 匿名路径只回传 attestation 结果，不写 session、不加入 store；是否注册由应用决定。
-        const registered = result.registrationInfo.credential;
+        const registrationInfo = result.registrationInfo;
+        const registered = registrationInfo.credential;
+        const metadata: PasskeyRegistrationMetadata = {
+          aaguid: registrationInfo.aaguid,
+          fmt: registrationInfo.fmt,
+          counter: registered.counter,
+          ...(registered.transports === undefined ? {} : { transports: registered.transports }),
+          backup_eligible: registrationInfo.credentialDeviceType === "multiDevice",
+          backed_up: registrationInfo.credentialBackedUp,
+          device_type: registrationInfo.credentialDeviceType,
+        };
         return c.json({
           id: registered.id,
           public_key: encodeCredentialPublicKey(registered.publicKey),
+          metadata,
         });
       } catch {
         return unauthorized(c);

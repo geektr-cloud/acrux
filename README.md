@@ -149,7 +149,7 @@ keyserver 只接受 16 位 hex long ID（可带 `0x`）；完整 fingerprint 匹
 本地流程：
 
 1. 在 `.dev.vars` 设置 `INITIAL_PUBLIC_KEY=github:...`（或上表其它形式），并保持 `PUBLIC_ORIGIN=http://localhost:5173`；重启 `pnpm dev`。
-2. 打开 `/ui`。匿名即可，“PGP 授权 Passkey · 匿名注册”区会加载公钥列表；默认选中第一把，可切换并显示 fingerprint、armored key 与签名命令。
+2. 打开 `/ui`。匿名即可，“PGP 授权 Passkey · 匿名注册”区会加载公钥列表；默认选中第一把，选择器用 Long Key ID（单把时不可切换），详情展示完整 fingerprint 与复制按钮、armored key 及签名命令。
 3. 填用户名（可点建议按钮；名字只进入签名消息，不落库），点“创建 Passkey”完成系统对话框。此步只拿匿名 attestation 的 `{ id, public_key }`，不写 session、不自动登录。
 4. 页面生成 `${uuidv7}:${username}:${credential.id}:${credential.public_key}` 消息和 gpg 命令。在本地终端执行（可加 `> proof.sig`），把 `-----BEGIN PGP SIGNATURE-----` 开头的 binary detached armor 文本粘贴回页面：
 

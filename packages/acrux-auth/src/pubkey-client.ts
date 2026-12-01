@@ -12,6 +12,21 @@ export const shellEscape = (value: string): string => `'${value.replaceAll("'", 
  */
 export const normalizeFingerprint = (value: string): string => value.replace(/\s+/g, "").toUpperCase();
 
+/**
+ * 展示用的 Long Key ID：RFC 9580 规定 v6（64 位 hex）取 fingerprint 的前 16 位，
+ * v4（40 位 hex）及非标准长度取后 16 位。结果大写并按每 4 位一组用普通空格分隔，
+ * 例如 `0123 4567 89AB CDEF`。
+ *
+ * 只用于展示；身份匹配、`v-model`、命令与验签仍传完整 fingerprint。
+ * 空或纯空白输入返回空字符串。
+ */
+export const formatPubKeyLongKeyId = (value: string): string => {
+  const normalized = normalizeFingerprint(value);
+  if (normalized.length === 0) return "";
+  const keyId = normalized.length === 64 ? normalized.slice(0, 16) : normalized.slice(-16);
+  return keyId.replace(/(.{4})(?=.)/g, "$1 ");
+};
+
 /** 签名命令使用的 shell 形态。 */
 export type PubKeyShell = "unix" | "powershell";
 

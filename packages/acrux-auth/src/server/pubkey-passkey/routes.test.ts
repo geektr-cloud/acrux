@@ -6,6 +6,7 @@ import {
   PUBKEY_PROOF_MESSAGE_MAX_LENGTH,
   PUBKEY_PROOF_USERNAME_MAX_LENGTH,
 } from "../../pubkey-proof";
+import type { PasskeyRegistrationMetadata } from "../../passkey-metadata";
 import type { ResolvedPubKey } from "../../pubkey-types";
 import { alice, bob, signDetached, type KeyFixture } from "../pubkey/fixtures";
 import { createPubKeyResolver, type PubKeyResolver, type PubKeyResolverStatus } from "../pubkey/resolver";
@@ -31,6 +32,16 @@ const cosePublicKey = (fill: number): string =>
 
 const CREDENTIAL_PUBLIC_KEY = cosePublicKey(1);
 const SECOND_CREDENTIAL_PUBLIC_KEY = cosePublicKey(3);
+
+const registrationMetadata = {
+  aaguid: "00000000-0000-0000-0000-000000000000",
+  fmt: "none",
+  counter: 7,
+  transports: ["internal", "hybrid"],
+  backup_eligible: true,
+  backed_up: true,
+  device_type: "multiDevice",
+} satisfies PasskeyRegistrationMetadata;
 
 interface Fixtures {
   aliceKey: KeyFixture;
@@ -273,7 +284,7 @@ describe("pubkey passkey POST /refresh", () => {
 });
 
 describe("pubkey passkey POST /register", () => {
-  it("registers a credential signed by the selected primary key", async () => {
+  it("accepts a legacy request without metadata and registers the signed credential", async () => {
     const { aliceKey } = await fixtures();
     const { app, store } = await createApp();
     const credential = { id: CREDENTIAL_ID, public_key: CREDENTIAL_PUBLIC_KEY };
@@ -290,6 +301,63 @@ describe("pubkey passkey POST /register", () => {
     expect(records).toHaveLength(1);
     expect(records[0]?.id).toBe(CREDENTIAL_ID);
     expect(records[0]?.publicKey).toEqual(isoBase64URL.toBuffer(CREDENTIAL_PUBLIC_KEY));
+  });
+
+  it("accepts valid optional metadata without changing the proof or stored credential", async () => {
+    const { aliceKey } = await fixtures();
+    const { app, store } = await createApp();
+    const { body } = await createProof(aliceKey);
+
+    const response = await postJson(app, "/register", { ...body, metadata: registrationMetadata });
+    const singleDevice = await postJson(app, "/register", {
+      ...body,
+      metadata: {
+        aaguid: "00000000-0000-0000-0000-000000000000",
+        fmt: "none",
+        counter: 0,
+        backup_eligible: false,
+        backed_up: false,
+        device_type: "singleDevice",
+      },
+    });
+
+    expect(response.status).toBe(200);
+    expect(singleDevice.status).toBe(200);
+    expect(await response.json()).toEqual({ registered: true, id: CREDENTIAL_ID });
+    expect(store.list()).toHaveLength(1);
+    expect(store.list()[0]?.publicKey).toEqual(isoBase64URL.toBuffer(CREDENTIAL_PUBLIC_KEY));
+  });
+
+  it("rejects malformed metadata and inconsistent backup flags", async () => {
+    const { aliceKey } = await fixtures();
+    const { app, store } = await createApp();
+    const { body } = await createProof(aliceKey);
+    const invalidMetadata: unknown[] = [
+      { ...registrationMetadata, aaguid: "not-a-uuid" },
+      { ...registrationMetadata, fmt: "" },
+      { ...registrationMetadata, fmt: "x".repeat(65) },
+      { ...registrationMetadata, counter: -1 },
+      { ...registrationMetadata, counter: 4_294_967_296 },
+      { ...registrationMetadata, transports: Array.from({ length: 17 }, () => "usb") },
+      { ...registrationMetadata, transports: [""] },
+      { ...registrationMetadata, transports: ["x".repeat(65)] },
+      { ...registrationMetadata, extra: true },
+      { ...registrationMetadata, backup_eligible: false, backed_up: true, device_type: "singleDevice" },
+      { ...registrationMetadata, backup_eligible: false, backed_up: false, device_type: "multiDevice" },
+      { ...registrationMetadata, backup_eligible: true, backed_up: false, device_type: "singleDevice" },
+    ];
+
+    for (const metadata of invalidMetadata) {
+      const response = await postJson(app, "/register", { ...body, metadata });
+      expect(response.status).toBe(400);
+    }
+
+    const nestedMetadata = await postJson(app, "/register", {
+      ...body,
+      credential: { ...body.credential, metadata: registrationMetadata },
+    });
+    expect(nestedMetadata.status).toBe(400);
+    expect(store.list()).toEqual([]);
   });
 
   it("is idempotent for the same id and public key", async () => {

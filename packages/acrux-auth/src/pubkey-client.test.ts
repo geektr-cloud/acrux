@@ -3,6 +3,7 @@ import {
   createPowerShellSignCommand,
   createPubKeySignCommand,
   detectPreferredShell,
+  formatPubKeyLongKeyId,
   normalizeFingerprint,
   powershellEscape,
   shellEscape,
@@ -257,6 +258,42 @@ describe("normalizeFingerprint", () => {
   it("returns an empty string for empty or whitespace-only input", () => {
     expect(normalizeFingerprint("")).toBe("");
     expect(normalizeFingerprint(" \t\n")).toBe("");
+  });
+});
+
+describe("formatPubKeyLongKeyId", () => {
+  it.each([
+    {
+      name: "40 hex v4 fingerprint",
+      input: "ABCD1234EF567890ABCD1234EF567890ABCD1234",
+      expected: "EF56 7890 ABCD 1234",
+    },
+    {
+      name: "64 hex v6 fingerprint",
+      input: "0123456789ABCDEFFEDCBA987654321000112233445566778899AABBCCDDEEFF",
+      expected: "0123 4567 89AB CDEF",
+    },
+    {
+      name: "lowercase with whitespace",
+      input: "  0123 4567 89ab\ncdef  ",
+      expected: "0123 4567 89AB CDEF",
+    },
+    {
+      name: "lowercase tab-separated 64 hex",
+      input: "0123 4567 89ab cdef\tfedc ba98 7654 3210 0011 2233 4455 6677 8899 aabb ccdd eeff",
+      expected: "0123 4567 89AB CDEF",
+    },
+  ])("formats $name as four groups of four", ({ input, expected }) => {
+    const formatted = formatPubKeyLongKeyId(input);
+
+    expect(formatted).toBe(expected);
+    expect(formatted.split(" ")).toHaveLength(4);
+    expect(formatted).toMatch(/^[0-9A-F]{4} [0-9A-F]{4} [0-9A-F]{4} [0-9A-F]{4}$/);
+  });
+
+  it("returns an empty string for empty or whitespace-only input", () => {
+    expect(formatPubKeyLongKeyId("")).toBe("");
+    expect(formatPubKeyLongKeyId(" \t\n")).toBe("");
   });
 });
 

@@ -127,6 +127,31 @@ describe("registerPubKeyPasskey", () => {
     });
   });
 
+  it("serializes optional registration metadata at the top level", async () => {
+    const fetchMock = stubFetch(() => jsonResponse({ registered: true, id: "credential-id" }));
+    const request: PubKeyPasskeyRegisterRequest = {
+      ...registerRequest,
+      metadata: {
+        aaguid: "00000000-0000-0000-0000-000000000000",
+        fmt: "none",
+        counter: 0,
+        transports: ["internal"],
+        backup_eligible: false,
+        backed_up: false,
+        device_type: "singleDevice",
+      },
+    };
+
+    await registerPubKeyPasskey(request);
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/auth/pubkey/register", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(request),
+    });
+  });
+
   it.each([403, 409, 410, 503])("exposes register HTTP %s", async (status) => {
     stubFetch(() => jsonResponse({ error: "registration failed" }, status));
     await expectStatus(registerPubKeyPasskey(registerRequest), status);

@@ -153,12 +153,14 @@ export const keyHasEmail = (key: openpgp.Key, email: string): boolean => {
 };
 
 /**
- * fingerprint 精确匹配 primary 或任一 subkey；16 位 long ID 匹配 primary/subkey
- * fingerprint 的后 16 位。8 位短 ID 已在 normalizeKeyId 阶段拒绝。
+ * fingerprint 精确匹配 primary 或任一 subkey；16 位 long ID 按 RFC 9580 匹配：
+ * v6（64 位 hex）fingerprint 取前 16 位，v4（40 位 hex）取后 16 位。
+ * 8 位短 ID 已在 normalizeKeyId 阶段拒绝。
  */
 export const keyMatchesKeyId = (key: openpgp.Key, keyId: string): boolean => {
   const fingerprints = [key, ...key.getSubkeys()].map((candidate) => normalizeFingerprint(candidate.getFingerprint()));
-  return fingerprints.some((fingerprint) =>
-    isFullFingerprint(keyId) ? fingerprint === keyId : fingerprint.endsWith(keyId),
-  );
+  return fingerprints.some((fingerprint) => {
+    if (isFullFingerprint(keyId)) return fingerprint === keyId;
+    return fingerprint.length === 64 ? fingerprint.startsWith(keyId) : fingerprint.endsWith(keyId);
+  });
 };

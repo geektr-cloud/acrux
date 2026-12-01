@@ -12,6 +12,7 @@ export {
   type PasskeyRegistrationResult,
   type PasskeyStatus,
 } from "./passkey-client";
+export type { PasskeyRegistrationMetadata } from "./passkey-metadata";
 export {
   buildPubKeyProofMessage,
   parsePubKeyProofMessage,
@@ -30,6 +31,7 @@ export {
   createPowerShellSignCommand,
   createPubKeySignCommand,
   detectPreferredShell,
+  formatPubKeyLongKeyId,
   normalizeFingerprint,
   powershellEscape,
   shellEscape,

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, useId, watch } from "vue";
-import { Text } from "@acrux/ui/base";
+import { CopyBtn, Text } from "@acrux/ui/base";
 import { CodeBlock, Disclosure, Notice } from "@acrux/ui/display";
 import { Select } from "@acrux/ui/fields";
 import { createStepperState, Stepper } from "@acrux/ui/actions";
@@ -12,6 +12,7 @@ import {
   createPowerShellSignCommand,
   createPubKeySignCommand,
   detectPreferredShell,
+  formatPubKeyLongKeyId,
   normalizeFingerprint,
   type PubKeyClientEmits,
   type PubKeyClientProps,
@@ -132,13 +133,11 @@ const command = computed(() => {
 
 const flow = ref(createStepperState(props.message.length === 0 ? "prepare" : "sign"));
 
-const shortFingerprint = computed(() => {
-  const normalized = normalizeFingerprint(selectedFingerprint.value);
-  if (!normalized) return "未选择";
-  return normalized.length > 16 ? `…${normalized.slice(-16)}` : normalized;
-});
+const longKeyId = computed(() => formatPubKeyLongKeyId(selectedFingerprint.value) || "未选择");
+/** 详情区展示与复制用：完整规范化 primary fingerprint，不加分组空格。 */
+const fullFingerprint = computed(() => normalizeFingerprint(selectedFingerprint.value));
 const preparationSummary = computed(() =>
-  [`公钥 ${shortFingerprint.value}`, props.contentSummary.trim()].filter(Boolean).join(" · "),
+  [`公钥 ${longKeyId.value}`, props.contentSummary.trim()].filter(Boolean).join(" · "),
 );
 
 const stepItems = computed<StepperItem[]>(() => [
@@ -182,7 +181,7 @@ const fingerprintSelection = computed<string | null>({
 });
 const selectionError = computed(() => {
   if (selectedKey.value || props.publicKeys.length === 0) return "";
-  return `所选公钥 ${normalizeFingerprint(fingerprint.value)} 不在可用列表中，请重新选择。`;
+  return `所选公钥 ${formatPubKeyLongKeyId(fingerprint.value)} 不在可用列表中，请重新选择。`;
 });
 const showError = (message: string) => {
   submitError.value = message;
@@ -271,9 +270,14 @@ watch(isBusy, (busy) => {
                       :id="selectId"
                       v-model="fingerprintSelection"
                       :items="publicKeys"
-                      :transform-fn="(key) => ({ value: key.fingerprint, label: key.fingerprint })"
+                      :transform-fn="
+                        (key) => ({
+                          value: key.fingerprint,
+                          label: formatPubKeyLongKeyId(key.fingerprint),
+                        })
+                      "
                       placeholder="请选择公钥"
-                      :disabled="isBusy"
+                      :disabled="isBusy || publicKeys.length === 1"
                       :aria-invalid="selectionError ? 'true' : undefined"
                       :aria-describedby="selectionError ? selectionErrorId : undefined"
                     />
@@ -309,8 +313,9 @@ watch(isBusy, (busy) => {
                     <dl class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 text-xs">
                       <div data-slot="key-fingerprint" class="min-w-0">
                         <Text as="dt" variant="muted" class="font-medium">Primary fingerprint</Text>
-                        <Text as="dd" class="mt-0.5 min-w-0">
-                          <Text variant="inlineCode" class="break-all">{{ selectedKey.fingerprint }}</Text>
+                        <Text as="dd" class="mt-0.5 flex min-w-0 items-start gap-2">
+                          <Text variant="inlineCode" class="min-w-0 flex-1 break-all">{{ fullFingerprint }}</Text>
+                          <CopyBtn :value="fullFingerprint" label="复制完整 fingerprint" :disabled="isBusy" />
                         </Text>
                       </div>
                     </dl>

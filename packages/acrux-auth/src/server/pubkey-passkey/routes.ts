@@ -1,5 +1,6 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
+import { passkeyRegistrationMetadataSchema } from "../../passkey-metadata";
 import {
   parsePubKeyProofMessage,
   PUBKEY_PROOF_CREDENTIAL_ID_MAX_LENGTH,
@@ -33,6 +34,7 @@ const registerSchema = z.strictObject({
   message: z.string().min(1).max(PUBKEY_PROOF_MESSAGE_MAX_LENGTH),
   signature: z.string().min(1).max(MAX_SIGNATURE_LENGTH),
   credential: credentialSchema,
+  metadata: passkeyRegistrationMetadataSchema.optional(),
 }) satisfies z.ZodType<PubKeyPasskeyRegisterRequest>;
 
 export type {

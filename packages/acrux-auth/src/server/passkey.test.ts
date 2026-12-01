@@ -228,12 +228,24 @@ describe("passkey registration", () => {
     expect(decodeCookieValue(response, PASSKEY_COOKIE).startsWith(PASSKEY_CHALLENGE_PREFIX)).toBe(true);
   });
 
-  it("returns the credential id and unpadded base64url public key", async () => {
+  it("returns the credential id, unchanged public key encoding and complete metadata", async () => {
     const { verifier, verifyRegistration } = createVerifier();
     verifyRegistration.mockResolvedValue({
       verified: true,
       registrationInfo: {
-        credential: { id: "registered-credential", publicKey: new Uint8Array([1, 2, 3]), counter: 0 },
+        fmt: "packed",
+        aaguid: "123e4567-e89b-12d3-a456-426614174000",
+        credential: {
+          id: "registered-credential",
+          publicKey: new Uint8Array([1, 2, 3]),
+          counter: 7,
+          transports: ["usb", "nfc"],
+        },
+        credentialDeviceType: "multiDevice",
+        credentialBackedUp: true,
+        attestationObject: new Uint8Array([9, 9]),
+        origin: "http://localhost",
+        authenticatorExtensionResults: { credProps: { rk: true } },
       },
     });
     const { app } = createApp({}, verifier);
@@ -246,7 +258,19 @@ describe("passkey registration", () => {
     });
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ id: "registered-credential", public_key: "AQID" });
+    expect(await response.json()).toEqual({
+      id: "registered-credential",
+      public_key: "AQID",
+      metadata: {
+        aaguid: "123e4567-e89b-12d3-a456-426614174000",
+        fmt: "packed",
+        counter: 7,
+        transports: ["usb", "nfc"],
+        backup_eligible: true,
+        backed_up: true,
+        device_type: "multiDevice",
+      },
+    });
     expect(verifyRegistration).toHaveBeenCalledWith(
       expect.objectContaining({
         expectedOrigin: "http://localhost",
@@ -262,7 +286,11 @@ describe("passkey registration", () => {
     verifyRegistration.mockResolvedValue({
       verified: true,
       registrationInfo: {
+        fmt: "none",
+        aaguid: "00000000-0000-0000-0000-000000000000",
         credential: { id: "registered-credential", publicKey: new Uint8Array([1]), counter: 0 },
+        credentialDeviceType: "singleDevice",
+        credentialBackedUp: false,
       },
     });
     const { app } = createApp({}, verifier);
@@ -745,7 +773,11 @@ describe("passkey anonymous attestation", () => {
     verifyRegistration.mockResolvedValue({
       verified: true,
       registrationInfo: {
+        fmt: "none",
+        aaguid: "00000000-0000-0000-0000-000000000000",
         credential: { id: "anonymous-credential", publicKey: new Uint8Array([4, 5, 6]), counter: 0 },
+        credentialDeviceType: "singleDevice",
+        credentialBackedUp: false,
       },
     });
     const { app } = createApp({ store, allowAnonymousRegistration: true }, verifier);
@@ -764,7 +796,18 @@ describe("passkey anonymous attestation", () => {
     });
 
     expect(verified.status).toBe(200);
-    expect(await verified.json()).toEqual({ id: "anonymous-credential", public_key: "BAUG" });
+    expect(await verified.json()).toEqual({
+      id: "anonymous-credential",
+      public_key: "BAUG",
+      metadata: {
+        aaguid: "00000000-0000-0000-0000-000000000000",
+        fmt: "none",
+        counter: 0,
+        backup_eligible: false,
+        backed_up: false,
+        device_type: "singleDevice",
+      },
+    });
     expect(verifyRegistration).toHaveBeenCalledWith(
       expect.objectContaining({
         expectedOrigin: "http://localhost",
@@ -782,7 +825,11 @@ describe("passkey anonymous attestation", () => {
     verifyRegistration.mockResolvedValue({
       verified: true,
       registrationInfo: {
+        fmt: "none",
+        aaguid: "00000000-0000-0000-0000-000000000000",
         credential: { id: "anonymous-credential", publicKey: new Uint8Array([7]), counter: 0 },
+        credentialDeviceType: "singleDevice",
+        credentialBackedUp: false,
       },
     });
     const { app } = createApp({ store, allowAnonymousRegistration: true }, verifier);
@@ -805,7 +852,11 @@ describe("passkey anonymous attestation", () => {
     verifyRegistration.mockResolvedValue({
       verified: true,
       registrationInfo: {
+        fmt: "none",
+        aaguid: "00000000-0000-0000-0000-000000000000",
         credential: { id: "session-credential", publicKey: new Uint8Array([8]), counter: 0 },
+        credentialDeviceType: "singleDevice",
+        credentialBackedUp: false,
       },
     });
     const { app } = createApp({ allowAnonymousRegistration: true }, verifier);

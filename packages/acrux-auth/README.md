@@ -22,6 +22,7 @@ import {
   createPowerShellSignCommand,
   createPubKeySignCommand,
   detectPreferredShell,
+  formatPubKeyLongKeyId,
   getPasskeyStatus,
   getPubKeyPasskeyKeys,
   refreshPubKeyPasskeyKeys,
@@ -30,6 +31,7 @@ import {
   sanitizeNext,
   supportsPasskeys,
   type AuthLoginProvider,
+  type PasskeyRegistrationMetadata,
   type PubKeyPasskeyKeysResult,
   type ResolvedPubKey,
 } from "@acrux/auth";
@@ -227,25 +229,27 @@ const submit = async ({ fingerprint, signature }: PubKeyClientSubmitPayload) => 
 
 组件内部结构都带 `data-slot`；插槽只覆盖内容，原生 `<form>` 与 submit button 语义保留。
 
-默认 `key` 插槽在准备阶段展示 Primary fingerprint，Armored public key 放进 `@acrux/ui` 的 `Disclosure`，默认折叠；需要完整 armor 时展开，`#key` 插槽仍可整体替换这块内容。公钥、自定义用户名 / Passkey 字段与 key 详情位于同一表单区域，不再拆成独立卡片。`suggested_usernames` 不在默认 UI 中展示，调用方可通过 `select` 事件或 `#default` / `#key` 插槽自行使用。
+选择器 option 与折叠时的步骤摘要使用 Long Key ID（完整 primary fingerprint 按 RFC 9580 取 v4 的后 16 位、v6 的前 16 位 hex，大写、每 4 位一组），默认 `key` 插槽在准备阶段展示完整规范化的 Primary fingerprint（40/64 位大写无空格）并附复制按钮，方便直接复制到 gpg；Armored public key 放进 `@acrux/ui` 的 `Disclosure`，默认折叠，需要完整 armor 时展开，`#key` 插槽仍可整体替换这块内容。公钥、自定义用户名 / Passkey 字段与 key 详情位于同一表单区域，不再拆成独立卡片。`suggested_usernames` 不在默认 UI 中展示，调用方可通过 `select` 事件或 `#default` / `#key` 插槽自行使用。
 
-| slot         | 作用域                                                   | fallback                                              |
-| ------------ | -------------------------------------------------------- | ----------------------------------------------------- |
-| `guide`      | `{ command: string \| null }`                            | 两种 variant 都说明 gpg 本地签名的用途                |
-| `page-aside` | —                                                        | 两种 variant 都在三阶段后追加全宽内容；名称为兼容保留 |
-| `key`        | `{ publicKey, fingerprint }`                             | 准备阶段的 fingerprint、默认折叠的 armored key        |
-| `default`    | `{ publicKey, fingerprint, command, disabled, loading }` | 准备阶段的 username / Passkey 等附加字段              |
-| `command`    | `{ command }`                                            | `CodeBlock` 只读纯文本与复制动作                      |
-| `button`     | `{ disabled, loading }`                                  | 按钮文案；原生 submit button 不会被替换               |
-| `actions`    | `{ disabled, loading }`                                  | 整个动作区；完全替换按钮时才用                        |
-| `error`      | `{ message }`                                            | 组件自身的校验错误；默认 Notice 位于可聚焦 alert 容器 |
+Long Key ID 只用于选择器与摘要的展示；完整 fingerprint 详情与复制值、`v-model:fingerprint`、`select` / `submit` 事件、签名命令与服务端验签仍使用完整 primary fingerprint。只有一把公钥时选择器禁用（保持当前选中项与 label 布局，hidden fingerprint 输入不受影响），多把时可正常切换。
+
+| slot         | 作用域                                                   | fallback                                                      |
+| ------------ | -------------------------------------------------------- | ------------------------------------------------------------- |
+| `guide`      | `{ command: string \| null }`                            | 两种 variant 都说明 gpg 本地签名的用途                        |
+| `page-aside` | —                                                        | 两种 variant 都在三阶段后追加全宽内容；名称为兼容保留         |
+| `key`        | `{ publicKey, fingerprint }`                             | 准备阶段的完整 fingerprint 与复制按钮、默认折叠的 armored key |
+| `default`    | `{ publicKey, fingerprint, command, disabled, loading }` | 准备阶段的 username / Passkey 等附加字段                      |
+| `command`    | `{ command }`                                            | `CodeBlock` 只读纯文本与复制动作                              |
+| `button`     | `{ disabled, loading }`                                  | 按钮文案；原生 submit button 不会被替换                       |
+| `actions`    | `{ disabled, loading }`                                  | 整个动作区；完全替换按钮时才用                                |
+| `error`      | `{ message }`                                            | 组件自身的校验错误；默认 Notice 位于可聚焦 alert 容器         |
 
 ### 三阶段与状态推进
 
 同一时刻只展开一个阶段。阶段标题是带编号的真实 `h2`，标题内原生 button 提供 `aria-expanded` / `aria-controls`，当前标题用 `aria-current="step"` 标识；非活动 panel 不挂载，不进入 Tab 顺序。折叠按钮不增加方向键或 roving tabindex；chevron 靠近标题，只在允许动效时旋转。自动推进、继续和返回后聚焦新阶段标题。
 
 - `message` 为空时从「准备签名」开始；已有消息的静态用法直接从「在本地签名」开始。后续生成 / 清空消息也会自动进入本地签名 / 准备阶段，不依赖重挂组件。
-- 准备阶段折叠时显示短 fingerprint，并追加 `contentSummary`；真实 Passkey 流程可由调用方传入用户名与 Passkey 状态。已解锁阶段可通过标题返回查看，单纯切换面板不会清空签名。
+- 准备阶段折叠时显示 Long Key ID（默认展示格式，`formatPubKeyLongKeyId` 可单独导入复用），完整 fingerprint 在展开后的公钥详情中可复制；摘要追加 `contentSummary`，真实 Passkey 流程可由调用方传入用户名与 Passkey 状态。已解锁阶段可通过标题返回查看，单纯切换面板不会清空签名。
 - 本地签名阶段中，待签名内容与签名命令是等权主工作区，宽屏两列、窄屏单列；命令可用时「继续提交签名」才进入第三阶段。
 - key 或 message 变化会清空已填签名、重置已解锁进度并回到本地签名（消息为空则回准备），避免旧签名误提交。提交阶段的格式提示、校验错误与原生 submit button 位于同一主区域。
 
@@ -383,9 +387,11 @@ app.route(
 | ------ | ------------------- | -------------------------------------------------------------- |
 | `GET`  | `/status`           | `{ enabled: boolean }`；不返回 credential id / public key      |
 | `POST` | `/register/options` | 必须已登录且同源；生成注册选项，写注册挑战                     |
-| `POST` | `/register/verify`  | 校验注册响应，返回 `{ id, public_key }`                        |
+| `POST` | `/register/verify`  | 校验注册响应，返回 `{ id, public_key, metadata }`              |
 | `POST` | `/login/options`    | 无 session 要求，但校验同源；未配置凭据返回 503                |
 | `POST` | `/login/verify`     | 校验断言；凭据 id 不匹配返回 404，其他失败 401，成功写 session |
+
+`metadata` 是 client-safe 的 `PasskeyRegistrationMetadata`：`aaguid`、`fmt`（实际 `registrationInfo.fmt`）、`counter`、可选 `transports`、`backup_eligible`、`backed_up` 与 `device_type`（`"singleDevice" | "multiDevice"`）。`backup_eligible` 由 `credentialDeviceType === "multiDevice"` 得出，`backed_up` 取 `credentialBackedUp`，`device_type` 保留原值；`transports` 未提供时保持缺省，不转换为空数组。只返回这些规范字段，不返回 `attestationObject`、`clientDataJSON`、extensions 或 origin。为兼容旧服务端，`PasskeyRegistrationResult.metadata` 类型为可选；当前路由成功时始终返回。
 
 - `credential` / `store` 都缺省时注册仍可用，`GET /status` 为 `false`，登录端点返回 503。404 只保留给认证断言的 `credential.id` 不匹配。静态配置只有一把凭据；运行时 `store.add` 可追加动态凭据（见下节）。
 - 注册 `user.name` / `user.displayName` 非空；`attestationType: "none"`，`userVerification: "required"`，`residentKey: "discouraged"`（非 discoverable），已配置凭据会进入 `excludeCredentials`。
@@ -546,6 +552,8 @@ app.route(
 }
 ```
 
+顶层可附加 `metadata?: PasskeyRegistrationMetadata`。服务端 strict 校验其 UUID（含全零 AAGUID）、非空限长 `fmt`、uint32 `counter`、有限数量与长度的 `transports`，并要求 `backup_eligible` 与 `device_type` 一致、`backed_up` 只在可备份时允许为 `true`。`credential` 仍严格只有 `{ id, public_key }`；`metadata` 不进入 proof message、验签或 `store.add`，只作为通过校验的请求字段供调用方克隆与解析。
+
 状态码：`400` 请求体 / 消息格式无效，`401` 签名或消息后缀不匹配，`403` 来源不符，`409` 同 credential id 携带不同 public key，`410` 消息过期，`413` 请求体过大，`415` 非 JSON，`500` 内部错误，`502` refresh 失败，`503` 公钥尚未就绪。
 
 ### 客户端传输
@@ -557,9 +565,17 @@ const snapshot = await getPubKeyPasskeyKeys();
 const refreshed = await refreshPubKeyPasskeyKeys();
 
 // 保持现有顺序：app 生成 UUIDv7 → 共享 builder → PubKeyClient 收集本地签名 → register。
-const credential = await registerPasskey();
+const registration = await registerPasskey();
+const credential = { id: registration.id, public_key: registration.public_key };
 const message = buildPubKeyProofMessage(uuidv7(), username, credential);
-const result = await registerPubKeyPasskey({ fingerprint, message, signature, credential });
+const result = await registerPubKeyPasskey({
+  fingerprint,
+  message,
+  signature,
+  credential,
+  // 可选：metadata 必须放在顶层，不能塞进严格校验的 credential。
+  ...(registration.metadata ? { metadata: registration.metadata } : {}),
+});
 ```
 
 - 默认 `basePath` 为 `/api/auth/pubkey`，三个函数都可传 `{ basePath }`；POST 使用 `credentials: "same-origin"`，register 发送 JSON。
@@ -598,7 +614,7 @@ const message = buildPubKeyProofMessage(uuid, username, credential);
 createPasskeyRoutes({ /* ... */ store, allowAnonymousRegistration: true });
 ```
 
-1. 浏览器调用 `registerPasskey()`：`POST /register/options` → `navigator.credentials.create` → `POST /register/verify`。匿名路径只返回 `{ id, public_key }`，不写 session、不加入 store。
+1. 浏览器调用 `registerPasskey()`：`POST /register/options` → `navigator.credentials.create` → `POST /register/verify`。匿名路径只返回 `{ id, public_key, metadata }`，不写 session、不加入 store。
 2. 前端用 UUIDv7 实现生成 UUID，调用 `buildPubKeyProofMessage` 组出消息，展示 `PubKeyClient` 的 gpg 命令。
 3. 用户在本地生成 detached armor 签名并粘贴。
 4. `POST /register` 验签；成功才把凭据加入 store。

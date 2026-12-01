@@ -1,4 +1,5 @@
 import "webauthn-polyfills";
+import type { PasskeyRegistrationMetadata } from "./passkey-metadata";
 
 const DEFAULT_BASE_PATH = "/api/auth/passkey";
 
@@ -11,10 +12,12 @@ export interface PasskeyStatus {
   enabled: boolean;
 }
 
-/** 注册成功后的 env 配置值；`public_key` 是 COSE 公钥的未填充 base64url。 */
+/** 注册成功后的 env 配置值与公开元数据；`public_key` 是 COSE 公钥的未填充 base64url。 */
 export interface PasskeyRegistrationResult {
   id: string;
   public_key: string;
+  /** 旧服务端可能不返回；当前服务端注册成功时提供。 */
+  metadata?: PasskeyRegistrationMetadata;
 }
 
 export interface PasskeyAuthenticationResult {

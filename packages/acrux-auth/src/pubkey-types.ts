@@ -1,3 +1,4 @@
+import type { PasskeyRegistrationMetadata } from "./passkey-metadata";
 import type { PubKeyProofCredential } from "./pubkey-proof";
 
 /**
@@ -23,6 +24,8 @@ export interface PubKeyPasskeyRegisterRequest {
   message: string;
   signature: string;
   credential: PubKeyPasskeyCredential;
+  /** 可选注册元数据；不进入 proof message，也不参与验签或凭据存储。 */
+  metadata?: PasskeyRegistrationMetadata;
 }
 
 export interface PubKeyPasskeyKeysResponse {
