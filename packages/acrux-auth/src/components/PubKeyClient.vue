@@ -3,6 +3,8 @@ import { computed, nextTick, onMounted, ref, useId, watch } from "vue";
 import { Text } from "@acrux/ui/base";
 import { CodeBlock, Disclosure, Notice } from "@acrux/ui/display";
 import { Select } from "@acrux/ui/fields";
+import { createStepperState, Stepper } from "@acrux/ui/actions";
+import type { StepperItem } from "@acrux/ui/actions";
 import { Button } from "@acrux/ui/ui/button";
 import { Card } from "@acrux/ui/ui/card";
 import { Textarea } from "@acrux/ui/ui/textarea";
@@ -21,6 +23,7 @@ import AuthError from "./AuthError.vue";
 
 const props = withDefaults(defineProps<PubKeyClientProps>(), {
   fingerprint: "",
+  contentSummary: "",
   loading: false,
   disabled: false,
   name: "pubkey",
@@ -42,8 +45,9 @@ const signatureId = computed(() => `${props.name}-${uid}-signature`);
 const errorId = computed(() => `${props.name}-${uid}-error`);
 const selectionErrorId = computed(() => `${props.name}-${uid}-key-error`);
 const signatureHintId = computed(() => `${props.name}-${uid}-signature-hint`);
+const messageWorkspaceLabelId = computed(() => `${props.name}-${uid}-message-workspace-label`);
+const commandWorkspaceLabelId = computed(() => `${props.name}-${uid}-command-workspace-label`);
 
-const stepHeadingId = (step: "content" | "command" | "signature") => `${props.name}-${uid}-${step}-heading`;
 const tabId = (shell: PubKeyShell) => `${props.name}-${uid}-${shell}-tab`;
 
 const isBusy = computed(() => props.loading || props.disabled);
@@ -103,17 +107,21 @@ const onTabKeydown = (event: KeyboardEvent, index: number) => {
 };
 
 const isPage = computed(() => props.variant === "page");
-const rootClass = computed(() => (isPage.value ? "min-h-svh w-full bg-background text-foreground" : "w-full"));
+const rootClass = computed(() =>
+  isPage.value ? "min-h-svh w-full min-w-0 bg-background text-foreground" : "w-full min-w-0",
+);
 const cardClass = computed(() =>
   isPage.value
-    ? "mx-auto w-full max-w-7xl px-6 py-10 sm:px-10 lg:px-14"
-    : "flex max-h-[85vh] w-full flex-col gap-0 py-0 shadow-sm",
+    ? "mx-auto w-full min-w-0 max-w-5xl px-4 py-8 sm:px-8 sm:py-10"
+    : "flex max-h-[85vh] w-full min-w-0 flex-col gap-0 py-0 shadow-sm",
 );
-const bodyClass = computed(() => (isPage.value ? "" : "min-h-0 flex-1 overflow-y-auto p-5"));
-const formClass = "mt-6 grid gap-6";
-const sectionClass = "grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)] lg:gap-x-8";
+const bodyClass = computed(() => (isPage.value ? "min-w-0" : "min-h-0 min-w-0 flex-1 overflow-y-auto p-4 sm:p-5"));
+const formClass = "mt-5 min-w-0";
+const fieldLabelClass = "text-xs font-medium leading-none";
+const workspaceLabelClass = "text-sm font-medium leading-none";
 const messageMaxHeight = computed(() => (isPage.value ? "16rem" : "10rem"));
-const actionsClass = "flex justify-start pt-1";
+const commandMaxHeight = computed(() => (isPage.value ? "20rem" : "16rem"));
+const actionsClass = "flex flex-wrap justify-start pt-1";
 
 const command = computed(() => {
   if (!selectedKey.value || props.message.length === 0) return null;
@@ -121,6 +129,37 @@ const command = computed(() => {
     ? createPowerShellSignCommand({ message: props.message, fingerprint: selectedKey.value.fingerprint })
     : createPubKeySignCommand({ message: props.message, fingerprint: selectedKey.value.fingerprint });
 });
+
+const flow = ref(createStepperState(props.message.length === 0 ? "prepare" : "sign"));
+
+const shortFingerprint = computed(() => {
+  const normalized = normalizeFingerprint(selectedFingerprint.value);
+  if (!normalized) return "未选择";
+  return normalized.length > 16 ? `…${normalized.slice(-16)}` : normalized;
+});
+const preparationSummary = computed(() =>
+  [`公钥 ${shortFingerprint.value}`, props.contentSummary.trim()].filter(Boolean).join(" · "),
+);
+
+const stepItems = computed<StepperItem[]>(() => [
+  { id: "prepare", title: "准备签名", summary: preparationSummary.value },
+  {
+    id: "sign",
+    title: "在本地签名",
+    summary: !command.value
+      ? "需要有效公钥和非空待签名内容"
+      : flow.value.furthest === "submit"
+        ? "待签名内容与命令已确认"
+        : "待签名内容与命令已就绪",
+    disabled: !command.value,
+  },
+  {
+    id: "submit",
+    title: "提交签名",
+    summary: signature.value.trim() ? "签名已填写，可返回提交" : "粘贴本地生成的 armored 签名后提交",
+    disabled: !command.value,
+  },
+]);
 
 // 只在命中的情况下把模型收敛到公钥自身的 canonical fingerprint；未命中不动模型。
 watch(
@@ -149,10 +188,27 @@ const showError = (message: string) => {
   submitError.value = message;
 };
 
+/** key / message 是签名输入的组成部分；变化后作废旧签名并重建可达阶段。 */
+const resetFlowForInput = () => {
+  signature.value = "";
+  submitError.value = "";
+  flow.value = createStepperState(props.message.length === 0 ? "prepare" : "sign");
+};
+
+watch(
+  () => props.message,
+  (message, previous) => {
+    if (message !== previous) resetFlowForInput();
+  },
+);
+watch(selectedFingerprint, (value, previous) => {
+  if (value !== previous) resetFlowForInput();
+});
+
 let submitLock = false;
 
 const handleSubmit = () => {
-  if (submitLock || isBusy.value) return;
+  if (flow.value.current !== "submit" || submitLock || isBusy.value) return;
   if (!selectedKey.value) {
     showError(selectionError.value || "请选择用于验证签名的公钥");
     return;
@@ -190,208 +246,226 @@ watch(isBusy, (busy) => {
 
 <template>
   <div data-slot="pubkey-client" :data-variant="variant" :class="rootClass">
-    <component :is="isPage ? 'section' : Card" data-slot="card" :class="cardClass">
+    <component :is="isPage ? 'div' : Card" data-slot="card" :class="cardClass">
       <div data-slot="body" :class="bodyClass">
         <div :data-slot="isPage ? 'page-header' : 'guide'">
           <slot name="guide" :command="command">
             <Text variant="lead">
-              在本地终端执行下方命令，用所选 OpenPGP 公钥对应的私钥对内容做 detached armor 签名，再把签名粘贴回来。
+              准备签名信息，在本地终端执行命令生成 detached armor 签名，再把签名粘贴回来提交。私钥不会离开本机。
             </Text>
           </slot>
         </div>
 
         <form data-slot="form" :class="formClass" :aria-busy="isBusy || undefined" @submit.prevent="handleSubmit">
-          <section data-slot="step-content" :class="sectionClass" :aria-labelledby="stepHeadingId('content')">
-            <div class="grid min-w-0 content-start gap-4">
-              <div class="flex items-center gap-1.5">
-                <Text :id="stepHeadingId('content')" variant="section"> 选择您的公钥 </Text>
-              </div>
-
-              <div v-if="publicKeys.length > 0" data-slot="key-select">
-                <Select
-                  :id="selectId"
-                  v-model="fingerprintSelection"
-                  :items="publicKeys"
-                  :transform-fn="(key) => ({ value: key.fingerprint, label: key.fingerprint })"
-                  placeholder="请选择公钥"
-                  :disabled="isBusy"
-                  :aria-labelledby="stepHeadingId('content')"
-                  :aria-invalid="selectionError ? 'true' : undefined"
-                  :aria-describedby="selectionError ? selectionErrorId : undefined"
-                />
-                <input type="hidden" :name="`${name}-fingerprint`" :value="selectedFingerprint" :disabled="isBusy" />
-              </div>
-
-              <Notice v-else-if="publicKeys.length === 0" data-slot="key-empty">
-                没有可用公钥，无法生成签名命令。
-              </Notice>
-
-              <Notice v-if="selectionError" :id="selectionErrorId" data-slot="key-invalid" tone="error">
-                {{ selectionError }}
-              </Notice>
-
-              <slot
-                name="default"
-                :public-key="selectedKey"
-                :fingerprint="selectedFingerprint"
-                :command="command"
-                :disabled="isBusy"
-                :loading="loading"
-              />
-            </div>
-
-            <aside aria-label="公钥辅助信息" class="grid min-w-0 content-start gap-4 lg:border-l lg:pl-6">
-              <div v-if="selectedKey" data-slot="key" class="grid gap-2">
-                <slot name="key" :public-key="selectedKey" :fingerprint="selectedKey.fingerprint">
-                  <dl class="grid gap-2 text-xs">
-                    <div data-slot="key-fingerprint">
-                      <Text as="dt" variant="muted" class="font-medium">Primary fingerprint</Text>
-                      <Text as="dd" class="mt-0.5">
-                        <Text variant="inlineCode" class="break-all">{{ selectedKey.fingerprint }}</Text>
-                      </Text>
-                    </div>
-                  </dl>
-                  <Disclosure data-slot="key-armored" summary="查看 Armored 公钥" class="border border-border">
-                    <CodeBlock
-                      :value="selectedKey.armoredKey"
-                      copy-label="复制 Armored public key"
-                      max-height="12rem"
+          <Stepper v-model="flow" :items="stepItems">
+            <template #default="{ item, continue: continueStep }">
+              <div
+                v-if="item.id === 'prepare'"
+                data-slot="step-content"
+                class="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-5"
+              >
+                <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
+                  <label :for="selectId" :class="fieldLabelClass">公钥</label>
+                  <div v-if="publicKeys.length > 0" data-slot="key-select">
+                    <Select
+                      :id="selectId"
+                      v-model="fingerprintSelection"
+                      :items="publicKeys"
+                      :transform-fn="(key) => ({ value: key.fingerprint, label: key.fingerprint })"
+                      placeholder="请选择公钥"
+                      :disabled="isBusy"
+                      :aria-invalid="selectionError ? 'true' : undefined"
+                      :aria-describedby="selectionError ? selectionErrorId : undefined"
                     />
-                  </Disclosure>
-                </slot>
-              </div>
-              <slot name="page-aside" />
-            </aside>
-          </section>
+                    <input
+                      type="hidden"
+                      :name="`${name}-fingerprint`"
+                      :value="selectedFingerprint"
+                      :disabled="isBusy"
+                    />
+                  </div>
 
-          <section data-slot="step-command" :class="sectionClass" :aria-labelledby="stepHeadingId('command')">
-            <div class="grid min-w-0 content-start gap-4">
-              <div class="flex items-center gap-1.5">
-                <Text :id="stepHeadingId('command')" variant="section"> 在本地生成对以下内容的签名 </Text>
-              </div>
-
-              <div data-slot="message">
-                <div data-slot="message-text">
-                  <CodeBlock
-                    :value="message || '（空）'"
-                    :copy="Boolean(message)"
-                    copy-label="复制 签名内容"
-                    :max-height="messageMaxHeight"
-                  />
-                </div>
-                <Text v-if="message.length === 0" variant="muted" class="mt-1.5"> 内容为空，无法生成签名命令。 </Text>
-              </div>
-            </div>
-
-            <aside aria-label="签名命令与辅助信息" class="grid min-w-0 content-start gap-4 lg:border-l lg:pl-6">
-              <div data-slot="command">
-                <Text as="p" variant="small">签名命令</Text>
-                <div
-                  data-slot="command-tabs"
-                  role="tablist"
-                  aria-label="签名命令 Shell"
-                  class="mt-2 grid grid-cols-2 border-b border-border"
-                >
-                  <button
-                    v-for="(tab, index) in shellTabs"
-                    :id="tabId(tab.shell)"
-                    :key="tab.shell"
-                    :ref="(element) => setTabRef(index, element)"
-                    type="button"
-                    role="tab"
-                    :aria-selected="activeShell === tab.shell"
-                    :tabindex="activeShell === tab.shell ? 0 : -1"
-                    class="-mb-px inline-flex h-8 w-full items-center justify-center border-b-2 px-3 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50"
-                    :class="
-                      activeShell === tab.shell
-                        ? 'border-foreground text-foreground'
-                        : 'border-transparent text-muted-foreground hover:text-foreground'
-                    "
-                    @click="selectShell(tab.shell)"
-                    @keydown="onTabKeydown($event, index)"
-                  >
-                    {{ tab.label }}
-                  </button>
+                  <Notice v-else data-slot="key-empty">没有可用公钥，无法生成签名命令。</Notice>
+                  <Notice v-if="selectionError" :id="selectionErrorId" data-slot="key-invalid" tone="error">
+                    {{ selectionError }}
+                  </Notice>
                 </div>
 
+                <slot
+                  name="default"
+                  :public-key="selectedKey"
+                  :fingerprint="selectedFingerprint"
+                  :command="command"
+                  :disabled="isBusy"
+                  :loading="loading"
+                />
+
                 <div
-                  data-slot="command-panel"
-                  role="tabpanel"
-                  :aria-labelledby="tabId(activeShell)"
-                  tabindex="0"
-                  class="mt-2 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                  v-if="selectedKey"
+                  data-slot="key"
+                  class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 border-t border-border pt-4"
                 >
-                  <slot name="command" :command="command">
-                    <div v-if="command" data-slot="command-text">
+                  <slot name="key" :public-key="selectedKey" :fingerprint="selectedKey.fingerprint">
+                    <dl class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 text-xs">
+                      <div data-slot="key-fingerprint" class="min-w-0">
+                        <Text as="dt" variant="muted" class="font-medium">Primary fingerprint</Text>
+                        <Text as="dd" class="mt-0.5 min-w-0">
+                          <Text variant="inlineCode" class="break-all">{{ selectedKey.fingerprint }}</Text>
+                        </Text>
+                      </div>
+                    </dl>
+                    <Disclosure data-slot="key-armored" summary="查看 Armored 公钥">
                       <CodeBlock
-                        :value="command"
-                        copy-label="复制 签名命令"
-                        max-height="none"
-                        class="overflow-x-auto"
+                        :value="selectedKey.armoredKey"
+                        copy-label="复制 Armored public key"
+                        max-height="12rem"
                       />
-                    </div>
-                    <Text v-else variant="muted"> 填写签名内容并选择有效公钥后生成命令。 </Text>
+                    </Disclosure>
                   </slot>
                 </div>
               </div>
-              <div class="grid gap-2">
-                <Text variant="section" as="h3">命令安全</Text>
+
+              <div
+                v-else-if="item.id === 'sign'"
+                data-slot="step-command"
+                class="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-5"
+              >
+                <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2 lg:gap-6">
+                  <section class="grid min-w-0 content-start gap-2" :aria-labelledby="messageWorkspaceLabelId">
+                    <h3 :id="messageWorkspaceLabelId" :class="workspaceLabelClass">待签名内容</h3>
+                    <div data-slot="message" class="min-w-0">
+                      <div data-slot="message-text" class="min-w-0">
+                        <CodeBlock
+                          :value="message || '（空）'"
+                          :copy="Boolean(message)"
+                          copy-label="复制 签名内容"
+                          :max-height="messageMaxHeight"
+                        />
+                      </div>
+                      <Text v-if="message.length === 0" variant="muted" class="mt-1.5">
+                        内容为空，无法生成签名命令。
+                      </Text>
+                    </div>
+                  </section>
+
+                  <section class="grid min-w-0 content-start gap-2" :aria-labelledby="commandWorkspaceLabelId">
+                    <h3 :id="commandWorkspaceLabelId" :class="workspaceLabelClass">签名命令</h3>
+                    <div data-slot="command" class="min-w-0">
+                      <div
+                        data-slot="command-tabs"
+                        role="tablist"
+                        aria-label="签名命令 Shell"
+                        class="grid min-w-0 grid-cols-2 border-b border-border"
+                      >
+                        <button
+                          v-for="(tab, index) in shellTabs"
+                          :id="tabId(tab.shell)"
+                          :key="tab.shell"
+                          :ref="(element) => setTabRef(index, element)"
+                          type="button"
+                          role="tab"
+                          :aria-selected="activeShell === tab.shell"
+                          :tabindex="activeShell === tab.shell ? 0 : -1"
+                          class="-mb-px inline-flex min-h-8 w-full min-w-0 items-center justify-center border-b-2 px-2 py-1 text-center text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50"
+                          :class="
+                            activeShell === tab.shell
+                              ? 'border-foreground font-medium text-foreground'
+                              : 'border-transparent text-muted-foreground hover:text-foreground'
+                          "
+                          @click="selectShell(tab.shell)"
+                          @keydown="onTabKeydown($event, index)"
+                        >
+                          {{ tab.label }}
+                        </button>
+                      </div>
+
+                      <div
+                        data-slot="command-panel"
+                        role="tabpanel"
+                        :aria-labelledby="tabId(activeShell)"
+                        tabindex="0"
+                        class="mt-2 min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                      >
+                        <slot name="command" :command="command">
+                          <div v-if="command" data-slot="command-text" class="min-w-0">
+                            <CodeBlock :value="command" copy-label="复制 签名命令" :max-height="commandMaxHeight" />
+                          </div>
+                          <Text v-else variant="muted">填写签名内容并选择有效公钥后生成命令。</Text>
+                        </slot>
+                      </div>
+                    </div>
+                  </section>
+                </div>
+
                 <Text variant="muted">
+                  <span class="font-medium text-foreground">命令安全：</span>
                   页面不会执行命令；请复制后在受信任的本地终端运行，生成 detached armor 签名。
                 </Text>
-              </div>
-            </aside>
-          </section>
-
-          <section data-slot="step-signature" :class="sectionClass" :aria-labelledby="stepHeadingId('signature')">
-            <div class="grid min-w-0 content-start gap-4">
-              <div class="flex items-center gap-1.5">
-                <Text :id="stepHeadingId('signature')" variant="section">签名内容</Text>
-              </div>
-
-              <div data-slot="signature">
-                <Textarea
-                  :id="signatureId"
-                  v-model="signature"
-                  :name="`${name}-signature`"
-                  :disabled="isBusy"
-                  :aria-labelledby="stepHeadingId('signature')"
-                  :aria-describedby="submitError ? `${signatureHintId} ${errorId}` : signatureHintId"
-                  :aria-invalid="submitError ? 'true' : undefined"
-                  :rows="isPage ? 5 : 6"
-                  required
-                  spellcheck="false"
-                  autocomplete="off"
-                  class="field-sizing-auto"
-                />
-              </div>
-
-              <AuthError :id="errorId" :message="submitError" :class="submitError ? 'mt-1' : undefined">
-                <template v-if="$slots.error" #default="{ message }">
-                  <slot name="error" :message="message" />
-                </template>
-              </AuthError>
-
-              <div data-slot="actions" :class="actionsClass">
-                <slot name="actions" :disabled="isBusy || !command" :loading="loading">
-                  <Button data-slot="submit" type="submit" :disabled="isBusy || !command" class="min-w-32">
-                    <slot name="button" :disabled="isBusy || !command" :loading="loading">
-                      {{ loading ? loadingLabel : submitLabel }}
-                    </slot>
+                <div class="flex justify-start">
+                  <Button
+                    data-slot="continue"
+                    type="button"
+                    :disabled="isBusy || item.disabled"
+                    class="w-full sm:w-auto"
+                    @click="continueStep"
+                  >
+                    继续提交签名
                   </Button>
-                </slot>
+                </div>
               </div>
-            </div>
 
-            <aside aria-label="签名辅助信息" class="grid min-w-0 content-start gap-2 lg:border-l lg:pl-6">
-              <Text variant="section" as="h3">签名格式</Text>
-              <Text :id="signatureHintId" variant="muted">
-                粘贴 <Text variant="inlineCode" class="break-all">-----BEGIN PGP SIGNATURE-----</Text>
-                开头的完整文本。
-              </Text>
-            </aside>
-          </section>
+              <div v-else data-slot="step-signature" class="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4">
+                <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
+                  <label :for="signatureId" :class="fieldLabelClass">Armored 签名</label>
+                  <Text :id="signatureHintId" variant="muted">
+                    粘贴 <Text variant="inlineCode" class="break-all">-----BEGIN PGP SIGNATURE-----</Text>
+                    开头的完整文本。
+                  </Text>
+                  <div data-slot="signature" class="min-w-0">
+                    <Textarea
+                      :id="signatureId"
+                      v-model="signature"
+                      :name="`${name}-signature`"
+                      :disabled="isBusy"
+                      :aria-describedby="submitError ? `${signatureHintId} ${errorId}` : signatureHintId"
+                      :aria-invalid="submitError ? 'true' : undefined"
+                      :rows="isPage ? 6 : 7"
+                      required
+                      spellcheck="false"
+                      autocomplete="off"
+                      class="field-sizing-auto max-w-full"
+                    />
+                  </div>
+                </div>
+
+                <AuthError :id="errorId" :message="submitError">
+                  <template v-if="$slots.error" #default="{ message }">
+                    <slot name="error" :message="message" />
+                  </template>
+                </AuthError>
+
+                <div data-slot="actions" :class="actionsClass">
+                  <slot name="actions" :disabled="isBusy || !command" :loading="loading">
+                    <Button
+                      data-slot="submit"
+                      type="submit"
+                      :disabled="isBusy || !command"
+                      class="w-full min-w-32 sm:w-auto"
+                    >
+                      <slot name="button" :disabled="isBusy || !command" :loading="loading">
+                        {{ loading ? loadingLabel : submitLabel }}
+                      </slot>
+                    </Button>
+                  </slot>
+                </div>
+              </div>
+            </template>
+          </Stepper>
         </form>
+
+        <div v-if="$slots['page-aside']" data-slot="page-aside" class="mt-5 min-w-0">
+          <slot name="page-aside" />
+        </div>
       </div>
     </component>
   </div>

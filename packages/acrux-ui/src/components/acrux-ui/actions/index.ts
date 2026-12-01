@@ -8,6 +8,9 @@ export type { FormModelComponent, FormModelEmits, FormModelLoader, FormModelProp
 export { default as FormShell } from "./FormShell.vue";
 export { default as RemovalButton } from "./RemovalButton.vue";
 export { default as ConfirmPopover } from "./ConfirmPopover.vue";
+export { default as Stepper } from "./Stepper.vue";
+export { createStepperState } from "./stepper";
+export type { StepperItem, StepperSlotProps, StepperState } from "./stepper";
 
 export interface ConfirmPopoverOptions<T extends BaseData> {
   message: string | ((src: T | undefined) => string);

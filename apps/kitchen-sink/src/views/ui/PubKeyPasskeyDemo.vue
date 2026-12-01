@@ -42,13 +42,17 @@ const createError = ref<string | null>(null);
 const credential = ref<PasskeyRegistrationResult | null>(null);
 
 const message = ref("");
-const clientKey = ref(0);
 const submitting = ref(false);
 const submitError = ref<string | null>(null);
 const registeredId = ref<string | null>(null);
 
 const selectedKey = computed(() => keys.value.find((key) => key.fingerprint === fingerprint.value) ?? null);
 const suggestedUsernames = computed(() => selectedKey.value?.suggested_usernames ?? []);
+const preparationSummary = computed(() => {
+  const name = username.value.trim() || "未填写";
+  const passkey = creating.value ? "创建中" : credential.value ? "已创建" : "未创建";
+  return `用户名：${name} · Passkey：${passkey}`;
+});
 
 const applyPayload = (result: PubKeyPasskeyKeysResult, emptyMessage: string) => {
   if (result.keys.length > 0) {
@@ -179,8 +183,6 @@ const createPasskey = async () => {
     // Message Timestamp 就是这里的 UUIDv7 生成时间；服务端据此判断 5 分钟有效窗口。
     message.value = buildPubKeyProofMessage(uuidv7(), name, registered);
     username.value = name;
-    // 换一把 Passkey 时重挂组件，清掉上一把的内部签名输入。
-    clientKey.value += 1;
     submitError.value = null;
   } catch (caught) {
     createError.value = passkeyErrorText(caught);
@@ -237,7 +239,6 @@ const reset = () => {
   registeredId.value = null;
   submitError.value = null;
   createError.value = null;
-  clientKey.value += 1;
 };
 
 onMounted(async () => {
@@ -298,79 +299,87 @@ onMounted(async () => {
         <Notice v-if="keysMessage" tone="error">{{ keysMessage }}</Notice>
 
         <PubKeyClient
-          :key="clientKey"
           v-model:fingerprint="fingerprint"
           variant="modal"
           :message="message"
+          :content-summary="preparationSummary"
           :public-keys="keys"
           :loading="submitting"
-          :disabled="!credential || creating"
+          :disabled="creating"
           submit-label="使用 Passkey 注册"
           @select="onSelect"
           @submit="onSubmit"
         >
           <template #guide>
             <Text variant="lead">
-              先在下方创建 Passkey，得到待签名消息；再在本地终端执行下方命令生成 detached armor
-              签名，把签名粘贴回签名框提交。私钥不会离开本机。
+              先在准备阶段创建 Passkey，得到待签名消息；再在本地终端执行命令生成 detached armor
+              签名，最后粘贴签名并提交。私钥不会离开本机。
             </Text>
           </template>
 
           <template #default>
-            <div class="grid gap-2 border border-border bg-muted/20 p-3">
-              <label for="pubkey-passkey-username" class="text-sm font-medium leading-none">用户名</label>
-              <Input
-                id="pubkey-passkey-username"
-                v-model="username"
-                type="text"
-                name="pubkey-passkey-username"
-                :maxlength="usernameMaxLength"
-                list="pubkey-passkey-usernames"
-                autocomplete="off"
-                spellcheck="false"
-                required
-                placeholder="例如 GitHub / GitLab 账号名"
-                :disabled="creating || submitting || Boolean(credential)"
-              />
-              <datalist id="pubkey-passkey-usernames">
-                <option v-for="name in suggestedUsernames" :key="name" :value="name" />
-              </datalist>
-
-              <div v-if="suggestedUsernames.length > 0" class="flex flex-wrap items-center gap-1">
-                <span class="text-muted-foreground text-xs">建议：</span>
-                <button
-                  v-for="name in suggestedUsernames"
-                  :key="name"
-                  type="button"
-                  class="border border-border bg-background px-1.5 py-0.5 font-mono text-xs hover:bg-muted"
+            <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
+              <div data-slot="username-field" class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
+                <label for="pubkey-passkey-username" class="text-xs font-medium leading-none">用户名</label>
+                <Input
+                  id="pubkey-passkey-username"
+                  v-model="username"
+                  type="text"
+                  name="pubkey-passkey-username"
+                  :maxlength="usernameMaxLength"
+                  list="pubkey-passkey-usernames"
+                  autocomplete="off"
+                  autocapitalize="none"
+                  autocorrect="off"
+                  spellcheck="false"
+                  required
+                  placeholder="例如 GitHub / GitLab 账号名"
                   :disabled="creating || submitting || Boolean(credential)"
-                  @click="username = name"
-                >
-                  {{ name }}
-                </button>
+                />
+                <datalist id="pubkey-passkey-usernames">
+                  <option v-for="name in suggestedUsernames" :key="name" :value="name" />
+                </datalist>
+
+                <div v-if="suggestedUsernames.length > 0" class="flex flex-wrap items-center gap-1">
+                  <Text as="span" variant="muted">建议：</Text>
+                  <Button
+                    v-for="name in suggestedUsernames"
+                    :key="name"
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    class="font-mono"
+                    :disabled="creating || submitting || Boolean(credential)"
+                    @click="username = name"
+                  >
+                    {{ name }}
+                  </Button>
+                </div>
               </div>
 
-              <div class="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  :disabled="creating || submitting || passkeySupported === false"
-                  @click="createPasskey"
-                >
-                  {{ creating ? "等待 Passkey 对话框…" : credential ? "重新创建 Passkey" : "创建 Passkey" }}
-                </Button>
-                <Button
-                  v-if="credential"
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  :disabled="creating || submitting"
-                  @click="reset"
-                >
-                  重置消息
-                </Button>
-                <span class="text-muted-foreground text-xs">
+              <div data-slot="passkey-enrollment" class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
+                <span class="text-xs font-medium leading-none">Passkey</span>
+                <div class="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    :disabled="creating || submitting || passkeySupported === false"
+                    @click="createPasskey"
+                  >
+                    {{ creating ? "等待 Passkey 对话框…" : credential ? "重新创建 Passkey" : "创建 Passkey" }}
+                  </Button>
+                  <Button
+                    v-if="credential"
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    :disabled="creating || submitting"
+                    @click="reset"
+                  >
+                    重置消息
+                  </Button>
+                </div>
+                <Text variant="muted">
                   {{
                     passkeySupported === false
                       ? "当前环境不支持 WebAuthn，需要 localhost 或 HTTPS。"
@@ -378,10 +387,10 @@ onMounted(async () => {
                         ? "消息已生成，用户名与建议已锁定；修改前先点“重置消息”。"
                         : "匿名创建 Passkey，不写 session、不自动登录。"
                   }}
-                </span>
-              </div>
+                </Text>
 
-              <Notice v-if="createError" tone="error">{{ createError }}</Notice>
+                <Notice v-if="createError" tone="error">{{ createError }}</Notice>
+              </div>
             </div>
           </template>
 

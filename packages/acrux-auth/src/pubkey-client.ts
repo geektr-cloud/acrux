@@ -86,6 +86,8 @@ export interface PubKeyClientProps {
   publicKeys: ResolvedPubKey[];
   /** v-model:fingerprint；空值时自动落到第一个公钥。 */
   fingerprint?: string;
+  /** 准备阶段折叠时追加的调用方摘要，例如用户名与 Passkey 状态。 */
+  contentSummary?: string;
   loading?: boolean;
   disabled?: boolean;
   /** 表单 name / id 前缀，默认 `pubkey`。 */
@@ -134,15 +136,15 @@ export interface PubKeyClientErrorSlotProps {
 }
 
 export interface PubKeyClientSlots {
-  /** modal 的签名流程说明；page 可用作跨两列的页面标题。 */
+  /** 签名流程说明；page 可用作全宽页面标题。 */
   guide?: (props: PubKeyClientCommandSlotProps) => unknown;
-  /** 只在 page 的辅助信息栏渲染；modal 完全不渲染。 */
+  /** 两种 variant 都在三阶段表单之后追加全宽内容；名称为兼容保留。 */
   "page-aside"?: () => unknown;
-  /** 所选公钥的详情；默认展示 fingerprint、suggested_usernames 与折叠的 armored key。 */
+  /** 所选公钥的详情；默认展示 fingerprint 与折叠的 armored key。 */
   key?: (props: PubKeyClientKeySlotProps) => unknown;
   /**
-   * 公钥信息之后、签名命令之前的自定义内容，例如 username / Passkey。
-   * 放在命令说明之前，调用方追加的验证方式与签名指导按顺序出现。
+   * 准备阶段的公钥选择之后追加的自定义表单字段，例如 username / Passkey。
+   * 与其它准备字段位于同一无内部分卡区域。
    */
   default?: (props: PubKeyClientDefaultSlotProps) => unknown;
   /** 命令展示；默认 `CodeBlock` 只读纯文本，不执行。 */

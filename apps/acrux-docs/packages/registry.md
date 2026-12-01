@@ -128,6 +128,7 @@ npx shadcn-vue add @acrux/actions
 - `RemovalButton` — 删除确认按钮，`message` 必填，成功后 emit `removed`。
 - `ConfirmPopover` / `useConfirmPopover` — 行内锚定确认。
 - `useFormModel` — 接收异步表单 loader（`() => import("./XxxEditor.vue")`），返回 create / update；表单通过 `close` 事件交回关闭意图，模态不自行导航；可选 `onClosed` 在模态关闭后回调。
+- `Stepper` / `createStepperState` — 有门禁的单面板分步流程；保留已解锁阶段返回、折叠摘要、原生 heading / button 语义与标题聚焦，调用方只提供当前步骤内容。
 
 ## 关键公共 API
 
@@ -141,6 +142,7 @@ npx shadcn-vue add @acrux/actions
 - `FormShell`：`title` / `status` / `submit` 必填，`validate` 可选；默认 slot 放字段，emits 只有 `close`。文案 props 为 `saveLabel` / `savingLabel` / `cancelLabel` / `errorTitle` / `unknownErrorText`；原生 submit 依次执行校验、提交和 `status.error` 检查，pending / loading 禁止重复操作。
 - `RemovalButton`：`message: string` 必填，`ctx: Removal<T>` 直接接 `useRemoval` 元组；成功后 emit `removed`，返回与刷新由调用方决定。
 - `useFormModel`：第一个参数是异步表单 loader，而非已加载组件；返回 `create` / `update`，表单通过 `close` 事件关闭；可选 `onClosed` 在关闭后回调，供调用方刷新数据。
+- `Stepper`：`items` 为 `{ id, title, summary?, disabled? }[]`，`v-model` 为 `{ current, furthest }`；默认 slot 接收 `{ item, continue }`。`createStepperState(initialStep)` 用于初始化及输入失效后的状态重建，组件不推断业务失效；未来步骤和 `disabled` 项不可打开，已解锁步骤可返回，非活动 panel 不挂载。
 
 ## 公共与内部边界
 

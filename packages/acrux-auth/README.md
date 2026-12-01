@@ -157,7 +157,7 @@ const login = async (payload: { username: string; password: string }) => {
 
 ## 前端 `PubKeyClient`
 
-通用的 OpenPGP detached 签名引导组件：展示待签名原文、可选公钥、armored 公钥与本地 gpg 命令，收集签名后发出 `submit`。组件不执行命令、不发起网络请求、不做验签，也不导入 `openpgp`；验签只能在服务端完成。
+通用的 OpenPGP detached 签名引导组件：用「准备签名 → 在本地签名 → 提交签名」三阶段展示待签名原文、可选公钥、armored 公钥与本地 gpg 命令，收集签名后发出 `submit`。组件不执行命令、不发起网络请求、不做验签，也不导入 `openpgp`；验签只能在服务端完成。
 
 ```vue
 <script setup lang="ts">
@@ -206,6 +206,7 @@ const submit = async ({ fingerprint, signature }: PubKeyClientSubmitPayload) => 
 | `message`             | 必填         | 被签名原文；按字节原样使用，不 trim、不补换行         |
 | `publicKeys`          | 必填         | `ResolvedPubKey[]`，调用方保证 fingerprint 完整且唯一 |
 | `v-model:fingerprint` | `""`         | 当前 primary fingerprint；空值自动落到第一个公钥      |
+| `contentSummary`      | `""`         | 准备阶段折叠时追加的摘要，例如用户名与 Passkey 状态   |
 | `loading`             | `false`      | 提交中；与 `disabled` 一起禁用表单                    |
 | `disabled`            | `false`      | 禁用交互（例如尚未生成待签名内容）                    |
 | `name`                | `"pubkey"`   | 表单 name / id 前缀                                   |
@@ -226,27 +227,36 @@ const submit = async ({ fingerprint, signature }: PubKeyClientSubmitPayload) => 
 
 组件内部结构都带 `data-slot`；插槽只覆盖内容，原生 `<form>` 与 submit button 语义保留。
 
-默认 `key` 插槽在主区域展示 Primary fingerprint，Armored public key 放进 `@acrux/ui` 的 `Disclosure`，默认折叠；需要完整 armor 时展开，`#key` 插槽仍可整体替换这块内容。`suggested_usernames` 不在默认 UI 中展示，调用方可通过 `select` 事件或 `#default` / `#key` 插槽自行使用。
+默认 `key` 插槽在准备阶段展示 Primary fingerprint，Armored public key 放进 `@acrux/ui` 的 `Disclosure`，默认折叠；需要完整 armor 时展开，`#key` 插槽仍可整体替换这块内容。公钥、自定义用户名 / Passkey 字段与 key 详情位于同一表单区域，不再拆成独立卡片。`suggested_usernames` 不在默认 UI 中展示，调用方可通过 `select` 事件或 `#default` / `#key` 插槽自行使用。
 
 | slot         | 作用域                                                   | fallback                                              |
 | ------------ | -------------------------------------------------------- | ----------------------------------------------------- |
 | `guide`      | `{ command: string \| null }`                            | 两种 variant 都说明 gpg 本地签名的用途                |
-| `page-aside` | —                                                        | 两种 variant 都在公钥辅助栏追加内容；名称为兼容保留   |
-| `key`        | `{ publicKey, fingerprint }`                             | fingerprint、默认折叠的 armored key                   |
-| `default`    | `{ publicKey, fingerprint, command, disabled, loading }` | 无；适合放 username / Passkey 等附加流程              |
+| `page-aside` | —                                                        | 两种 variant 都在三阶段后追加全宽内容；名称为兼容保留 |
+| `key`        | `{ publicKey, fingerprint }`                             | 准备阶段的 fingerprint、默认折叠的 armored key        |
+| `default`    | `{ publicKey, fingerprint, command, disabled, loading }` | 准备阶段的 username / Passkey 等附加字段              |
 | `command`    | `{ command }`                                            | `CodeBlock` 只读纯文本与复制动作                      |
 | `button`     | `{ disabled, loading }`                                  | 按钮文案；原生 submit button 不会被替换               |
 | `actions`    | `{ disabled, loading }`                                  | 整个动作区；完全替换按钮时才用                        |
 | `error`      | `{ message }`                                            | 组件自身的校验错误；默认 Notice 位于可聚焦 alert 容器 |
 
+### 三阶段与状态推进
+
+同一时刻只展开一个阶段。阶段标题是带编号的真实 `h2`，标题内原生 button 提供 `aria-expanded` / `aria-controls`，当前标题用 `aria-current="step"` 标识；非活动 panel 不挂载，不进入 Tab 顺序。折叠按钮不增加方向键或 roving tabindex；chevron 靠近标题，只在允许动效时旋转。自动推进、继续和返回后聚焦新阶段标题。
+
+- `message` 为空时从「准备签名」开始；已有消息的静态用法直接从「在本地签名」开始。后续生成 / 清空消息也会自动进入本地签名 / 准备阶段，不依赖重挂组件。
+- 准备阶段折叠时显示短 fingerprint，并追加 `contentSummary`；真实 Passkey 流程可由调用方传入用户名与 Passkey 状态。已解锁阶段可通过标题返回查看，单纯切换面板不会清空签名。
+- 本地签名阶段中，待签名内容与签名命令是等权主工作区，宽屏两列、窄屏单列；命令可用时「继续提交签名」才进入第三阶段。
+- key 或 message 变化会清空已填签名、重置已解锁进度并回到本地签名（消息为空则回准备），避免旧签名误提交。提交阶段的格式提示、校验错误与原生 submit button 位于同一主区域。
+
 ### 布局形态
 
 `variant` 只改变外层布局，插槽与提交行为完全一致：
 
-- `variant="page"`：`min-h-svh` 页面居中，内容区 `max-w-7xl`，主体不渲染 Card 外框或阴影，适合独立 URL 的整页拦截和较长的签名表单。消息展示区更高，动作区随文档流排列。
+- `variant="page"`：`min-h-svh` 页面居中，内容区 `max-w-5xl`，主体不渲染 Card 外框或阴影，适合独立 URL 的整页拦截和较长的签名表单。消息展示区更高，动作区随文档流排列。
 - `variant="modal"`（默认）：`w-full` 填满调用方容器，保留 Card 外壳，最高约 `85vh`，body 内部滚动，提交动作随内容滚动。组件不自带 modal primitive，遮罩、焦点陷阱和关闭行为由调用方负责。
 
-两种形态提供同一组 slots；未覆盖 `guide` 时都有同一条默认说明，`page-aside` 也都会在公钥辅助栏渲染。两者都使用语义 token、方角和紧凑密度。
+两种形态提供同一组 slots；未覆盖 `guide` 时都有同一条默认说明，`page-aside` 也都会在三阶段之后渲染。两者都使用语义 token、方角和紧凑密度。
 
 ### 命令 tab 与 shell 选择
 
@@ -728,4 +738,4 @@ pnpm --filter @acrux/auth test:run
 pnpm --filter @acrux/auth type-check
 ```
 
-Vitest 只跑 Node 纯逻辑，不需要 Workers pool；OIDC 测试通过注入 `Configuration` 避免外网。安全回归覆盖：cookie 用途改名重放、tx 服务端过期、未知 provider 不清理 tx、publicOrigin 下的 token `redirect_uri`、Origin/Content-Type、GitHub verified email 选择；Passkey 覆盖挑战前缀 / mode / 过期、503 与 404 语义、canonical base64url / COSE 配置校验，以及能力位为 false 时仍支持安全密钥。签名命令 helper 覆盖 POSIX / PowerShell 转义、fingerprint 规范化与 userAgent 默认 shell；布局与 tab 交互不为组件强行引入测试框架。签名命令 helper 覆盖 POSIX / PowerShell 转义、fingerprint 规范化与 userAgent 默认 shell；布局与 tab 交互不为组件强行引入测试框架。
+Vitest 只跑 Node 纯逻辑，不需要 Workers pool；OIDC 测试通过注入 `Configuration` 避免外网。安全回归覆盖：cookie 用途改名重放、tx 服务端过期、未知 provider 不清理 tx、publicOrigin 下的 token `redirect_uri`、Origin/Content-Type、GitHub verified email 选择；Passkey 覆盖挑战前缀 / mode / 过期、503 与 404 语义、canonical base64url / COSE 配置校验，以及能力位为 false 时仍支持安全密钥。签名命令 helper 覆盖 POSIX / PowerShell 转义、fingerprint 规范化与 userAgent 默认 shell；三阶段流程状态与 SSR accordion 结构由 `@acrux/ui` 的 Stepper 测试覆盖。Vue 布局与 tab / accordion 浏览器交互不为组件强行引入测试框架。

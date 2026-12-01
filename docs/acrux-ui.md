@@ -231,10 +231,13 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - `FormShell` 用原生 `form` 的 submit 事件执行 `validate`（未提供则跳过）→ `submit` → `status.error` 检查；`novalidate` 让现有 schema / 外部字段错误保持为唯一校验入口。校验失败、保存失败或命令抛错时不关闭；本地 pending 与 `status.loading` 同时阻止重复提交，保存为 `type="submit"`，取消为 `type="button"`。
 - `FormShell` 拥有 `FieldSet` / `FieldGroup`、标题、保存失败 `Notice` 与底栏；根为自适应 `w-full max-w-md`，字段组合仍由页面决定。`useFormModel` 只负责模态生命周期。
 - `useFormModel` 的 `id` / `close` 显式类型化；模态不推断业务路由，也不在内部自动跳转；调用方可在 `onClosed` 中刷新详情与关联，避免二次编辑 seed 旧值。
+- `Stepper` 的 `items` 按顺序提供 `{ id, title, summary?, disabled? }`；`v-model` 是 `{ current, furthest }`，分别表示唯一展开项与当前有效输入下最远已解锁项。调用方用 `createStepperState(initialStep)` 初始化，并在输入失效时重建状态；组件不推断业务输入是否失效。
+- `Stepper` 的默认作用域 slot 只接收 `{ item, continue }` 并渲染当前步骤内容；`continue` 进入紧邻的下一可用步骤。组件拥有编号、`h2` 内原生 button、`aria-current` / `aria-expanded` / `aria-controls`、折叠摘要、四态 `data-state`、未来与调用方禁用项、互斥且非活动不挂载的 panel、已解锁返回与标题聚焦；不增加方向键或 roving tabindex，chevron 尊重 reduced motion。
 
 ## 12. 响应式与动效
 
 - 窄屏下标题与 actions 换行，不横向溢出。
+- 主辅双列按内容量分配轨道，不机械等宽；关键表单可较窄，但使用实底、明确标题与主 variant 动作，辅助区使用 muted 文案与分隔线。DOM 顺序保持主表单在前，窄屏转为单列。
 - 宽表格横向滚动，不把列压到不可读。
 - 网格按断点调整列数。
 - 不额外做复杂移动导航；导航形态由应用决定。
