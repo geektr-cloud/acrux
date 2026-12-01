@@ -1,0 +1,5 @@
+:root {
+  --vp-font-family-mono:
+    "Sarasa Term SC", "JetBrains Mono", "Fira Code", "Cascadia Code", "Source Code Pro", "Hack", "Cascadia Mono",
+    ui-monospace, "SFMono-Regular", "Menlo", "Monaco", "Consolas", "Liberation Mono", "Courier New", monospace;
+}
