@@ -60,7 +60,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 
 ### 4.2 颜色
 
-- 只使用语义 token：`background`、`foreground`、`muted` / `muted-foreground`、`border`、`input`、`ring`、`primary` / `primary-foreground`、`secondary`、`accent`、`destructive`、`card`、`popover` 等。
+- 只使用语义 token：`background`、`foreground`、`muted` / `muted-foreground`、`border`、`input`、`ring`、`primary` / `primary-foreground`、`secondary`、`accent`、`info`、`success`、`warning`、`destructive`、`card`、`popover` 等。
 - 禁止在组件内写死 `zinc-*`、`red-*`、`cyan-*` 等具体色阶。
 - 不引入 cyan 作为品牌色。
 - 二维码 quiet zone 的固定白底是颜色规则的显式功能例外，见 9.5。
@@ -205,7 +205,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - `collapsible` 时默认折叠，`defaultExpanded` 只设置初始展开状态，不响应后续 prop 回写；展开状态通过 `aria-expanded` / `aria-controls` 暴露。空值展开时 `aria-controls` 也必须指向实际存在的空值内容，空值不显示复制按钮。
 - `pre` / `code` 容器可键盘聚焦滚动；`wrap` 默认开启，长行换行而不是横向溢出，`maxHeight` 控制可视高度。
 - `Disclosure` 基于 `Collapsible` Root / Trigger / Content，不伪装原生 `details` / `summary`；`summary: string` 必填，`v-model:open: boolean` 默认 `false`，默认 slot 是内容，attrs 与 `class` 落到 Root。触发器使用方角边框、`text-xs` 与 `focus-visible`，label 旁 chevron 随状态旋转，旋转只在允许动效时启用，键盘交互交给 Collapsible。
-- `Notice` 基于 `ui/alert`，`info` / `success` / `warning` 使用中性语义 token 与图标区分，`error` 使用 `destructive`。
+- `Notice` 基于 `ui/alert` 默认 variant；`info` / `success` / `warning` / `error` 分别使用 `info` / `success` / `warning` / `destructive` 语义 token。四种 tone 均使用低透明度状态色边框，状态色只落在图标与 title，description 保持 `muted-foreground`；无 title 时仍由不同图标与边框表达状态。`filled?: boolean` 默认 `false`，背景透明；仅在需要轻微区块强调时设 `filled`，使用对应状态色的 `/1` 背景，不恢复 error 特有的重背景。`/ui` 用单个 Switch 对四种 tone 提供 filled dogfood。
 - `Notice` 的默认 `role`：`error` 为 `alert`，其余为 `status`，调用方可显式覆盖。
 - `Notice` 的 actions 在组件内以文档流网格行展示（不使用 AlertAction 的绝对定位），窄容器下与标题、描述不重叠，多按钮允许换行。
 
@@ -283,7 +283,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - 按五组源码发布，一组一个 registry item，不拆单文件 item。包内相对路径与标准兄弟物理布局是 registry 契约，不能用宿主 alias 替代。
 - 不强制 `cssVars`、字体或全局 CSS。组件包不拥有主题；`components.json` 只让 shadcn CLI 定位包内组件与 kitchen-sink 的唯一主题 CSS。
 - 应用拥有主题、字体与明暗策略；组件只依赖语义 token，不拥有色值。
-- 应用负责提供 `background`、`foreground`、`muted`、`border`、`primary`、`destructive` 等 token；缺少这些 token 时组件不保证正确显示。直接消费 workspace 源码时，宿主 Tailwind CSS 必须用 `@source` 扫描 `packages/acrux-ui/src`。
+- 应用负责提供 `background`、`foreground`、`muted`、`border`、`primary`、`info`、`success`、`warning`、`destructive` 等 token；缺少这些 token 时组件不保证正确显示。状态 token 需有明暗值与对应 `--color-*` Tailwind 映射。直接消费 workspace 源码时，宿主 Tailwind CSS 必须用 `@source` 扫描 `packages/acrux-ui/src`。
 - 使用路由组件的宿主负责安装、注册 vue-router；使用模态组件的宿主负责安装、注册 vue-final-modal 并引入其样式。
 - manifest 的描述、直接依赖、`registryDependencies` 与文件列表必须与源码一致；改源时同步 manifest。
 

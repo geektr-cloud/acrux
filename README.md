@@ -215,7 +215,7 @@ pnpm exec wrangler d1 execute main --remote --file=drizzle/<migration>/migration
 
 ## 组件包与 registry
 
-`packages/acrux-ui/src/components/acrux-ui/**` 与相邻的 `ui/**` 是唯一权威源，按 `base` / `display` / `fields` / `page` / `actions` 五组装载。workspace 应用从 `@acrux/ui/<group>` 和 `@acrux/ui/ui/<primitive>` 导入源码包；`apps/acrux-docs` 委托 `@acrux/ui` 生成并发布同一源码的 shadcn-vue registry。kitchen-sink 负责 dogfood，其 `src/assets/main.css` 通过 `@source` 扫描组件包，`/ui` 示例页覆盖 `Text` 全变体、`Disclosure` 受控折叠与 `CodeBlock` 状态；完整 API 与紧凑排版规则见 [acrux-ui 规范](docs/acrux-ui.md) 和 [registry 文档](apps/acrux-docs/packages/registry.md)。
+`packages/acrux-ui/src/components/acrux-ui/**` 与相邻的 `ui/**` 是唯一权威源，按 `base` / `display` / `fields` / `page` / `actions` 五组装载。workspace 应用从 `@acrux/ui/<group>` 和 `@acrux/ui/ui/<primitive>` 导入源码包；`apps/acrux-docs` 委托 `@acrux/ui` 生成并发布同一源码的 shadcn-vue registry。kitchen-sink 负责 dogfood，其 `src/assets/main.css` 通过 `@source` 扫描组件包，`/ui` 示例页覆盖 `Text` 全变体、`Disclosure` 受控折叠与 `CodeBlock` 状态。`Notice` 的 `filled` 默认 `false`，保持透明背景；需要轻微区块强调时才开启对应状态色的 `/1` 淡背景。完整 API 与紧凑排版规则见 [acrux-ui 规范](docs/acrux-ui.md) 和 [registry 文档](apps/acrux-docs/packages/registry.md)。
 
 外部消费端在 `components.json` 中配置命名空间：
 

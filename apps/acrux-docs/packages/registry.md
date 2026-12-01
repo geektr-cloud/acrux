@@ -61,7 +61,7 @@ npx shadcn-vue add @acrux/actions
 ## 主题与字体责任
 
 - Registry 不携带 `cssVars`、字体文件或全局 CSS，不覆盖应用的 `:root` / `.dark`。
-- 应用负责提供语义 token：`background`、`foreground`、`muted`、`border`、`primary`、`destructive` 等；组件按这些 token 取色。
+- 应用负责提供语义 token：`background`、`foreground`、`muted`、`border`、`primary`、`info`、`success`、`warning`、`destructive` 等；组件按这些 token 取色。`Notice` 四种 tone 依赖后四个状态 token，宿主需同时提供明暗值及对应的 `--color-*` Tailwind 映射。
 - 应用负责字体、明暗策略与 Tailwind 扫描。直接消费 workspace 源码时，在宿主 CSS 中用 `@source` 纳入 `packages/acrux-ui/src`。
 - 使用路由组件时由宿主注册 vue-router；使用模态组件时由宿主注册 vue-final-modal 并引入 `vue-final-modal/style.css`。
 - registry 不绑定 Web Font，组件本身不提供主题切换。
@@ -99,7 +99,7 @@ npx shadcn-vue add @acrux/actions
 - `UUID` — UUID 截短与复制。
 - `CodeBlock` — 只读代码块（无语法高亮），可选复制、折叠、换行与最大高度。
 - `Disclosure` — 基于 Collapsible 的折叠内容，支持受控展开状态。
-- `Notice` — 基于 `ui/alert` 的状态提示，`info` / `success` / `warning` / `error` 四 tone。
+- `Notice` — 基于 `ui/alert` 的状态提示，`info` / `success` / `warning` / `error` 四 tone；`filled` 默认 `false`，需要轻微区块强调时可开启对应状态色的 `/1` 淡背景。
 
 `CopyBtn` 与 `VSeparator` 已移到 `base`，display 内部从兄弟 barrel `../base` 导入，不再属于本组文件。
 
@@ -135,7 +135,7 @@ npx shadcn-vue add @acrux/actions
 - `Text`：`variant` 默认 `body`；`section` / `subsection` 默认标签分别为 `h2` / `h3`；`as` 完整覆盖变体默认标签；默认 slot 提供内容。调用方 class 在变体之后合并，attrs 保留到同一个原生根。
 - `CodeBlock`：`value` / `label` / `copy` / `collapsible` / `defaultExpanded` / `wrap` / `maxHeight` / `copyLabel` / `expandLabel` / `collapseLabel`；折叠时默认收起，`defaultExpanded` 只作初始值、之后由用户交互维护状态；空值展开仍有有效 `aria-controls` 目标且不显示复制按钮，`pre` 可聚焦滚动。
 - `Disclosure`：`summary: string` 必填，`v-model:open: boolean` 默认 `false`，默认 slot 为内容；`class` 与 attrs 落到 Collapsible Root，不增加标题或动画配置矩阵。
-- `Notice`：`tone` / `title` / `role`，slots `default` / `actions`；`error` 默认 `role="alert"`，其余默认 `role="status"`；actions 走文档流网格行，窄容器不覆盖正文。
+- `Notice`：`tone` / `filled` / `title` / `role`，slots `default` / `actions`；`filled` 默认 `false`（透明背景），`true` 使用对应状态色的 `/1` 淡背景；`error` 默认 `role="alert"`，其余默认 `role="status"`；actions 走文档流网格行，窄容器不覆盖正文。
 - `PageEntry`：emits `create`、`retry`；slots `actions`、`skeleton`、`error`、`empty`、默认内容。标题、描述与各状态文案均可通过 props 覆盖。
 - `PageDetail`：emits `retry`；slots `actions`、`skeleton`、`error`、`empty`、默认内容。`title` 必填，`empty` 控制空态；`backTo` / `backLabel` 传内部 `BackButton`。
 - `FormShell`：`title` / `status` / `submit` 必填，`validate` 可选；默认 slot 放字段，emits 只有 `close`。文案 props 为 `saveLabel` / `savingLabel` / `cancelLabel` / `errorTitle` / `unknownErrorText`；原生 submit 依次执行校验、提交和 `status.error` 检查，pending / loading 禁止重复操作。

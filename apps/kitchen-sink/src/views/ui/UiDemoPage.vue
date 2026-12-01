@@ -72,6 +72,7 @@ const selectItems = [
 const selectedOption = ref<string | null>("a");
 const fieldsDisabled = ref(false);
 const disclosureOpen = ref(true);
+const noticeFilled = ref(false);
 
 type DemoEntity = { id: string; name: string; description: string };
 const entityItems: DemoEntity[] = [
@@ -251,11 +252,19 @@ const { create: openCreate, update: openUpdate } = useFormModel(() => import("./
             </div>
           </div>
           <div class="grid gap-2 border-t border-border pt-3">
-            <Text variant="subsection" class="text-muted-foreground">Notice · 状态提示</Text>
-            <Notice tone="info" title="信息">公钥解析完成前，列表保持只读。</Notice>
-            <Notice tone="success" title="成功">凭据已加入当前 Worker 内存。</Notice>
-            <Notice tone="warning" title="警告">Worker 重启后内存凭据失效，需要重新注册。</Notice>
-            <Notice tone="error" title="错误">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <Text variant="subsection" class="text-muted-foreground">Notice · 状态提示</Text>
+              <div class="flex items-center gap-1.5">
+                <Switch id="notice-filled" v-model="noticeFilled" />
+                <label for="notice-filled" class="text-xs">填充背景</label>
+              </div>
+            </div>
+            <Notice tone="info" title="信息" :filled="noticeFilled">公钥解析完成前，列表保持只读。</Notice>
+            <Notice tone="success" title="成功" :filled="noticeFilled">凭据已加入当前 Worker 内存。</Notice>
+            <Notice tone="warning" title="警告" :filled="noticeFilled"
+              >Worker 重启后内存凭据失效，需要重新注册。</Notice
+            >
+            <Notice tone="error" title="错误" :filled="noticeFilled">
               公钥列表加载失败，请检查 INITIAL_PUBLIC_KEY 与网络连接。
               <template #actions>
                 <Button size="sm" variant="secondary" @click="demoState = 'loading'">重试</Button>
