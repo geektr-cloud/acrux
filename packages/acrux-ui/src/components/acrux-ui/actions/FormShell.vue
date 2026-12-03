@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
-import { computed, ref, shallowRef, useId } from "vue";
+import { computed, nextTick, ref, shallowRef, useId } from "vue";
 import type { AsyncStatus } from "@acrux/core";
 import { cn } from "cn";
 import { Button } from "../../ui/button";
 import { FieldGroup, FieldLegend, FieldSet } from "../../ui/field";
 import { Notice } from "../display";
-import { canSubmitForm, runFormSubmission } from "./form";
+import { canSubmitForm, focusFirstInvalidField, runFormSubmission } from "./form";
 import type { SubmitForm, ValidateForm } from "./form";
 
 defineOptions({ name: "FormShell", inheritAttrs: false });
@@ -37,6 +37,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{ close: [] }>();
 const titleId = `${useId()}-form-title`;
+const formElement = ref<HTMLFormElement>();
 const pending = ref(false);
 const noCommandError = Symbol("no-command-error");
 const commandError = shallowRef<unknown>(noCommandError);
@@ -53,6 +54,10 @@ const onSubmit = async () => {
   commandError.value = noCommandError;
   try {
     const result = await runFormSubmission(props.status, props.validate, props.submit);
+    if (result.type === "invalid") {
+      await nextTick();
+      focusFirstInvalidField(formElement.value);
+    }
     if (result.type === "error") commandError.value = result.error;
     if (result.type === "success") emit("close");
   } finally {
@@ -63,6 +68,7 @@ const onSubmit = async () => {
 
 <template>
   <form
+    ref="formElement"
     v-bind="$attrs"
     data-slot="form-shell"
     novalidate

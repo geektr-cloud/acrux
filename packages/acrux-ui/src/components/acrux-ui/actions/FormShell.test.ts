@@ -2,7 +2,7 @@ import { createSSRApp, h, reactive } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { describe, expect, it, vi } from "vitest";
 import FormShell from "./FormShell.vue";
-import { canSubmitForm, runFormSubmission } from "./form";
+import { canSubmitForm, focusFirstInvalidField, runFormSubmission } from "./form";
 
 describe("form submission", () => {
   it("does not submit or close when validation fails", async () => {
@@ -42,6 +42,17 @@ describe("form submission", () => {
     expect(canSubmitForm(true, false)).toBe(false);
     expect(canSubmitForm(false, true)).toBe(false);
     expect(canSubmitForm(true, true)).toBe(false);
+  });
+
+  it("focuses the first control in an invalid field", () => {
+    const control = { focus: vi.fn() };
+    const field = { querySelector: vi.fn(() => control) };
+    const form = { querySelector: vi.fn(() => field) };
+
+    focusFirstInvalidField(form as unknown as HTMLFormElement);
+
+    expect(form.querySelector).toHaveBeenCalledWith('[data-invalid="true"]');
+    expect(control.focus).toHaveBeenCalledOnce();
   });
 
   it.each(["validate", "submit"] as const)("returns an error when %s throws", async (command) => {
