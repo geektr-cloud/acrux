@@ -38,7 +38,7 @@ const [types, typesStatus] = useAllTypes();
           v-model="form.title"
           autocomplete="off"
           placeholder="给这条 memo 起个标题"
-          @focus="issues.ingore('title')"
+          @input="issues.ingore('title')"
         />
       </InputGroup>
       <FieldError :errors="issues.errors('title')" />
@@ -50,7 +50,7 @@ const [types, typesStatus] = useAllTypes();
         v-model="form.content"
         rows="6"
         placeholder="写点什么..."
-        @focus="issues.ingore('content')"
+        @input="issues.ingore('content')"
       />
       <FieldError :errors="issues.errors('content')" />
     </Field>
@@ -66,7 +66,7 @@ const [types, typesStatus] = useAllTypes();
           type="url"
           autocomplete="off"
           placeholder="https://example.com"
-          @focus="issues.ingore('link')"
+          @input="issues.ingore('link')"
         />
       </InputGroup>
       <FieldError :errors="issues.errors('link')" />
@@ -92,7 +92,7 @@ const [types, typesStatus] = useAllTypes();
       <JsonTextArea
         id="metadata"
         v-model="form.metadata"
-        @focus="issues.ingore('metadata')"
+        @input="issues.ingore('metadata')"
         @update:invalid="issues.set('metadata', $event ? ['JSON 格式无效'] : [])"
       />
       <FieldError :errors="issues.errors('metadata')" />

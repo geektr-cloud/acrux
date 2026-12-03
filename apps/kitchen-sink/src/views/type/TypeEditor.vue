@@ -29,7 +29,7 @@ const [form, issues, status, submit] = useUpsert(id);
           v-model="form.name"
           autocomplete="off"
           placeholder="如 工作 / 灵感"
-          @focus="issues.ingore('name')"
+          @input="issues.ingore('name')"
         />
       </InputGroup>
       <FieldError :errors="issues.errors('name')" />
@@ -43,7 +43,7 @@ const [form, issues, status, submit] = useUpsert(id);
           type="text"
           autocomplete="off"
           placeholder="如 #f97316 或 orange"
-          @focus="issues.ingore('color')"
+          @input="issues.ingore('color')"
         />
       </InputGroup>
       <FieldError :errors="issues.errors('color')" />

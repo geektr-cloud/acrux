@@ -23,7 +23,7 @@ const [form, issues, status, submit] = useUpsert(id);
           v-model="form.filename"
           autocomplete="off"
           placeholder="文件名"
-          @focus="issues.ingore('filename')"
+          @input="issues.ingore('filename')"
         />
       </InputGroup>
       <FieldError :errors="issues.errors('filename')" />
