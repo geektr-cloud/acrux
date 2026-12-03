@@ -1,6 +1,6 @@
-# Arcux
+# Acrux
 
-Arcux 是一个 pnpm monorepo，沉淀一套 **Cloudflare Workers 上的全栈类型安全 CRUD 范式**：Vue 3 SPA 与 Hono JSON API 跑在同一个 Worker 里，D1（SQLite）+ Drizzle 负责持久化；前端的集合抽象、服务端路由工厂与展示层组件抽成 `@acrux/*` workspace 包复用；展示层同时通过 shadcn-vue registry 以源码分发。
+Acrux（南十字座 α 星，Alpha Crucis）是一个 pnpm monorepo，沉淀一套 **Cloudflare Workers 上的全栈类型安全 CRUD 范式**：Vue 3 SPA 与 Hono JSON API 跑在同一个 Worker 里，D1（SQLite）+ Drizzle 负责持久化；前端的集合抽象、服务端路由工厂与展示层组件抽成 `@acrux/*` workspace 包复用；展示层同时通过 shadcn-vue registry 以源码分发。
 
 仓库里同时包含一个穷尽演示这些能力的参考应用、一个托管文档与 registry 的 VitePress 站点，以及可复用的抽象包。
 

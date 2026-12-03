@@ -1,16 +1,12 @@
-# Arcux
+# Acrux
 
-Arcux 是仓库与工作区的名字，承载一套在 Cloudflare Workers 上运行的全栈 CRUD 范式，以及它的参考应用、文档站和组件分发。本文件只定义项目特有的语言与边界，不记录实现或操作步骤。
+Acrux 是仓库与工作区的名字，承载一套在 Cloudflare Workers 上运行的全栈 CRUD 范式，以及它的参考应用、文档站和组件分发。本文件只定义项目特有的语言与边界，不记录实现或操作步骤。
 
 ## 身份与命名
 
-**Arcux**:
-本仓库与工作区的名字（`geektr-cloud/arcux`），指整个项目，不指单个包或组件。
-_Avoid_: 用 Acrux 指仓库
-
 **Acrux**:
-框架与分发物的品牌：`@acrux/core`、`@acrux/server`、`@acrux/ui`、`@acrux/eslint-config`、`@acrux/*` registry 命名空间，以及文档站展示的名字。它不指仓库本身。
-_Avoid_: 用 Arcux 指这些包
+词源为南十字座 α 星（Alpha Crucis）。既是仓库与工作区的名字（`geektr-cloud/acrux`），也是框架与 `@acrux/*` 分发品牌：`@acrux/core`、`@acrux/server`、`@acrux/ui`、`@acrux/eslint-config` 与 registry 命名空间，以及文档站展示的名字。
+_Avoid_: 把仓库名与包品牌拆成两个拼写；用 Acrux 指单个包或组件
 
 **kitchen-sink**:
 参考应用的架构层身份：目录 `apps/kitchen-sink`、workspace 包名和 `pnpm --filter` 目标。它存在的目的是穷尽演示 Acrux 的能力，并充当 acrux-ui 的 dogfood 宿主。

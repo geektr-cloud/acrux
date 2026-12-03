@@ -2,7 +2,7 @@
 
 shadcn-vue 组件 registry，以**源码分发**方式跨 app 复用 acrux-ui 组件。消费端落地后仍可改源码。
 
-> **文档状态**：本文描述已迁移到 v0 的当前源码与 manifest。组件层的目标规范见 [`docs/acrux-ui.md`](https://github.com/geektr-cloud/arcux/blob/main/docs/acrux-ui.md)；安装行为以当前源码与 manifest 为准，规范用于后续审计。
+> **文档状态**：本文描述已迁移到 v0 的当前源码与 manifest。组件层的目标规范见 [`docs/acrux-ui.md`](https://github.com/geektr-cloud/acrux/blob/main/docs/acrux-ui.md)；安装行为以当前源码与 manifest 为准，规范用于后续审计。
 
 ## 源与构建
 
@@ -65,7 +65,7 @@ npx shadcn-vue add @acrux/actions
 - 应用负责字体、明暗策略与 Tailwind 扫描。直接消费 workspace 源码时，在宿主 CSS 中用 `@source` 纳入 `packages/acrux-ui/src`。
 - 使用路由组件时由宿主注册 vue-router；使用模态组件时由宿主注册 vue-final-modal 并引入 `vue-final-modal/style.css`。
 - registry 不绑定 Web Font，组件本身不提供主题切换。
-- 完整规则见目标规范第 4 节与第 16 节：[`docs/acrux-ui.md`](https://github.com/geektr-cloud/arcux/blob/main/docs/acrux-ui.md)。
+- 完整规则见目标规范第 4 节与第 16 节：[`docs/acrux-ui.md`](https://github.com/geektr-cloud/acrux/blob/main/docs/acrux-ui.md)。
 - 二维码 quiet zone 的固定白底是颜色规则的显式功能例外，见规范 9.5。
 
 ## 五组与当前组件

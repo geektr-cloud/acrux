@@ -10,7 +10,7 @@
 - `packages/acrux-server/` — `@acrux/server`（CRUD / 分页 / cursor 路由工厂与 HTTP 工具）。
 - `packages/acrux-ui/` — `@acrux/ui`（五组应用组件、shadcn 基础原语与 registry manifest 的唯一权威源）。
 - `packages/eslint-config/` — 共享 ESLint flat config + Prettier 配置。
-- `apps/acme-hub/` — 被 `.gitignore` 排除的**独立仓库 checkout**，不是本仓库内容，有自己的 git / `AGENTS.md` / ADR。正常状态下 pnpm workspace 用 `!apps/acme-hub` 显式排除：它不进入根 lockfile，也不受根 `pnpm -r` 影响，依赖与命令都在独立仓库内处理。**临时例外**：本地源码依赖窗口内它纳入根 workspace（`pnpm-workspace.yaml` 去掉 `!apps/acme-hub`），以便 `workspace:*` 解析到本地 `@acrux/*`；此时它仍按独立仓库对待，不含在 arcux 的提交里。该例外持续到 `@acrux/*` 发布并切换 semver，届时恢复排除行。
+- `apps/acme-hub/` — 被 `.gitignore` 排除的**独立仓库 checkout**，不是本仓库内容，有自己的 git / `AGENTS.md` / ADR。正常状态下 pnpm workspace 用 `!apps/acme-hub` 显式排除：它不进入根 lockfile，也不受根 `pnpm -r` 影响，依赖与命令都在独立仓库内处理。**临时例外**：本地源码依赖窗口内它纳入根 workspace（`pnpm-workspace.yaml` 去掉 `!apps/acme-hub`），以便 `workspace:*` 解析到本地 `@acrux/*`；此时它仍按独立仓库对待，不含在 acrux 的提交里。该例外持续到 `@acrux/*` 发布并切换 semver，届时恢复排除行。
 
 生成物只通过对应命令重建，不手改：
 
