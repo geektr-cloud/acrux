@@ -12,7 +12,7 @@
     "test": "vitest",
     "test:run": "vitest run",
     "lint": "eslint --fix ./src ./server && prettier --write ./src ./server",
-    "deploy": "pnpm run build && wrangler deploy",
+    "deploy": "node -e \"console.log('Kitchen Sink / memos 永不部署；未执行任何部署操作。')\"",
     "cf-typegen": "wrangler types"
   },
   "prettier": "@acrux/eslint-config/prettier",

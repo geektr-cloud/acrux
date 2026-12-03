@@ -24,7 +24,8 @@
 
 包管理器 pnpm 11.5；Node `^22.12.0`、`^24.0.0` 或 `>=26.0.0`。根脚本委托给 app，或通过 `pnpm -r` 扇出。
 
-- `pnpm dev` / `pnpm build` / `pnpm preview` / `pnpm deploy` — kitchen-sink
+- `pnpm dev` / `pnpm build` / `pnpm preview` — kitchen-sink（仅本地验证）
+- **Kitchen Sink / memos 永不部署**：禁止根 `pnpm deploy`、`pnpm --filter kitchen-sink deploy`、对 memos 执行 `wrangler deploy`，以及为其创建生产 D1/KV、配置生产 secrets 或做生产 bootstrap。acrux-docs 可独立部署。
 - `pnpm type-check` — 所有包
 - `pnpm test` / `pnpm test:run` — Vitest（watch / 单次）；agent 用 `test:run`
 - `pnpm lint` — `eslint --fix` + `prettier --write`，会改写文件
@@ -81,7 +82,7 @@ routes.ts   Hono 路由；导入 @server/db，只在 server/index.ts 通过显�
 2. 同步 `server/core/<entity>/schema.ts`。
 3. `pnpm drizzle-kit generate`。
 4. `pnpm exec wrangler d1 execute main --local --file=drizzle/<migration>/migration.sql`。
-5. 部署前同命令加 `--remote`。
+5. Kitchen Sink / memos 永不部署，不执行 `--remote` 生产迁移或生产资源初始化。
 6. `pnpm type-check`。
 
 SQLite 注意：`ALTER TABLE ADD COLUMN ... NOT NULL DEFAULT '<literal>'` 可用；不能原地改列的 DEFAULT，需 `CREATE TABLE` → `INSERT … SELECT` → `DROP` → `RENAME`，并重建索引。
