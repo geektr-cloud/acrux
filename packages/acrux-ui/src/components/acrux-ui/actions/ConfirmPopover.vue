@@ -7,7 +7,7 @@ import { Spinner } from "../../ui/spinner";
 import { Icon, IconBtn, Text } from "../base";
 import type { ReferenceElement } from "reka-ui";
 import { Check, X } from "@lucide/vue";
-import type { Removal } from "@acrux/core";
+import type { ConfirmAction } from "./index";
 
 defineOptions({ inheritAttrs: false });
 
@@ -15,7 +15,7 @@ const props = withDefaults(
   defineProps<{
     anchor?: ReferenceElement;
     message: string;
-    ctx: Removal<unknown>;
+    ctx: ConfirmAction;
     confirmLabel?: string;
     cancelLabel?: string;
     errorText?: string;
@@ -61,6 +61,7 @@ const setOpen = (value: boolean) => {
 };
 
 const submit = async () => {
+  if (status.value.loading) return;
   attempted.value = true;
   await props.ctx[1]();
   // useAsyncState 会吞掉异常并写入 status.error；仅无错误时视为删除成功。

@@ -1,7 +1,9 @@
 import type { ReferenceElement } from "reka-ui";
 import { computed, defineComponent, h, ref, watch } from "vue";
 import _ConfirmPopover from "./ConfirmPopover.vue";
-import type { BaseData, BaseId, UseRemoval } from "@acrux/core";
+import type { AsyncStatus, BaseData, BaseId, Removal, UseRemoval } from "@acrux/core";
+
+export type ConfirmAction = readonly [status: AsyncStatus, execute: () => Promise<void>] | Removal<unknown>;
 
 export { useFormModel } from "./utils";
 export type { FormModelComponent, FormModelEmits, FormModelLoader, FormModelProps, UseFormModelOptions } from "./utils";
