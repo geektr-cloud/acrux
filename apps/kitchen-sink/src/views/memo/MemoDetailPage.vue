@@ -141,15 +141,21 @@ const transformAttachment = (a: attachment.Attachment) => ({
     @retry="onRetry"
   >
     <template #actions>
-      <template v-if="item && auth.authenticated">
-        <IconBtn :icon="Edit" variant="secondary" aria-label="编辑 memo" title="编辑 memo" @click="onEdit" />
-        <RemovalButton
-          :ctx="removal"
-          message="确定删除此 memo？不可恢复。"
-          trigger-label="删除 memo"
-          @removed="onRemoved"
-        />
-      </template>
+      <IconBtn
+        v-if="item && auth.authenticated"
+        :icon="Edit"
+        variant="secondary"
+        aria-label="编辑 memo"
+        title="编辑 memo"
+        @click="onEdit"
+      />
+      <RemovalButton
+        v-show="item && auth.authenticated"
+        :ctx="removal"
+        message="确定删除此 memo？不可恢复。"
+        trigger-label="删除 memo"
+        @removed="onRemoved"
+      />
     </template>
 
     <template v-if="item">
