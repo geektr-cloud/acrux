@@ -51,7 +51,7 @@ npx shadcn-vue add @acrux/actions
 以下是当前 manifest 声明的直接依赖。安装时由 shadcn-vue 写入消费端，源码不会在运行时从 registry 拉取。
 
 - `base`：npm `cn`、`reka-ui`、`class-variance-authority`、`@lucide/vue`；registry `button`、`separator`。
-- `display`：npm `cn`、`date-fns`、`qrcode`、`@types/qrcode`、`vue-final-modal`、`vue-router`、`@lucide/vue`；registry `@acrux/base`、`alert`、`badge`、`card`、`collapsible`、`spinner`。
+- `display`：npm `cn`、`date-fns`、`qrcode`、`@types/qrcode`、`vue-final-modal`、`vue-router`、`@lucide/vue`；registry `@acrux/base`、`alert`、`badge`、`button`、`card`、`collapsible`、`spinner`。
 - `fields`：npm `cn`、`reka-ui`、`@acrux/core`、`@lucide/vue`；registry `@acrux/base`、`button`、`input`、`popover`、`select`、`skeleton`、`textarea`。
 - `page`：npm `cn`、`vue-router`、`@lucide/vue`；registry `@acrux/base`、`button`、`empty`、`skeleton`。
 - `actions`：npm `cn`、`reka-ui`、`@acrux/core`、`vue-final-modal`、`@lucide/vue`；registry `@acrux/base`、`@acrux/display`、`button`、`card`、`field`、`popover`、`spinner`。
@@ -82,6 +82,7 @@ npx shadcn-vue add @acrux/actions
 - `VSeparator` — 竖分隔，包装基础 `separator`。
 - `EmptyValue` — 普通空值的统一 `—` 占位，不可选中且光标显示 `not-allowed`。
 - `Text` — 单一动态原生根的紧凑语义排版；完整变体为 `h1` / `h2` / `h3` / `h4` / `section` / `subsection` / `body` / `lead` / `large` / `small` / `muted` / `blockquote` / `list` / `inlineCode`，默认 `body` / `p`，`as` 可覆盖标签。`section` 默认 `h2`、使用 14px medium，负责卡片/区块标题；`subsection` 默认 `h3`、使用 12px medium，负责子区块/小型标题；更低一级的 14px 区块标题用 `section as="h3"`。既有 `h1`–`h4` 保持 24 / 20 / 18 / 16px semibold；正文与 muted 为 `text-xs leading-relaxed`，inline code 方角并使用 `bg-muted font-mono`，list 保留 `ul` / `li` 语义；不依赖 typography 插件。
+- `createAsyncLoaderRetry` — 为 `defineAsyncComponent` 提供错误后的 loader 重试与局部边界重建，配合 `AsyncError` 使用。
 
 ### display
 
@@ -94,12 +95,13 @@ npx shadcn-vue add @acrux/actions
 - `MultiLine` — 多行文本。
 - `DateFormatter` — 日期、时间与相对时间。
 - `Pem` — PEM 指纹、展开，以及可选的复制 / 下载。
-- `QrBtn` — 二维码按钮，内部懒加载 `QrModal`；白底规则见规范 9.5。
+- `QrBtn` — 二维码按钮，内部懒加载 `QrModal`；白底规则见规范 9.5。动态模态或打开失败会显示可访问错误，可重试。
 - `Token` — 掩码 token、复制与可选轮换。
 - `UUID` — UUID 截短与复制。
 - `CodeBlock` — 只读代码块（无语法高亮），可选复制、折叠、换行与最大高度。
 - `Disclosure` — 基于 Collapsible 的折叠内容，支持受控展开状态。
 - `Notice` — 基于 `ui/alert` 的状态提示，`info` / `success` / `warning` / `error` 四 tone；`filled` 默认 `false`，需要轻微区块强调时可开启对应状态色的 `/1` 淡背景。
+- `AsyncError` — 基于 error `Notice` 的异步错误与重试按钮，保留具体 loader 给调用方。
 
 `CopyBtn` 与 `VSeparator` 已移到 `base`，display 内部从兄弟 barrel `../base` 导入，不再属于本组文件。
 
@@ -127,7 +129,7 @@ npx shadcn-vue add @acrux/actions
 - `FormShell` — 原生表单外壳，统一字段分组、标题、保存失败 Notice、保存 / 取消底栏与 `w-full max-w-md` 自适应宽度；校验或保存失败不关闭，成功与取消都 emit `close`。
 - `RemovalButton` — 删除确认按钮，`message` 必填，成功后 emit `removed`。
 - `ConfirmPopover` / `useConfirmPopover` — 行内锚定确认。
-- `useFormModel` — 接收异步表单 loader（`() => import("./XxxEditor.vue")`），返回 create / update；表单通过 `close` 事件交回关闭意图，模态不自行导航；可选 `onClosed` 在模态关闭后回调。
+- `useFormModel` — 接收异步表单 loader（`() => import("./XxxEditor.vue")`），返回 create / update；表单通过 `close` 事件交回关闭意图，模态不自行导航；可选 `onClosed` 在模态关闭后回调；异步 loading / error / retry 文案可覆盖。
 - `Stepper` / `createStepperState` — 有门禁的单面板分步流程；保留已解锁阶段返回、折叠摘要、原生 heading / button 语义与标题聚焦，调用方只提供当前步骤内容。
 
 ## 关键公共 API
@@ -137,11 +139,12 @@ npx shadcn-vue add @acrux/actions
 - `CodeBlock`：`value` / `label` / `copy` / `collapsible` / `defaultExpanded` / `wrap` / `maxHeight` / `copyLabel` / `expandLabel` / `collapseLabel`；折叠时默认收起，`defaultExpanded` 只作初始值、之后由用户交互维护状态；空值展开仍有有效 `aria-controls` 目标且不显示复制按钮，`pre` 可聚焦滚动。
 - `Disclosure`：`summary: string` 必填，`v-model:open: boolean` 默认 `false`，默认 slot 为内容；`class` 与 attrs 落到 Collapsible Root，不增加标题或动画配置矩阵。
 - `Notice`：`tone` / `filled` / `title` / `role`，slots `default` / `actions`；`filled` 默认 `false`（透明背景），`true` 使用对应状态色的 `/1` 淡背景；`error` 默认 `role="alert"`，其余默认 `role="status"`；actions 走文档流网格行，窄容器不覆盖正文。
+- `AsyncError`：`error?: unknown` / `title?: string` / `retryLabel?: string`，emits `retry`；默认显示“加载失败”与“重试”，错误详情作为正文。
 - `PageEntry`：emits `create`、`retry`；slots `actions`、`skeleton`、`error`、`empty`、默认内容。标题、描述与各状态文案均可通过 props 覆盖。
 - `PageDetail`：emits `retry`；slots `actions`、`skeleton`、`error`、`empty`、默认内容。`title` 必填，`empty` 控制空态；`backTo` / `backLabel` 传内部 `BackButton`。
 - `FormShell`：`title` / `status` / `submit` 必填，`validate` 可选；默认 slot 放字段，emits 只有 `close`。文案 props 为 `saveLabel` / `savingLabel` / `cancelLabel` / `errorTitle` / `unknownErrorText`；原生 submit 依次执行校验、提交和 `status.error` 检查，pending / loading 禁止重复操作。
 - `RemovalButton`：`message: string` 必填，`ctx: Removal<T>` 直接接 `useRemoval` 元组；成功后 emit `removed`，返回与刷新由调用方决定。
-- `useFormModel`：第一个参数是异步表单 loader，而非已加载组件；返回 `create` / `update`，表单通过 `close` 事件关闭；可选 `onClosed` 在关闭后回调，供调用方刷新数据。
+- `useFormModel`：第一个参数是异步表单 loader，而非已加载组件；返回 `create` / `update`，表单通过 `close` 事件关闭；可选 `onClosed` 在关闭后回调，供调用方刷新数据。`loadingText` / `errorText` / `retryLabel` 覆盖异步状态文案；重试只重跑 loader 与异步边界。
 - `Stepper`：`items` 为 `{ id, title, summary?, disabled? }[]`，`v-model` 为 `{ current, furthest }`；默认 slot 接收 `{ item, continue }`。`createStepperState(initialStep)` 用于初始化及输入失效后的状态重建，组件不推断业务失效；未来步骤和 `disabled` 项不可打开，已解锁步骤可返回，非活动 panel 不挂载。
 
 ## 公共与内部边界

@@ -190,6 +190,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 
 - quiet zone 固定白底，是第 4.2 节颜色规则的显式功能例外；二维码保持方角，其余区域仍只用语义 token。
 - 实现建议：先由 `qrcode` 生成 data URL，再用 `<img>` 呈现，不复制 canvas 绘制逻辑。
+- `QrBtn` 在触发按钮旁提供可见 loading status；chunk 加载失败会结束未完成的 modal 打开流程，与 `modal.open()` 拒绝一样以局部 `role="alert"` 显示错误。后续点击重试打开与 loader，不刷新页面；`retryLabel` 可覆盖重试文案。
 
 ### 9.6 实体选择
 
@@ -208,6 +209,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - `Notice` 基于 `ui/alert` 默认 variant；`info` / `success` / `warning` / `error` 分别使用 `info` / `success` / `warning` / `destructive` 语义 token。四种 tone 均使用低透明度状态色边框，状态色只落在图标与 title，description 保持 `muted-foreground`；无 title 时仍由不同图标与边框表达状态。`filled?: boolean` 默认 `false`，背景透明；仅在需要轻微区块强调时设 `filled`，使用对应状态色的 `/1` 背景，不恢复 error 特有的重背景。`/ui` 用单个 Switch 对四种 tone 提供 filled dogfood。
 - `Notice` 的默认 `role`：`error` 为 `alert`，其余为 `status`，调用方可显式覆盖。
 - `Notice` 的 actions 在组件内以文档流网格行展示（不使用 AlertAction 的绝对定位），窄容器下与标题、描述不重叠，多按钮允许换行。
+- `AsyncError` 复用 `Notice` 的 error tone 与 `role="alert"`，接收 `error` / `title` / `retryLabel` 并 emit `retry`；用于异步加载失败，不接管具体 loader。
 
 ## 10. 页面外壳
 
@@ -230,7 +232,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - `FormShell` 接收 `title`、`status`、`submit` 与可选 `validate`，默认 slot 只放字段；保存、取消文案与错误文案可通过 props 覆盖。成功与取消都 emit `close`，编辑器对父级的 `id` / `close` 接口不变。
 - `FormShell` 用原生 `form` 的 submit 事件执行 `validate`（未提供则跳过）→ `submit` → `status.error` 检查；`novalidate` 让现有 schema / 外部字段错误保持为唯一校验入口。校验失败、保存失败或命令抛错时不关闭；本地 pending 与 `status.loading` 同时阻止重复提交，保存为 `type="submit"`，取消为 `type="button"`。
 - `FormShell` 拥有 `FieldSet` / `FieldGroup`、标题、保存失败 `Notice` 与底栏；根为自适应 `w-full max-w-md`，字段组合仍由页面决定。`useFormModel` 只负责模态生命周期。
-- `useFormModel` 的 `id` / `close` 显式类型化；模态不推断业务路由，也不在内部自动跳转；调用方可在 `onClosed` 中刷新详情与关联，避免二次编辑 seed 旧值。
+- `useFormModel` 的 `id` / `close` 显式类型化；模态不推断业务路由，也不在内部自动跳转；调用方可在 `onClosed` 中刷新详情与关联，避免二次编辑 seed 旧值。异步表单加载中显示 status，失败显示局部 alert 与重试；`loadingText` / `errorText` / `retryLabel` 可覆盖文案，重试只重跑 loader 和异步边界，不重置已打开的表单内容。
 - `Stepper` 的 `items` 按顺序提供 `{ id, title, summary?, disabled? }`；`v-model` 是 `{ current, furthest }`，分别表示唯一展开项与当前有效输入下最远已解锁项。调用方用 `createStepperState(initialStep)` 初始化，并在输入失效时重建状态；组件不推断业务输入是否失效。
 - `Stepper` 的默认作用域 slot 只接收 `{ item, continue }` 并渲染当前步骤内容；`continue` 进入紧邻的下一可用步骤。组件拥有编号、`h2` 内原生 button、`aria-current` / `aria-expanded` / `aria-controls`、折叠摘要、四态 `data-state`、未来与调用方禁用项、互斥且非活动不挂载的 panel、已解锁返回与标题聚焦；不增加方向键或 roving tabindex，chevron 尊重 reduced motion。
 

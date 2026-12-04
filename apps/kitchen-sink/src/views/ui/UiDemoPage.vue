@@ -4,6 +4,7 @@ import { PageEntry, BackButton } from "@acrux/ui/page";
 import { CopyBtn, Icon, IconBtn, Text, VSeparator } from "@acrux/ui/base";
 import { RemovalButton, useFormModel } from "@acrux/ui/actions";
 import {
+  AsyncError,
   CodeBlock,
   CopyTag,
   DataItem,
@@ -73,6 +74,8 @@ const selectedOption = ref<string | null>("a");
 const fieldsDisabled = ref(false);
 const disclosureOpen = ref(true);
 const noticeFilled = ref(false);
+const asyncErrorVisible = ref(true);
+const asyncDemoError = new Error("示例：异步分块请求超时");
 
 type DemoEntity = { id: string; name: string; description: string };
 const entityItems: DemoEntity[] = [
@@ -271,6 +274,14 @@ const { create: openCreate, update: openUpdate } = useFormModel(() => import("./
                 <Button size="sm" variant="ghost">查看日志</Button>
               </template>
             </Notice>
+            <AsyncError
+              v-if="asyncErrorVisible"
+              :error="asyncDemoError"
+              title="异步内容加载失败"
+              retry-label="重新加载"
+              @retry="asyncErrorVisible = false"
+            />
+            <Notice v-else tone="success" title="重试完成">异步错误示例已恢复。</Notice>
           </div>
         </CardContent>
       </Card>
