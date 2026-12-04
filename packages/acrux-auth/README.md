@@ -452,7 +452,7 @@ PASSKEY_PUBLIC_KEY="<register 返回的 public_key，未填充 base64url COSE>"
 
 ## OpenPGP 授权 Passkey 注册
 
-在静态 `PASSKEY_*` 之外，用 OpenPGP detached 签名授权新的 Passkey 凭据。用户先匿名创建 Passkey，再用 PGP 私钥签署一条包含 credential 的消息；服务端验签通过后把凭据加入同一个 per-isolate store。动态凭据不保存 username、不绑定账户，也不落库。
+在静态 `PASSKEY_*` 之外，用 OpenPGP detached 签名授权新的 Passkey 凭据。用户先匿名创建 Passkey，再用 PGP 私钥签署一条包含 credential 的消息。默认 `store` 模式在验签通过后把凭据加入同一个 per-isolate store；`completeRegistration` 模式把最终登记交给宿主，可接 D1 等外部持久化。两种模式都不写 session，包本身也不保存 username 或账户关系。
 
 OpenPGP 只在 `@acrux/auth/server` 值导入；SPA 只拿 `PubKeyClient`、client-safe proof message helper 与公开纯类型，不会打包 `openpgp`。
 
@@ -538,11 +538,33 @@ app.route(
 );
 ```
 
+需要宿主持久化或额外登记门禁时，用 `completeRegistration` 替换 `store`：
+
+```ts
+createPubKeyPasskeyRoutes({
+  resolver,
+  publicOrigin: env.PUBLIC_ORIGIN,
+  completeRegistration: async ({ credential, metadata, proof }) => {
+    // legacy proof 可用解析后的 username 做宿主门禁；不要重新解析原始 message。
+    if (!("username" in proof) || proof.username !== "root") return "forbidden";
+
+    const persisted = await credentials.persist(credential);
+    if (persisted === "conflict") return "conflict";
+    if (metadata) await credentialMetadata.persist(credential.id, metadata);
+    return "registered";
+  },
+});
+```
+
+`store` 与 `completeRegistration` 在类型上互斥；同时提供或都未提供也会在启动时抛错。回调只在 Origin、JSON、请求体、metadata、proof、PGP 验签及 canonical base64url / COSE 公钥校验全部通过后执行，并在成功响应前被 `await`。输入只包含转换后的 `credential: { id, publicKey }`、可选 `metadata` 和当前 `proofMode` 对应的 parsed proof；宿主不需要克隆请求或再次解析 body / proof。
+
+回调返回 `"registered"` / `"conflict"` / `"forbidden"`，分别映射为 200 / 409 / 403；throw 或 reject 统一映射为通用 500。回调返回状态而不是 `Response`，持久化与异常语义由宿主掌握。默认 `store` 分支不变：同 id 同 key 幂等，同 id 异 key 为 409，其他 `store.add` 异常仍为 400。
+
 | 方法   | 路径        | 鉴权              | 说明                                                                        |
 | ------ | ----------- | ----------------- | --------------------------------------------------------------------------- |
 | `GET`  | `/keys`     | 公开              | `{ status, keys }`，始终 200；`status` 为 resolver 状态                     |
 | `POST` | `/refresh`  | 公开，但必须同源  | 重新解析并返回 `{ status, keys }`；来源不符 403，解析失败 502（旧缓存保留） |
-| `POST` | `/register` | 公开，同源 + JSON | 验签并加入 store，成功 `{ registered: true, id }`                           |
+| `POST` | `/register` | 公开，同源 + JSON | 验签后加入 store 或等待 completion，成功 `{ registered: true, id }`         |
 
 未配置信任起点时，app 可以挂载一个统一返回 JSON 404 的 disabled 子应用。不要只依赖“路由未匹配 → 404”：SPA 兜底路由可能把未匹配的 `GET` 变成 HTML 200，前端无法区分“未配置”和加载失败。
 
@@ -559,9 +581,9 @@ app.route(
 
 `proofMode: "credential-only"` 时 `message` 改为 `<uuidv7>:<credential.id>:<credential.public_key>`，不包含 username。默认 `"username"` 保持上面的 legacy 格式，两种格式不会互相接受。
 
-顶层可附加 `metadata?: PasskeyRegistrationMetadata`。服务端 strict 校验其 UUID（含全零 AAGUID）、非空限长 `fmt`、uint32 `counter`、有限数量与长度的 `transports`，并要求 `backup_eligible` 与 `device_type` 一致、`backed_up` 只在可备份时允许为 `true`。`credential` 仍严格只有 `{ id, public_key }`；`metadata` 不进入 proof message、验签或 `store.add`，只作为通过校验的请求字段供调用方克隆与解析。
+顶层可附加 `metadata?: PasskeyRegistrationMetadata`。服务端 strict 校验其 128-bit AAGUID 外形（含全零及非 RFC UUID version / variant 值）、非空限长 `fmt`、uint32 `counter`、有限数量与长度的 `transports`，并要求 `backup_eligible` 与 `device_type` 一致、`backed_up` 只在可备份时允许为 `true`。`credential` 仍严格只有 `{ id, public_key }`；`metadata` 不进入 proof message、验签或 `store.add`。store 分支忽略它，completion 分支把同一份已校验数据传给宿主。
 
-状态码：`400` 请求体 / 消息格式无效，`401` 签名或消息后缀不匹配，`403` 来源不符，`409` 同 credential id 携带不同 public key，`410` 消息过期，`413` 请求体过大，`415` 非 JSON，`500` 内部错误，`502` refresh 失败，`503` 公钥尚未就绪。
+状态码：`400` 请求体 / 消息格式 / 凭据编码无效，`401` 签名或消息后缀不匹配，`403` 来源不符或 completion 拒绝，`409` store 检测到同 id 不同 public key 或 completion 返回冲突，`410` 消息过期，`413` 请求体过大，`415` 非 JSON，`500` 内部错误或 completion 异常，`502` refresh 失败，`503` 公钥尚未就绪。
 
 ### 客户端传输
 
@@ -617,8 +639,8 @@ const credentialOnlyMessage = buildPubKeyCredentialProofMessage(uuid, credential
 - UUIDv7 内嵌的 48 bit 毫秒时间就是 Message Timestamp：允许最多 60 秒未来偏移，最多回溯 5 分钟，超窗返回 410。
 - 同一个 60 秒未来偏移也用于容忍 OpenPGP 签名创建时间；当前 key 的 revoked / expiry 状态仍按真实 `now` 判断，不因容忍放宽。
 - 消息不允许换行；username 非空且 ≤ 256 字符；请求体 ≤ 64 KiB，message ≤ 8192 字符，signature ≤ 16 KiB。
-- **没有服务端 pending 状态**：有效窗口内同一消息可以被重放。credential id 是幂等键——同 id 同 public key 重复注册返回成功但不新增，同 id 不同 public key 返回 409。
-- 凭据只存在于当前 isolate 内存，不保存 username，不与 session 或账户绑定；重启 / 部署 / isolate 漂移后失效，需要重新授权。多 isolate 部署下不同实例的凭据集合可能不一致。
+- **没有服务端 pending 状态**：有效窗口内同一消息可以被重放。默认 store 以 credential id 为幂等键——同 id 同 public key 重复注册返回成功但不新增，同 id 不同 public key 返回 409；completion 分支由宿主实现同等持久化与幂等策略。
+- 默认 store 的凭据只存在于当前 isolate 内存，不保存 username，不与 session 或账户绑定；重启 / 部署 / isolate 漂移后失效，需要重新授权。多 isolate 部署下不同实例的凭据集合可能不一致。completion 分支是否持久化、何时对登录生效由宿主决定。
 
 ### 与匿名 attestation 配合
 
@@ -632,7 +654,7 @@ createPasskeyRoutes({ /* ... */ store, allowAnonymousRegistration: true });
 1. 浏览器调用 `registerPasskey()`：`POST /register/options` → `navigator.credentials.create` → `POST /register/verify`。匿名路径只返回 `{ id, public_key, metadata }`，不写 session、不加入 store。
 2. 前端用 UUIDv7 实现生成 UUID，按宿主选择的 proof mode 调用 `buildPubKeyProofMessage`（legacy）或 `buildPubKeyCredentialProofMessage`（credential-only）组出消息，展示 `PubKeyClient` 的 gpg 命令。
 3. 用户在本地生成 detached armor 签名并粘贴。
-4. `POST /register` 验签；成功才把凭据加入 store。
+4. `POST /register` 验签；默认模式成功才把凭据加入 store，completion 模式则等待宿主确认登记。
 
 `attestationType: "none"` 的匿名 attestation 不证明客户端持有 Passkey 私钥，也不构成授权；它只是把 credential id 与 public key 交给后续步骤。唯一授权是 PGP 签名同时绑定该 credential id 与 public key，验签通过后凭据才生效。`allowAnonymousRegistration` 默认 `false`，未配置 PGP 信任起点时不要开启。
 
@@ -641,7 +663,7 @@ createPasskeyRoutes({ /* ... */ store, allowAnonymousRegistration: true });
 - `INITIAL_PUBLIC_KEY` 是单一信任起点：谁控制对应私钥，谁就能注册 Passkey；没有多用户、撤销列表或按来源分权。
 - `POST /refresh` 匿名可调用且没有内置限流，可被用来反复触发外部解析请求；singleflight 只合并并发。
 - 无 pending / 一次性 nonce，签名在 5 分钟窗口内可重放；幂等只覆盖 credential id。
-- 动态凭据不持久化，也不提供列表、删除或轮换接口；轮换只能等 isolate 重启或重新授权。
+- 默认 store 的动态凭据不持久化，包也不提供列表、删除或轮换接口；轮换只能等 isolate 重启或重新授权。需要这些能力的宿主使用 completion 自行实现。
 - 远端公钥来源依赖第三方可用性；解析失败不影响 Worker 启动，但会让 `GET /keys` 的 `status` 为 `error`。
 
 ## OIDC / OAuth

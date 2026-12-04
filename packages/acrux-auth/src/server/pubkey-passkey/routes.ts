@@ -1,6 +1,6 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
-import { passkeyRegistrationMetadataSchema } from "../../passkey-metadata";
+import { passkeyRegistrationMetadataSchema, type PasskeyRegistrationMetadata } from "../../passkey-metadata";
 import {
   parsePubKeyCredentialProofMessage,
   parsePubKeyProofMessage,
@@ -8,6 +8,8 @@ import {
   PUBKEY_PROOF_CREDENTIAL_PUBLIC_KEY_MAX_LENGTH,
   PUBKEY_PROOF_MESSAGE_MAX_LENGTH,
   PubKeyProofError,
+  type ParsedPubKeyCredentialProofMessage,
+  type ParsedPubKeyProofMessage,
   type PubKeyProofMode,
 } from "../../pubkey-proof";
 import type {
@@ -17,6 +19,7 @@ import type {
   PubKeyPasskeyRegisterResponse,
 } from "../../pubkey-types";
 import { hasJsonContentType, hasSameOrigin, parsePublicOrigin } from "../http";
+import { parsePasskeyCredential, type PasskeyCredentialConfig } from "../passkey/config";
 import { PasskeyCredentialConflictError, type PasskeyCredentialStore } from "../passkey/store";
 import { PubKeyError } from "../pubkey/errors";
 import type { PubKeyResolver } from "../pubkey/resolver";
@@ -51,11 +54,24 @@ export interface PubKeyPasskeyErrorResponse {
   error: string;
 }
 
-export interface PubKeyPasskeyRoutesOptions {
+export type PubKeyPasskeyCompletionResult = "registered" | "conflict" | "forbidden";
+
+export interface PubKeyPasskeyCompletionInput {
+  /** 已从请求的 public_key 转换一次的宿主凭据格式。 */
+  credential: PasskeyCredentialConfig;
+  /** 通过严格边界校验的可选登记元数据；未提供时保持缺省。 */
+  metadata?: PasskeyRegistrationMetadata;
+  /** 与当前 proofMode 对应、已完成 credential 绑定与时间窗校验的 proof。 */
+  proof: ParsedPubKeyProofMessage | ParsedPubKeyCredentialProofMessage;
+}
+
+export type PubKeyPasskeyCompleteRegistration = (
+  input: PubKeyPasskeyCompletionInput,
+) => Promise<PubKeyPasskeyCompletionResult>;
+
+export type PubKeyPasskeyRoutesOptions = {
   /** per-isolate 公钥解析与缓存控制器。 */
   resolver: PubKeyResolver;
-  /** 注册成功后的内存 Passkey 凭据集合。 */
-  store: PasskeyCredentialStore;
   /** 反向代理后的公开 origin；未配置时使用请求 origin。 */
   publicOrigin?: string;
   /**
@@ -63,7 +79,18 @@ export interface PubKeyPasskeyRoutesOptions {
    * 显式配置 `credential-only` 后只接受 `${uuidv7}:${id}:${public_key}`。
    */
   proofMode?: PubKeyProofMode;
-}
+} & (
+  | {
+      /** 注册成功后的内存 Passkey 凭据集合。 */
+      store: PasskeyCredentialStore;
+      completeRegistration?: never;
+    }
+  | {
+      store?: never;
+      /** 验签与凭据校验通过后，由宿主完成持久化或登记门禁。 */
+      completeRegistration: PubKeyPasskeyCompleteRegistration;
+    }
+);
 
 type ErrorStatus = 400 | 401 | 403 | 409 | 410 | 413 | 415 | 500 | 502 | 503;
 
@@ -103,11 +130,13 @@ const parseRegisterBody = async (c: Context): Promise<ParsedRegisterBody> => {
  *
  * - `GET /keys` 与 `POST /refresh` 公开；refresh 只要求同源，匿名调用是有意接受的风险。
  * - `POST /register` 只做 detached signature 验签，不保存 pending、不写 session、
- *   不保存 username。成功后把 credential 加入内存 store：同 id 同 key 幂等，
- *   同 id 不同 key 返回 409。
+ *   不保存 username。成功后加入内存 store，或等待宿主的 completeRegistration。
  */
 export const createPubKeyPasskeyRoutes = (options: PubKeyPasskeyRoutesOptions) => {
-  const { resolver, store } = options;
+  const { resolver, store, completeRegistration } = options;
+  if (Boolean(store) === Boolean(completeRegistration)) {
+    throw new Error("createPubKeyPasskeyRoutes: provide exactly one of store or completeRegistration");
+  }
   const publicOrigin = parsePublicOrigin(options.publicOrigin);
   const proofMode = options.proofMode ?? "username";
   if (proofMode !== "username" && proofMode !== "credential-only") {
@@ -153,8 +182,9 @@ export const createPubKeyPasskeyRoutes = (options: PubKeyPasskeyRoutesOptions) =
       // refresh 期间 status 为 loading、失败后为 error，但只要还有旧缓存就继续服务。
       if (keys.length === 0) return errorResponse(c, 503, "Service Unavailable");
 
+      let proof: PubKeyPasskeyCompletionInput["proof"];
       try {
-        parseProof(body.message, body.credential);
+        proof = parseProof(body.message, body.credential);
       } catch (cause) {
         if (cause instanceof PubKeyProofError) {
           if (cause.code === "outside-time-window") return errorResponse(c, 410, "Gone");
@@ -179,17 +209,51 @@ export const createPubKeyPasskeyRoutes = (options: PubKeyPasskeyRoutesOptions) =
       }
       if (!verified) return errorResponse(c, 401, "Unauthorized");
 
-      try {
-        const credential = store.add({
-          id: body.credential.id,
-          publicKey: body.credential.public_key,
-        });
-        return c.json({ registered: true, id: credential.id } satisfies PubKeyPasskeyRegisterResponse);
-      } catch (cause) {
-        if (cause instanceof PasskeyCredentialConflictError) return errorResponse(c, 409, "Conflict");
-        // store 还会校验 canonical base64url 与 COSE public key。
-        return errorResponse(c, 400, "Bad Request");
+      const credential = {
+        id: body.credential.id,
+        publicKey: body.credential.public_key,
+      };
+
+      if (completeRegistration) {
+        try {
+          // completion 分支没有 store.add 代为校验，成功前必须完成相同边界检查。
+          parsePasskeyCredential(credential);
+        } catch {
+          return errorResponse(c, 400, "Bad Request");
+        }
+
+        let result: PubKeyPasskeyCompletionResult;
+        try {
+          result = await completeRegistration({
+            credential,
+            proof,
+            ...(body.metadata === undefined ? {} : { metadata: body.metadata }),
+          });
+        } catch {
+          return errorResponse(c, 500, "Internal Server Error");
+        }
+
+        if (result === "registered") {
+          return c.json({ registered: true, id: credential.id } satisfies PubKeyPasskeyRegisterResponse);
+        }
+        if (result === "conflict") return errorResponse(c, 409, "Conflict");
+        if (result === "forbidden") return errorResponse(c, 403, "Forbidden");
+        return errorResponse(c, 500, "Internal Server Error");
       }
+
+      if (store) {
+        try {
+          const registered = store.add(credential);
+          return c.json({ registered: true, id: registered.id } satisfies PubKeyPasskeyRegisterResponse);
+        } catch (cause) {
+          if (cause instanceof PasskeyCredentialConflictError) return errorResponse(c, 409, "Conflict");
+          // 默认 store 的非冲突异常继续保持原有 400 语义。
+          return errorResponse(c, 400, "Bad Request");
+        }
+      }
+
+      // 启动时的互斥检查保证不会到达这里。
+      return errorResponse(c, 500, "Internal Server Error");
     });
 };
 

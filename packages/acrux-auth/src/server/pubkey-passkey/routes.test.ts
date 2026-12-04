@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import {
   buildPubKeyCredentialProofMessage,
   buildPubKeyProofMessage,
+  parsePubKeyCredentialProofMessage,
+  parsePubKeyProofMessage,
   PUBKEY_PROOF_MESSAGE_MAX_LENGTH,
   PUBKEY_PROOF_USERNAME_MAX_LENGTH,
   type PubKeyProofMode,
@@ -14,7 +16,12 @@ import { alice, bob, signDetached, type KeyFixture } from "../pubkey/fixtures";
 import { createPubKeyResolver, type PubKeyResolver, type PubKeyResolverStatus } from "../pubkey/resolver";
 import { resolvePubKey } from "../pubkey/resolve";
 import { createPasskeyCredentialStore, type PasskeyCredentialStore } from "../passkey/store";
-import { createPubKeyPasskeyRoutes, type PubKeyPasskeyKeysResponse, type PubKeyPasskeyRegisterRequest } from "./routes";
+import {
+  createPubKeyPasskeyRoutes,
+  type PubKeyPasskeyCompleteRegistration,
+  type PubKeyPasskeyKeysResponse,
+  type PubKeyPasskeyRegisterRequest,
+} from "./routes";
 
 const CREDENTIAL_ID = "cmVnaXN0ZXJlZC1jcmVkZW50aWFs";
 const SECOND_CREDENTIAL_ID = "c2Vjb25kLWNyZWRlbnRpYWw";
@@ -124,6 +131,27 @@ const createApp = async (
     }),
   );
   return { app, resolver, store };
+};
+
+const createCompletionApp = async (
+  completeRegistration: PubKeyPasskeyCompleteRegistration,
+  options: {
+    resolver?: PubKeyResolver;
+    publicOrigin?: string;
+    proofMode?: PubKeyProofMode;
+  } = {},
+) => {
+  const resolver = options.resolver ?? (await realResolver());
+  const app = new Hono().route(
+    "/proof",
+    createPubKeyPasskeyRoutes({
+      resolver,
+      completeRegistration,
+      publicOrigin: options.publicOrigin,
+      proofMode: options.proofMode,
+    }),
+  );
+  return { app, resolver };
 };
 
 const endpoint = (path: string): string => `http://localhost/proof${path}`;
@@ -657,6 +685,176 @@ describe("pubkey passkey POST /register", () => {
     expect(invalidPublicKey.status).toBe(400);
     expect(invalidId.status).toBe(400);
     expect(store.list()).toEqual([]);
+  });
+});
+
+describe("pubkey passkey registration completion", () => {
+  it("awaits completion and passes the converted credential, metadata and parsed proof from the verified request", async () => {
+    const { aliceKey } = await fixtures();
+    let notifyStarted!: () => void;
+    const started = new Promise<void>((resolve) => {
+      notifyStarted = resolve;
+    });
+    let finish!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const completeRegistration = vi.fn<PubKeyPasskeyCompleteRegistration>(async () => {
+      notifyStarted();
+      await gate;
+      return "registered";
+    });
+    const { app } = await createCompletionApp(completeRegistration);
+    const { body, message } = await createProof(aliceKey, { username: "root" });
+
+    let settled = false;
+    const pending = postJson(app, "/register", { ...body, metadata: registrationMetadata }).then((response) => {
+      settled = true;
+      return response;
+    });
+    await started;
+
+    expect(settled).toBe(false);
+    expect(completeRegistration).toHaveBeenCalledTimes(1);
+    expect(completeRegistration.mock.calls[0]?.[0]).toEqual({
+      credential: { id: CREDENTIAL_ID, publicKey: CREDENTIAL_PUBLIC_KEY },
+      metadata: registrationMetadata,
+      proof: parsePubKeyProofMessage(message, body.credential),
+    });
+    expect(completeRegistration.mock.calls[0]?.[0].proof).toMatchObject({ username: "root" });
+
+    finish();
+    const response = await pending;
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ registered: true, id: CREDENTIAL_ID });
+  });
+
+  it("maps conflict and forbidden completion results without exposing implementation details", async () => {
+    const { aliceKey } = await fixtures();
+    const cases = [
+      { result: "conflict" as const, status: 409, error: "Conflict" },
+      { result: "forbidden" as const, status: 403, error: "Forbidden" },
+    ];
+
+    for (const testCase of cases) {
+      const completeRegistration = vi.fn<PubKeyPasskeyCompleteRegistration>(async () => testCase.result);
+      const { app } = await createCompletionApp(completeRegistration);
+      const response = await register(app, aliceKey);
+
+      expect(response.status).toBe(testCase.status);
+      expect(await response.json()).toEqual({ error: testCase.error });
+      expect(completeRegistration).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("maps thrown and rejected completion failures to a generic 500", async () => {
+    const { aliceKey } = await fixtures();
+    const failures: PubKeyPasskeyCompleteRegistration[] = [
+      async () => {
+        throw new Error("SECRET_COMPLETION_REJECTION");
+      },
+      () => {
+        throw new Error("SECRET_COMPLETION_THROW");
+      },
+    ];
+
+    for (const completeRegistration of failures) {
+      const { app } = await createCompletionApp(completeRegistration);
+      const response = await register(app, aliceKey);
+      const text = await response.text();
+
+      expect(response.status).toBe(500);
+      expect(JSON.parse(text)).toEqual({ error: "Internal Server Error" });
+      expect(text).not.toContain("SECRET_COMPLETION");
+    }
+  });
+
+  it("does not call completion when request, proof, signature or credential validation fails", async () => {
+    const { aliceKey } = await fixtures();
+    const completeRegistration = vi.fn<PubKeyPasskeyCompleteRegistration>(async () => "registered");
+    const { app } = await createCompletionApp(completeRegistration, {
+      publicOrigin: "https://acrux.example.com",
+    });
+    const { body } = await createProof(aliceKey);
+    const malformedProof = await createProof(aliceKey, { uuid: "not-a-uuid" });
+    const invalidCose = await createProof(aliceKey, {
+      credential: { id: CREDENTIAL_ID, public_key: "AQID" },
+    });
+    const invalidId = await createProof(aliceKey, {
+      credential: { id: "not base64url", public_key: CREDENTIAL_PUBLIC_KEY },
+    });
+
+    const malformedMetadata = await postJson(app, "/register", {
+      ...body,
+      metadata: { ...registrationMetadata, counter: -1 },
+    });
+    const badProof = await postJson(app, "/register", malformedProof.body);
+    const badSignature = await postJson(app, "/register", {
+      ...body,
+      signature: await signDetached(aliceKey, "another message"),
+    });
+    const badCose = await postJson(app, "/register", invalidCose.body);
+    const badId = await postJson(app, "/register", invalidId.body);
+    const crossOrigin = await postJson(app, "/register", body, { origin: "https://evil.example" });
+
+    expect(malformedMetadata.status).toBe(400);
+    expect(badProof.status).toBe(400);
+    expect(badSignature.status).toBe(401);
+    expect(badCose.status).toBe(400);
+    expect(badId.status).toBe(400);
+    expect(crossOrigin.status).toBe(403);
+    expect(completeRegistration).not.toHaveBeenCalled();
+  });
+
+  it("omits absent metadata and lets the host complete an idempotent replay", async () => {
+    const { aliceKey } = await fixtures();
+    const completeRegistration = vi.fn<PubKeyPasskeyCompleteRegistration>(async () => "registered");
+    const { app } = await createCompletionApp(completeRegistration);
+    const { body, message } = await createProof(aliceKey);
+
+    const first = await postJson(app, "/register", body);
+    const replay = await postJson(app, "/register", body);
+
+    expect(first.status).toBe(200);
+    expect(replay.status).toBe(200);
+    expect(completeRegistration).toHaveBeenCalledTimes(2);
+    const expected = {
+      credential: { id: CREDENTIAL_ID, publicKey: CREDENTIAL_PUBLIC_KEY },
+      proof: parsePubKeyProofMessage(message, body.credential),
+    };
+    expect(completeRegistration.mock.calls.map(([input]) => input)).toEqual([expected, expected]);
+    for (const [input] of completeRegistration.mock.calls) {
+      expect(input).not.toHaveProperty("metadata");
+    }
+  });
+
+  it("passes a parsed credential-only proof without inventing a username", async () => {
+    const { aliceKey } = await fixtures();
+    const completeRegistration = vi.fn<PubKeyPasskeyCompleteRegistration>(async () => "registered");
+    const { app } = await createCompletionApp(completeRegistration, { proofMode: "credential-only" });
+    const { body, message } = await createCredentialProof(aliceKey);
+
+    const response = await postJson(app, "/register", body);
+
+    expect(response.status).toBe(200);
+    const input = completeRegistration.mock.calls[0]?.[0];
+    expect(input?.proof).toEqual(parsePubKeyCredentialProofMessage(message, body.credential));
+    expect(input?.proof).not.toHaveProperty("username");
+  });
+
+  it("requires exactly one of store and completeRegistration at runtime and type level", () => {
+    const resolver = stubResolver({ keys: [] });
+    const store = createPasskeyCredentialStore();
+    const completeRegistration = vi.fn<PubKeyPasskeyCompleteRegistration>(async () => "registered");
+
+    expect(() => {
+      // @ts-expect-error 注册目的地必须二选一，不能缺省。
+      createPubKeyPasskeyRoutes({ resolver });
+    }).toThrow("exactly one of store or completeRegistration");
+    expect(() => {
+      // @ts-expect-error store 与 completeRegistration 类型上互斥。
+      createPubKeyPasskeyRoutes({ resolver, store, completeRegistration });
+    }).toThrow("exactly one of store or completeRegistration");
   });
 });
 
