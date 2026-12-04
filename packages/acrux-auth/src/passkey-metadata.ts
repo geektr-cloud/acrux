@@ -28,7 +28,8 @@ export interface PasskeyRegistrationMetadata {
 /** OpenPGP 注册请求的严格边界校验；只依赖 client-safe 的 zod。 */
 export const passkeyRegistrationMetadataSchema = z
   .strictObject({
-    aaguid: z.uuid(),
+    // AAGUID is an arbitrary 128-bit identifier, not necessarily an RFC UUID version.
+    aaguid: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i),
     fmt: z.string().min(1).max(MAX_ATTESTATION_FORMAT_LENGTH),
     counter: z.uint32(),
     transports: z.array(z.string().min(1).max(MAX_TRANSPORT_LENGTH)).max(MAX_TRANSPORTS).optional(),

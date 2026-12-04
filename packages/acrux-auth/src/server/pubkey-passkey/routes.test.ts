@@ -370,9 +370,14 @@ describe("pubkey passkey POST /register", () => {
         device_type: "singleDevice",
       },
     });
+    const nonRfcAaguid = await postJson(app, "/register", {
+      ...body,
+      metadata: { ...registrationMetadata, aaguid: "d548826e-79b4-db40-a3d8-11116f7e8349" },
+    });
 
     expect(response.status).toBe(200);
     expect(singleDevice.status).toBe(200);
+    expect(nonRfcAaguid.status).toBe(200);
     expect(await response.json()).toEqual({ registered: true, id: CREDENTIAL_ID });
     expect(store.list()).toHaveLength(1);
     expect(store.list()[0]?.publicKey).toEqual(isoBase64URL.toBuffer(CREDENTIAL_PUBLIC_KEY));
