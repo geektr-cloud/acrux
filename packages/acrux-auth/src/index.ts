@@ -14,7 +14,9 @@ export {
 } from "./passkey-client";
 export type { PasskeyRegistrationMetadata } from "./passkey-metadata";
 export {
+  buildPubKeyCredentialProofMessage,
   buildPubKeyProofMessage,
+  parsePubKeyCredentialProofMessage,
   parsePubKeyProofMessage,
   PUBKEY_PROOF_CREDENTIAL_ID_MAX_LENGTH,
   PUBKEY_PROOF_CREDENTIAL_PUBLIC_KEY_MAX_LENGTH,
@@ -23,9 +25,11 @@ export {
   PUBKEY_PROOF_MESSAGE_MAX_LENGTH,
   PUBKEY_PROOF_USERNAME_MAX_LENGTH,
   PubKeyProofError,
+  type ParsedPubKeyCredentialProofMessage,
   type ParsedPubKeyProofMessage,
   type PubKeyProofCredential,
   type PubKeyProofErrorCode,
+  type PubKeyProofMode,
 } from "./pubkey-proof";
 export {
   createPowerShellSignCommand,

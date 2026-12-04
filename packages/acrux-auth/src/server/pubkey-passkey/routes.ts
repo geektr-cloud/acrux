@@ -2,11 +2,13 @@ import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { passkeyRegistrationMetadataSchema } from "../../passkey-metadata";
 import {
+  parsePubKeyCredentialProofMessage,
   parsePubKeyProofMessage,
   PUBKEY_PROOF_CREDENTIAL_ID_MAX_LENGTH,
   PUBKEY_PROOF_CREDENTIAL_PUBLIC_KEY_MAX_LENGTH,
   PUBKEY_PROOF_MESSAGE_MAX_LENGTH,
   PubKeyProofError,
+  type PubKeyProofMode,
 } from "../../pubkey-proof";
 import type {
   PubKeyPasskeyCredential,
@@ -56,6 +58,11 @@ export interface PubKeyPasskeyRoutesOptions {
   store: PasskeyCredentialStore;
   /** 反向代理后的公开 origin；未配置时使用请求 origin。 */
   publicOrigin?: string;
+  /**
+   * proof message 模式；默认 `username` legacy 格式。
+   * 显式配置 `credential-only` 后只接受 `${uuidv7}:${id}:${public_key}`。
+   */
+  proofMode?: PubKeyProofMode;
 }
 
 type ErrorStatus = 400 | 401 | 403 | 409 | 410 | 413 | 415 | 500 | 502 | 503;
@@ -102,6 +109,11 @@ const parseRegisterBody = async (c: Context): Promise<ParsedRegisterBody> => {
 export const createPubKeyPasskeyRoutes = (options: PubKeyPasskeyRoutesOptions) => {
   const { resolver, store } = options;
   const publicOrigin = parsePublicOrigin(options.publicOrigin);
+  const proofMode = options.proofMode ?? "username";
+  if (proofMode !== "username" && proofMode !== "credential-only") {
+    throw new Error("createPubKeyPasskeyRoutes: proofMode must be 'username' or 'credential-only'");
+  }
+  const parseProof = proofMode === "credential-only" ? parsePubKeyCredentialProofMessage : parsePubKeyProofMessage;
 
   return new Hono()
     .get("/keys", (c) =>
@@ -142,7 +154,7 @@ export const createPubKeyPasskeyRoutes = (options: PubKeyPasskeyRoutesOptions) =
       if (keys.length === 0) return errorResponse(c, 503, "Service Unavailable");
 
       try {
-        parsePubKeyProofMessage(body.message, body.credential);
+        parseProof(body.message, body.credential);
       } catch (cause) {
         if (cause instanceof PubKeyProofError) {
           if (cause.code === "outside-time-window") return errorResponse(c, 410, "Gone");

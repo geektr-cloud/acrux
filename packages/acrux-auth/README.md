@@ -18,6 +18,7 @@ import {
   PubKeyClient,
   PubKeyPasskeyRequestError,
   authenticatePasskey,
+  buildPubKeyCredentialProofMessage,
   buildPubKeyProofMessage,
   createPowerShellSignCommand,
   createPubKeySignCommand,
@@ -354,7 +355,7 @@ app.route(
 
 ## Passkey
 
-单凭据、纯流程验证的 WebAuthn 支持：注册要求已有 session，登录成功写 `passkey:<username>` session。不做凭据管理 CRUD、多用户绑定、conditional UI 或自动登录。
+单凭据、纯流程验证的 WebAuthn 支持：注册要求已有 session，登录成功默认写 `passkey:<username>` session，也可用 `sessionIdentity` 指定 opaque identity（例如 `passkey:admin-capability`）。不做凭据管理 CRUD、多用户绑定、conditional UI 或自动登录。
 
 ### 服务端
 
@@ -377,6 +378,8 @@ app.route(
     secret: env.INITIAL_PASSWORD,
     publicOrigin: env.PUBLIC_ORIGIN,
     store,
+    // 可选；默认 `passkey:<username>`。宿主可用固定 capability identity 代替用户名。
+    sessionIdentity: "passkey:admin-capability",
     // 仅当部署了 PGP 信任起点时才开启匿名 attestation；见「OpenPGP 授权 Passkey 注册」。
     allowAnonymousRegistration: Boolean(env.INITIAL_PUBLIC_KEY),
   }),
@@ -435,7 +438,7 @@ PASSKEY_PUBLIC_KEY="<register 返回的 public_key，未填充 base64url COSE>"
 
 1. 先部署带 session / userpass 的版本，不配置 `credential`，确认 `GET /api/auth/passkey/status` 为 `false`。
 2. 用 userpass 或 OIDC 登录，调用 `registerPasskey()`，把页面显示的 `id` 与 `public_key` 写入 env。
-3. 重新部署后 `status` 为 `true`；清除 session，调用 `authenticatePasskey()`，应写入 `passkey:<username>` session。
+3. 重新部署后 `status` 为 `true`；清除 session，调用 `authenticatePasskey()`，应写入配置的 `sessionIdentity`（默认 `passkey:<username>`）session。
 4. 轮换凭据时先移除 env 中的旧值，重新注册后再写入新值。
 
 本地必须用 `http://localhost:<port>`；`127.0.0.1` 不是可用的 WebAuthn RP ID（浏览器会抛 `SecurityError`），即使它属于 secure context。生产必须 HTTPS。
@@ -529,6 +532,8 @@ app.route(
     resolver,
     store, // 与 createPasskeyRoutes 共用，注册后立即对登录生效
     publicOrigin: env.PUBLIC_ORIGIN,
+    // 可选；默认 "username" legacy 格式，显式改用 credential-only 格式。
+    proofMode: "credential-only",
   }),
 );
 ```
@@ -552,6 +557,8 @@ app.route(
 }
 ```
 
+`proofMode: "credential-only"` 时 `message` 改为 `<uuidv7>:<credential.id>:<credential.public_key>`，不包含 username。默认 `"username"` 保持上面的 legacy 格式，两种格式不会互相接受。
+
 顶层可附加 `metadata?: PasskeyRegistrationMetadata`。服务端 strict 校验其 UUID（含全零 AAGUID）、非空限长 `fmt`、uint32 `counter`、有限数量与长度的 `transports`，并要求 `backup_eligible` 与 `device_type` 一致、`backed_up` 只在可备份时允许为 `true`。`credential` 仍严格只有 `{ id, public_key }`；`metadata` 不进入 proof message、验签或 `store.add`，只作为通过校验的请求字段供调用方克隆与解析。
 
 状态码：`400` 请求体 / 消息格式无效，`401` 签名或消息后缀不匹配，`403` 来源不符，`409` 同 credential id 携带不同 public key，`410` 消息过期，`413` 请求体过大，`415` 非 JSON，`500` 内部错误，`502` refresh 失败，`503` 公钥尚未就绪。
@@ -565,9 +572,10 @@ const snapshot = await getPubKeyPasskeyKeys();
 const refreshed = await refreshPubKeyPasskeyKeys();
 
 // 保持现有顺序：app 生成 UUIDv7 → 共享 builder → PubKeyClient 收集本地签名 → register。
+// 与上面路由示例的 proofMode: "credential-only" 对应；legacy 模式改用 buildPubKeyProofMessage。
 const registration = await registerPasskey();
 const credential = { id: registration.id, public_key: registration.public_key };
-const message = buildPubKeyProofMessage(uuidv7(), username, credential);
+const message = buildPubKeyCredentialProofMessage(uuidv7(), credential);
 const result = await registerPubKeyPasskey({
   fingerprint,
   message,
@@ -589,16 +597,23 @@ const result = await registerPubKeyPasskey({
 前后端共享 client-safe 的 proof message 纯模块。app 仍负责选择 UUIDv7 实现并生成 UUID，再调用共享 builder；不在组件或路由里复制消息模板与限额：
 
 ```ts
-import { buildPubKeyProofMessage, PUBKEY_PROOF_USERNAME_MAX_LENGTH } from "@acrux/auth";
+import {
+  buildPubKeyCredentialProofMessage,
+  buildPubKeyProofMessage,
+  PUBKEY_PROOF_USERNAME_MAX_LENGTH,
+} from "@acrux/auth";
 
 const usernameMaxLength = PUBKEY_PROOF_USERNAME_MAX_LENGTH;
 const uuid = uuidv7(); // 由 app 现有的 UUIDv7 实现生成。
 const message = buildPubKeyProofMessage(uuid, username, credential);
+
+// credential-only 模式使用另一对 builder / parser，不接收 username。
+const credentialOnlyMessage = buildPubKeyCredentialProofMessage(uuid, credential);
 ```
 
-`parsePubKeyProofMessage(message, credential)` 是同一模块的解析入口，默认用 `Date.now()` 判断时间窗；路由只把 `PubKeyProofError.code` 映射为 HTTP 响应，纯模块不返回 HTTP response，也不验签。builder、parser、`PubKeyProofError`、相关纯类型与 `PUBKEY_PROOF_*` 限额常量均从包根导出。
+`parsePubKeyProofMessage(message, credential)` 是 legacy 格式的解析入口；`parsePubKeyCredentialProofMessage(message, credential)` 对应 credential-only 格式。两者都默认用 `Date.now()` 判断时间窗；路由只把 `PubKeyProofError.code` 映射为 HTTP 响应，纯模块不返回 HTTP response，也不验签。builder、parser、`PubKeyProofError`、`PubKeyProofMode`、相关纯类型与 `PUBKEY_PROOF_*` 限额常量均从包根导出。
 
-- 消息格式固定为 `${uuidv7}:${username}:${credential.id}:${credential.public_key}`，用第一个冒号切出 UUID，再用固定的 credential 后缀反推 username；username 本身可以含冒号。PowerShell 兼容只增加验签字节候选，UUID、username 与 credential 后缀等业务绑定始终解析并校验请求中的原始 message。
+- legacy 消息格式固定为 `${uuidv7}:${username}:${credential.id}:${credential.public_key}`，用第一个冒号切出 UUID，再用固定的 credential 后缀反推 username；username 本身可以含冒号。credential-only 消息格式固定为 `${uuidv7}:${credential.id}:${credential.public_key}`，UUID 后的内容必须与请求 credential 完全一致；不要用空 username 伪造同一种格式。PowerShell 兼容只增加验签字节候选，UUID、credential 后缀等业务绑定始终解析并校验请求中的原始 message。
 - UUIDv7 内嵌的 48 bit 毫秒时间就是 Message Timestamp：允许最多 60 秒未来偏移，最多回溯 5 分钟，超窗返回 410。
 - 同一个 60 秒未来偏移也用于容忍 OpenPGP 签名创建时间；当前 key 的 revoked / expiry 状态仍按真实 `now` 判断，不因容忍放宽。
 - 消息不允许换行；username 非空且 ≤ 256 字符；请求体 ≤ 64 KiB，message ≤ 8192 字符，signature ≤ 16 KiB。
@@ -615,7 +630,7 @@ createPasskeyRoutes({ /* ... */ store, allowAnonymousRegistration: true });
 ```
 
 1. 浏览器调用 `registerPasskey()`：`POST /register/options` → `navigator.credentials.create` → `POST /register/verify`。匿名路径只返回 `{ id, public_key, metadata }`，不写 session、不加入 store。
-2. 前端用 UUIDv7 实现生成 UUID，调用 `buildPubKeyProofMessage` 组出消息，展示 `PubKeyClient` 的 gpg 命令。
+2. 前端用 UUIDv7 实现生成 UUID，按宿主选择的 proof mode 调用 `buildPubKeyProofMessage`（legacy）或 `buildPubKeyCredentialProofMessage`（credential-only）组出消息，展示 `PubKeyClient` 的 gpg 命令。
 3. 用户在本地生成 detached armor 签名并粘贴。
 4. `POST /register` 验签；成功才把凭据加入 store。
 

@@ -24,9 +24,19 @@ export interface PubKeyProofCredential {
   public_key: string;
 }
 
+/** legacy proof 绑定 username；credential-only proof 只绑定 credential。 */
+export type PubKeyProofMode = "username" | "credential-only";
+
 export interface ParsedPubKeyProofMessage {
   uuid: string;
   username: string;
+  /** UUIDv7 内嵌的 48 bit 毫秒时间戳。 */
+  timestamp: number;
+}
+
+/** credential-only proof 不包含也不返回 username。 */
+export interface ParsedPubKeyCredentialProofMessage {
+  uuid: string;
   /** UUIDv7 内嵌的 48 bit 毫秒时间戳。 */
   timestamp: number;
 }
@@ -93,19 +103,14 @@ export const buildPubKeyProofMessage = (uuid: string, username: string, credenti
   return message;
 };
 
-/**
- * 解析并校验 proof message。username 可能含冒号，因此先用第一个冒号切出 UUID，
- * 再用固定 credential 后缀反推 username。默认以 Date.now() 判断 5 分钟回溯与
- * 60 秒未来偏移；测试可注入 now，生产时间语义不变。
- */
-export const parsePubKeyProofMessage = (
-  message: string,
-  credential: PubKeyProofCredential,
-  now: number = Date.now(),
-): ParsedPubKeyProofMessage => {
-  assertMessage(message);
-  assertCredential(credential);
+interface LeadingProofFields {
+  uuid: string;
+  timestamp: number;
+  remainder: string;
+}
 
+/** 校验第一段 canonical UUIDv7 与时间窗，返回剩余待匹配内容。 */
+const parseLeadingProofFields = (message: string, now: number): LeadingProofFields => {
   const separator = message.indexOf(":");
   if (separator <= 0) fail("invalid-message");
 
@@ -115,7 +120,23 @@ export const parsePubKeyProofMessage = (
     fail("outside-time-window");
   }
 
-  const remainder = message.slice(separator + 1);
+  return { uuid, timestamp, remainder: message.slice(separator + 1) };
+};
+
+/**
+ * 解析并校验 legacy proof message。username 可能含冒号，因此先用第一个冒号切出
+ * UUID，再用固定 credential 后缀反推 username。默认以 Date.now() 判断 5 分钟回溯
+ * 与 60 秒未来偏移；测试可注入 now，生产时间语义不变。
+ */
+export const parsePubKeyProofMessage = (
+  message: string,
+  credential: PubKeyProofCredential,
+  now: number = Date.now(),
+): ParsedPubKeyProofMessage => {
+  assertMessage(message);
+  assertCredential(credential);
+
+  const { uuid, timestamp, remainder } = parseLeadingProofFields(message, now);
   // 结构上至少要能容纳 username、credential id 与 public key 两处分隔。
   if (remainder.split(":").length < 3) fail("invalid-message");
 
@@ -125,4 +146,34 @@ export const parsePubKeyProofMessage = (
   const username = remainder.slice(0, remainder.length - suffix.length);
   assertUsername(username);
   return { uuid, username, timestamp };
+};
+
+/**
+ * 组成 `${uuidv7}:${credential.id}:${credential.public_key}`。
+ * 不包含 username；不能通过空 username 与 legacy 格式互通。
+ */
+export const buildPubKeyCredentialProofMessage = (uuid: string, credential: PubKeyProofCredential): string => {
+  parseUuidTimestamp(uuid);
+  assertCredential(credential);
+
+  const message = `${uuid}:${credential.id}:${credential.public_key}`;
+  assertMessage(message);
+  return message;
+};
+
+/**
+ * 解析并校验 credential-only proof message。UUID 后的内容必须与传入 credential
+ * 的 id 和 public key 完全一致，因此 legacy 的 username 段会被拒绝。
+ */
+export const parsePubKeyCredentialProofMessage = (
+  message: string,
+  credential: PubKeyProofCredential,
+  now: number = Date.now(),
+): ParsedPubKeyCredentialProofMessage => {
+  assertMessage(message);
+  assertCredential(credential);
+
+  const { uuid, timestamp, remainder } = parseLeadingProofFields(message, now);
+  if (remainder !== `${credential.id}:${credential.public_key}`) fail("credential-mismatch");
+  return { uuid, timestamp };
 };

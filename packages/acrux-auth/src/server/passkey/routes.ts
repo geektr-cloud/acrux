@@ -45,6 +45,8 @@ export interface PasskeyRoutesOptions {
   /** WebAuthn user.name；与 userDisplayName 都必须非空。 */
   username: string;
   userDisplayName?: string;
+  /** 登录成功写入的 opaque session identity；默认 `passkey:${username}`。 */
+  sessionIdentity?: string;
   session: AuthSession;
   /** 挑战 cookie 的 HMAC 密钥；与 session / OIDC 共用 secret 时靠 `pk1.` 前缀隔离。 */
   secret: string;
@@ -114,7 +116,7 @@ interface ChallengeContext {
  * Passkey 路由：`GET /status`、`POST /register/options|verify`、`POST /login/options|verify`。
  *
  * 凭据来自 per-isolate 内存 store：启动静态 seed + 运行时 add。登录每次读取当前列表，
- * 成功后写入 `passkey:<username>` session。counter 固定 0，本流程不提供克隆检测。
+ * 成功后写入配置的 sessionIdentity（默认 `passkey:<username>`）。counter 固定 0，本流程不提供克隆检测。
  *
  * 注册默认要求已登录；显式 `allowAnonymousRegistration` 后，无 session 的匿名
  * attestation 也能拿到 `{ id, public_key, metadata }`，用于后续外部授权（如 PGP proof）决定是否注册。
@@ -131,6 +133,7 @@ export const createPasskeyRoutes = (options: PasskeyRoutesOptions) => {
   const rpName = nonEmpty(options.rpName, "rpName");
   const username = nonEmpty(options.username, "username");
   const userDisplayName = nonEmpty(options.userDisplayName ?? username, "userDisplayName");
+  const sessionIdentity = nonEmpty(options.sessionIdentity ?? `passkey:${username}`, "sessionIdentity");
 
   const writeChallenge = async (c: Context, context: ChallengeContext): Promise<void> => {
     await setSignedCookie(
@@ -299,7 +302,7 @@ export const createPasskeyRoutes = (options: PasskeyRoutesOptions) => {
         return unauthorized(c);
       }
 
-      await options.session.set(c, `passkey:${username}`);
+      await options.session.set(c, sessionIdentity);
       return c.json({ authenticated: true });
     });
 };

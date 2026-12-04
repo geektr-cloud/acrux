@@ -2,9 +2,11 @@ import { cose, isoBase64URL, isoCBOR } from "@simplewebauthn/server/helpers";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import {
+  buildPubKeyCredentialProofMessage,
   buildPubKeyProofMessage,
   PUBKEY_PROOF_MESSAGE_MAX_LENGTH,
   PUBKEY_PROOF_USERNAME_MAX_LENGTH,
+  type PubKeyProofMode,
 } from "../../pubkey-proof";
 import type { PasskeyRegistrationMetadata } from "../../passkey-metadata";
 import type { ResolvedPubKey } from "../../pubkey-types";
@@ -103,13 +105,23 @@ const stubResolver = (options: {
 };
 
 const createApp = async (
-  options: { resolver?: PubKeyResolver; store?: PasskeyCredentialStore; publicOrigin?: string } = {},
+  options: {
+    resolver?: PubKeyResolver;
+    store?: PasskeyCredentialStore;
+    publicOrigin?: string;
+    proofMode?: PubKeyProofMode;
+  } = {},
 ) => {
   const resolver = options.resolver ?? (await realResolver());
   const store = options.store ?? createPasskeyCredentialStore();
   const app = new Hono().route(
     "/proof",
-    createPubKeyPasskeyRoutes({ resolver, store, publicOrigin: options.publicOrigin }),
+    createPubKeyPasskeyRoutes({
+      resolver,
+      store,
+      publicOrigin: options.publicOrigin,
+      proofMode: options.proofMode,
+    }),
   );
   return { app, resolver, store };
 };
@@ -186,8 +198,46 @@ const createProof = async (
   };
 };
 
+const createCredentialProof = async (
+  key: KeyFixture,
+  overrides: {
+    uuid?: string;
+    credential?: { id: string; public_key: string };
+    fingerprint?: string;
+    signedMessage?: string;
+    signature?: string;
+  } = {},
+): Promise<{ body: PubKeyPasskeyRegisterRequest; message: string }> => {
+  const credential = overrides.credential ?? { id: CREDENTIAL_ID, public_key: CREDENTIAL_PUBLIC_KEY };
+  let message = overrides.signedMessage;
+  if (message === undefined) {
+    const baseUuid = uuidv7();
+    message = buildPubKeyCredentialProofMessage(baseUuid, credential).replace(baseUuid, overrides.uuid ?? baseUuid);
+  }
+  const signature = overrides.signature ?? (await signDetached(key, message));
+
+  return {
+    body: {
+      fingerprint: overrides.fingerprint ?? key.fingerprint,
+      message,
+      signature,
+      credential,
+    },
+    message,
+  };
+};
+
 const register = async (app: Hono, key: KeyFixture, overrides: Parameters<typeof createProof>[1] = {}) => {
   const { body } = await createProof(key, overrides);
+  return postJson(app, "/register", body);
+};
+
+const registerCredentialOnly = async (
+  app: Hono,
+  key: KeyFixture,
+  overrides: Parameters<typeof createCredentialProof>[1] = {},
+) => {
+  const { body } = await createCredentialProof(key, overrides);
   return postJson(app, "/register", body);
 };
 
@@ -602,5 +652,98 @@ describe("pubkey passkey POST /register", () => {
     expect(invalidPublicKey.status).toBe(400);
     expect(invalidId.status).toBe(400);
     expect(store.list()).toEqual([]);
+  });
+});
+
+describe("pubkey passkey credential-only proof mode", () => {
+  it("registers a credential-only proof and returns the same result", async () => {
+    const { aliceKey } = await fixtures();
+    const { app, store } = await createApp({ proofMode: "credential-only" });
+
+    const response = await registerCredentialOnly(app, aliceKey);
+    const text = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(JSON.parse(text)).toEqual({ registered: true, id: CREDENTIAL_ID });
+    expect(store.list().map((credential) => credential.id)).toEqual([CREDENTIAL_ID]);
+  });
+
+  it("rejects a legacy username proof in credential-only mode", async () => {
+    const { aliceKey } = await fixtures();
+    const { app, store } = await createApp({ proofMode: "credential-only" });
+
+    const response = await register(app, aliceKey, { username: "alice" });
+
+    expect(response.status).toBe(401);
+    expect(store.list()).toEqual([]);
+  });
+
+  it("keeps the legacy username proof as the default mode", async () => {
+    const { aliceKey } = await fixtures();
+    const { app, store } = await createApp();
+
+    const legacy = await register(app, aliceKey);
+    const credentialOnly = await registerCredentialOnly(app, aliceKey, {
+      credential: { id: SECOND_CREDENTIAL_ID, public_key: SECOND_CREDENTIAL_PUBLIC_KEY },
+    });
+
+    expect(legacy.status).toBe(200);
+    expect(credentialOnly.status).toBe(400);
+    expect(store.list().map((credential) => credential.id)).toEqual([CREDENTIAL_ID]);
+  });
+
+  it("binds the credential-only message to the submitted credential and time window", async () => {
+    const { aliceKey } = await fixtures();
+    const { app, store } = await createApp({ proofMode: "credential-only" });
+    const { body, message } = await createCredentialProof(aliceKey);
+
+    const wrongId = await postJson(app, "/register", {
+      ...body,
+      credential: { id: SECOND_CREDENTIAL_ID, public_key: CREDENTIAL_PUBLIC_KEY },
+    });
+    const wrongKey = await postJson(app, "/register", {
+      ...body,
+      credential: { id: CREDENTIAL_ID, public_key: SECOND_CREDENTIAL_PUBLIC_KEY },
+    });
+    const stale = await registerCredentialOnly(app, aliceKey, {
+      uuid: uuidv7(Date.now() - 6 * 60_000),
+    });
+    const future = await registerCredentialOnly(app, aliceKey, {
+      uuid: uuidv7(Date.now() + 2 * 60_000),
+    });
+    const signature = await signDetached(aliceKey, message);
+
+    const replay = await postJson(app, "/register", { ...body, signature });
+
+    expect(wrongId.status).toBe(401);
+    expect(wrongKey.status).toBe(401);
+    expect(stale.status).toBe(410);
+    expect(future.status).toBe(410);
+    expect(replay.status).toBe(200);
+    expect(store.list()).toHaveLength(1);
+  });
+
+  it("rejects malformed UUIDv7 in credential-only mode", async () => {
+    const { aliceKey } = await fixtures();
+    const { app, store } = await createApp({ proofMode: "credential-only" });
+    const canonical = uuidv7();
+    const versionFour = `${canonical.slice(0, 14)}4${canonical.slice(15)}`;
+    const invalidVariant = `${canonical.slice(0, 19)}c${canonical.slice(20)}`;
+
+    for (const uuid of [canonical.replaceAll("-", ""), versionFour, invalidVariant]) {
+      const response = await registerCredentialOnly(app, aliceKey, { uuid });
+      expect(response.status).toBe(400);
+    }
+    expect(store.list()).toEqual([]);
+  });
+
+  it("rejects an unknown proof mode at startup", () => {
+    expect(() =>
+      createPubKeyPasskeyRoutes({
+        resolver: stubResolver({ keys: [] }),
+        store: createPasskeyCredentialStore(),
+        proofMode: "credential" as PubKeyProofMode,
+      }),
+    ).toThrow();
   });
 });

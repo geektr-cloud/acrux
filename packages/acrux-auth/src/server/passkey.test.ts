@@ -463,6 +463,30 @@ describe("passkey authentication", () => {
     expect(await me.json()).toEqual({ authenticated: true, username: "passkey:admin" });
   });
 
+  it("uses the configured session identity after login", async () => {
+    const { verifier, verifyAuthentication } = createVerifier();
+    verifyAuthentication.mockResolvedValue({ verified: true, authenticationInfo: {} });
+    const { app } = createApp(
+      {
+        credential: { id: CREDENTIAL_ID, publicKey: CREDENTIAL_PUBLIC_KEY },
+        sessionIdentity: "passkey:admin-capability",
+      },
+      verifier,
+    );
+    const { challengeCookie } = await startAuthentication(app);
+
+    const response = await request(app, "/passkey/login/verify", {
+      cookie: challengeCookie,
+      body: authenticationBody(),
+    });
+
+    expect(response.status).toBe(200);
+    const me = await app.request("http://localhost/auth/me", {
+      headers: { cookie: setCookie(response, SESSION_COOKIE) },
+    });
+    expect(await me.json()).toEqual({ authenticated: true, username: "passkey:admin-capability" });
+  });
+
   it("returns 401 when verification fails", async () => {
     const { verifier, verifyAuthentication } = createVerifier();
     verifyAuthentication.mockResolvedValue({ verified: false, authenticationInfo: {} });
@@ -571,6 +595,10 @@ describe("passkey configuration", () => {
 
   it("rejects an invalid publicOrigin at startup", () => {
     expect(() => createApp({ publicOrigin: "not a url" })).toThrow();
+  });
+
+  it("rejects an empty session identity at startup", () => {
+    expect(() => createApp({ sessionIdentity: "" })).toThrow();
   });
 });
 
