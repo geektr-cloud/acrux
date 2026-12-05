@@ -174,6 +174,20 @@ describe("PageDetail layout", () => {
   });
 });
 
+describe("PageEntry toolbar", () => {
+  it("keeps the toolbar visible when the collection is empty", async () => {
+    const html = await renderPage(
+      PageEntry,
+      { items: [] },
+      { toolbar: () => [h("div", { "data-custom": "toolbar" }, "节点来源")] },
+    );
+
+    expectOnlyState(html, "page-entry", "empty");
+    expect(html).toContain('data-custom="toolbar"');
+    expect(html).toContain("节点来源");
+  });
+});
+
 describe("PageEntry create intent", () => {
   it("shows the empty-state create action only when a listener exists", async () => {
     const withoutCreate = await renderPage(PageEntry, { items: [], onCreate: undefined });
