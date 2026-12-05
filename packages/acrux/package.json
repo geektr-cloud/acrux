@@ -1,6 +1,6 @@
 {
   "name": "@geektr.cloud/acrux-core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Vue 异步状态 / 排序集合 / 校验抽象层（tuple-based）。",
   "license": "MIT",
