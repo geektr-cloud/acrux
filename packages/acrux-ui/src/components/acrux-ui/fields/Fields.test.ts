@@ -116,6 +116,13 @@ describe.each(compositeFields)("$name accessibility", (field) => {
 });
 
 describe("JsonTextArea accessibility", () => {
+  it("renders the model JSON as the textarea value", async () => {
+    const html = await renderField(JsonTextArea, { modelValue: { enabled: true } });
+    const content = html.match(/<textarea[^>]*>([\s\S]*?)<\/textarea>/)?.[1];
+
+    expect(content).toContain("&quot;enabled&quot;: true");
+  });
+
   it("keeps native attrs on the textarea and only describes existing errors", async () => {
     const html = await renderField(JsonTextArea, {
       id: "payload",

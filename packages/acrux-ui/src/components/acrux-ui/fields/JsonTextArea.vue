@@ -90,7 +90,7 @@ const onInput = (event: Event) => {
     <Textarea
       :id="fieldId"
       v-bind="attrs"
-      :value="text"
+      :model-value="text"
       :disabled="disabled"
       :aria-invalid="invalidState"
       :aria-describedby="describedBy"
