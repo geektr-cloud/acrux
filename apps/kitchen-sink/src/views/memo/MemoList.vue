@@ -3,12 +3,12 @@ import { computed } from "vue";
 import { useAuthStore } from "@/stores/auth";
 import { useMemoStore } from "@/stores/memos";
 import { useTypeStore } from "@/stores/types";
-import { EmptyValue, Icon, IconBtn } from "@acrux/ui/base";
-import { useConfirmPopover, useFormModel } from "@acrux/ui/actions";
-import { CopyTag, DateFormatter, Route } from "@acrux/ui/display";
+import { EmptyValue, Icon, IconBtn } from "@geektr.cloud/acrux-ui/base";
+import { useConfirmPopover, useFormModel } from "@geektr.cloud/acrux-ui/actions";
+import { CopyTag, DateFormatter, Route } from "@geektr.cloud/acrux-ui/display";
 import { File, SquarePen, Trash2 } from "@lucide/vue";
-import { Badge } from "@acrux/ui/ui/badge";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@acrux/ui/ui/table";
+import { Badge } from "@geektr.cloud/acrux-ui/ui/badge";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@geektr.cloud/acrux-ui/ui/table";
 
 const { useAll, useRemoval } = useMemoStore();
 const auth = useAuthStore();

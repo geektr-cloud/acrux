@@ -4,11 +4,11 @@
 
 ## 背景
 
-`@acrux/auth` 目前有 userpass 与 OIDC 两条登录路径，但都依赖长期共享的密码或第三方 IdP。Passkey 能用设备本地私钥完成公钥签名，不传输可复用凭据，适合作为个人部署的第二条登录路径。Cloudflare Workers 没有 Node 原生 WebCrypto 之外的 WebAuthn 辅助设施，也没有现成的存储层可放凭据；参考应用是单人使用的 kitchen-sink，不需要用户表，也不需要多用户凭据管理。
+`@geektr.cloud/acrux-auth` 目前有 userpass 与 OIDC 两条登录路径，但都依赖长期共享的密码或第三方 IdP。Passkey 能用设备本地私钥完成公钥签名，不传输可复用凭据，适合作为个人部署的第二条登录路径。Cloudflare Workers 没有 Node 原生 WebCrypto 之外的 WebAuthn 辅助设施，也没有现成的存储层可放凭据；参考应用是单人使用的 kitchen-sink，不需要用户表，也不需要多用户凭据管理。
 
 ## 决定
 
-在 `@acrux/auth` 内实现 passkey 登录，范围限定为「流程可验证的单凭据」而不是通用 WebAuthn 平台。
+在 `@geektr.cloud/acrux-auth` 内实现 passkey 登录，范围限定为「流程可验证的单凭据」而不是通用 WebAuthn 平台。
 
 - **验签库**：服务端用 `@simplewebauthn/server` 生成与校验 registration / authentication options，并验证 attestation 与 assertion 签名。它是该系列维护最活跃的实现，覆盖 CBOR、COS E、origin / rpID 校验与签名计数读取，不手写这些解析。
 - **浏览器端**：直接用原生 `navigator.credentials.create()` / `get()`，只引入 `webauthn-polyfills` 补齐旧环境缺失的 `parseCreationOptionsFromJSON` / `parseRequestOptionsFromJSON`，不引入 `@simplewebauthn/browser` 之类的 wrapper。浏览器端只需要 base64url 编解码与选项转换，wrapper 带来的抽象层对当前调用量没有收益。

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { FormShell } from "@acrux/ui/actions";
-import { Field, FieldLabel, FieldTitle } from "@acrux/ui/ui/field";
-import { Input } from "@acrux/ui/ui/input";
-import { JsonTextArea, MultiLineInput } from "@acrux/ui/fields";
-import { useAsyncState } from "@acrux/core";
+import { FormShell } from "@geektr.cloud/acrux-ui/actions";
+import { Field, FieldLabel, FieldTitle } from "@geektr.cloud/acrux-ui/ui/field";
+import { Input } from "@geektr.cloud/acrux-ui/ui/input";
+import { JsonTextArea, MultiLineInput } from "@geektr.cloud/acrux-ui/fields";
+import { useAsyncState } from "@geektr.cloud/acrux-core";
 
 const props = defineProps<{ id: string | undefined }>();
 const emit = defineEmits<{ close: [] }>();

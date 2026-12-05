@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { FormShell } from "@acrux/ui/actions";
-import { Field, FieldError, FieldLabel, FieldTitle } from "@acrux/ui/ui/field";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@acrux/ui/ui/input-group";
-import { Switch } from "@acrux/ui/ui/switch";
+import { FormShell } from "@geektr.cloud/acrux-ui/actions";
+import { Field, FieldError, FieldLabel, FieldTitle } from "@geektr.cloud/acrux-ui/ui/field";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@geektr.cloud/acrux-ui/ui/input-group";
+import { Switch } from "@geektr.cloud/acrux-ui/ui/switch";
 import { useMemoStore } from "@/stores/memos";
 import { useTypeStore } from "@/stores/types";
-import { Textarea } from "@acrux/ui/ui/textarea";
-import { MultiLineInput, JsonTextArea, Select } from "@acrux/ui/fields";
+import { Textarea } from "@geektr.cloud/acrux-ui/ui/textarea";
+import { MultiLineInput, JsonTextArea, Select } from "@geektr.cloud/acrux-ui/fields";
 import { Link as LinkIcon } from "@lucide/vue";
 
 const props = defineProps<{ id: string | undefined }>();

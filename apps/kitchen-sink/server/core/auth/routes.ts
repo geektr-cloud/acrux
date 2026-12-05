@@ -6,7 +6,7 @@ import {
   defineAuthProviders,
   sanitizeNext,
   type AuthProviderDefinition,
-} from "@acrux/auth/server";
+} from "@geektr.cloud/acrux-auth/server";
 import { ALLOWED_EMAIL, authSession, authSecret, initialPassword } from "./session";
 
 /** 只对 OIDC start 路径记录诊断；callback 不记录内部异常。 */

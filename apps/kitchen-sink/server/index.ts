@@ -8,7 +8,7 @@ import { authRoutes, oidcRoutes } from "@server/core/auth/routes";
 import { passkeyRoutes } from "@server/core/auth/passkey";
 import { pubkeyRoutes } from "@server/core/auth/pubkey";
 import { requireAuth } from "@server/middlewares/auth";
-import { ErrorHandler } from "@acrux/server";
+import { ErrorHandler } from "@geektr.cloud/acrux-server";
 
 export const app = new Hono()
   .use("/api/*", requireAuth)

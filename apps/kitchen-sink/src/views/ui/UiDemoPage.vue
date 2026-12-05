@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from "vue";
-import { PageEntry, BackButton } from "@acrux/ui/page";
-import { CopyBtn, Icon, IconBtn, Text, VSeparator } from "@acrux/ui/base";
-import { RemovalButton, useFormModel } from "@acrux/ui/actions";
+import { PageEntry, BackButton } from "@geektr.cloud/acrux-ui/page";
+import { CopyBtn, Icon, IconBtn, Text, VSeparator } from "@geektr.cloud/acrux-ui/base";
+import { RemovalButton, useFormModel } from "@geektr.cloud/acrux-ui/actions";
 import {
   AsyncError,
   CodeBlock,
@@ -19,14 +19,14 @@ import {
   Route,
   Token,
   UUID,
-} from "@acrux/ui/display";
-import { EntitySelect, JsonTextArea, MultiLineInput, Select } from "@acrux/ui/fields";
-import { Button } from "@acrux/ui/ui/button";
-import { Card, CardContent } from "@acrux/ui/ui/card";
-import { Switch } from "@acrux/ui/ui/switch";
-import { Field, FieldLabel, FieldTitle } from "@acrux/ui/ui/field";
+} from "@geektr.cloud/acrux-ui/display";
+import { EntitySelect, JsonTextArea, MultiLineInput, Select } from "@geektr.cloud/acrux-ui/fields";
+import { Button } from "@geektr.cloud/acrux-ui/ui/button";
+import { Card, CardContent } from "@geektr.cloud/acrux-ui/ui/card";
+import { Switch } from "@geektr.cloud/acrux-ui/ui/switch";
+import { Field, FieldLabel, FieldTitle } from "@geektr.cloud/acrux-ui/ui/field";
 import { Pencil, RotateCcw, SquarePen, Trash2 } from "@lucide/vue";
-import type { Removal } from "@acrux/core";
+import type { Removal } from "@geektr.cloud/acrux-core";
 import PasskeyDemo from "./PasskeyDemo.vue";
 import PubKeyClientDemo from "./PubKeyClientDemo.vue";
 import PubKeyPasskeyDemo from "./PubKeyPasskeyDemo.vue";
@@ -51,7 +51,7 @@ aGVsbG8gYWNydXgtdWk=
 -----END EXAMPLE-----`;
 const UUID_VALUE = "0192f3a4-5b6c-7d8e-9f00-a1b2c3d4e5f6";
 const CODE_SNIPPET = [
-  'import { Notice } from "@acrux/ui/display";',
+  'import { Notice } from "@geektr.cloud/acrux-ui/display";',
   "",
   'const response = await fetch("/api/auth/pubkey/keys", { headers: { accept: "application/json" } });',
   'if (!response.ok) throw new Error("公钥加载失败：" + response.status);',
@@ -184,7 +184,7 @@ const { create: openCreate, update: openUpdate } = useFormModel(() => import("./
               <li>list：保留 ul 语义</li>
               <li>li 使用紧凑间距</li>
             </Text>
-            <Text>inlineCode：<Text variant="inlineCode">pnpm --filter @acrux/ui test:run</Text></Text>
+            <Text>inlineCode：<Text variant="inlineCode">pnpm --filter @geektr.cloud/acrux-ui test:run</Text></Text>
           </div>
         </CardContent>
       </Card>

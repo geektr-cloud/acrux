@@ -1,6 +1,6 @@
 # Acrux
 
-Acrux（南十字座 α 星，Alpha Crucis）是一个 pnpm monorepo，沉淀一套 **Cloudflare Workers 上的全栈类型安全 CRUD 范式**：Vue 3 SPA 与 Hono JSON API 跑在同一个 Worker 里，D1（SQLite）+ Drizzle 负责持久化；前端的集合抽象、服务端路由工厂与展示层组件抽成 `@acrux/*` workspace 包复用；展示层同时通过 shadcn-vue registry 以源码分发。
+Acrux（南十字座 α 星，Alpha Crucis）是一个 pnpm monorepo，沉淀一套 **Cloudflare Workers 上的全栈类型安全 CRUD 范式**：Vue 3 SPA 与 Hono JSON API 跑在同一个 Worker 里，D1（SQLite）+ Drizzle 负责持久化；前端的集合抽象、服务端路由工厂与展示层组件抽成 `@geektr.cloud/acrux-*` 包复用；展示层同时通过 shadcn-vue registry 以源码分发。
 
 仓库里同时包含一个穷尽演示这些能力的参考应用、一个托管文档与 registry 的 VitePress 站点，以及可复用的抽象包。
 
@@ -16,14 +16,14 @@ apps/
   acme-hub/       独立 checkout 的 registry 消费者，被 .gitignore 排除，
                   不属于本仓库内容。
 packages/
-  acrux/          @acrux/core           Vue 集合 / 异步 / 校验抽象（元组式 API）
-  acrux-server/   @acrux/server         CRUD / 分页 / cursor 路由工厂 + HTTP / 校验工具
-  acrux-auth/     @acrux/auth           认证 UI（AuthLogin）+ 服务端 userpass / session / OIDC 工具
-  acrux-ui/       @acrux/ui             五组应用组件 + shadcn 原语；registry 权威源
-  eslint-config/  @acrux/eslint-config  共享 ESLint flat config + Prettier 配置
+  acrux/          @geektr.cloud/acrux-core           Vue 集合 / 异步 / 校验抽象（元组式 API）
+  acrux-server/   @geektr.cloud/acrux-server         CRUD / 分页 / cursor 路由工厂 + HTTP / 校验工具
+  acrux-auth/     @geektr.cloud/acrux-auth           认证 UI（AuthLogin）+ 服务端 userpass / session / OIDC 工具
+  acrux-ui/       @geektr.cloud/acrux-ui             五组应用组件 + shadcn 原语；registry 权威源
+  eslint-config/  @geektr.cloud/acrux-eslint-config  共享 ESLint flat config + Prettier 配置
 ```
 
-`@acrux/core`、`@acrux/server`、`@acrux/auth`、`@acrux/ui` 是 **source-only** 包：`exports` 直接指向 `src/`，没有构建步骤，Vite 与 vue-tsc 直接编译源码。`@acrux/auth` 通过 `./server` 入口隔离 Hono / openid-client 依赖，SPA 只能从根入口导入。`@acrux/ui` 暴露五组子路径与 `./ui/*`，同时保留 shadcn-vue registry 分发。
+`@geektr.cloud/acrux-core`、`@geektr.cloud/acrux-server`、`@geektr.cloud/acrux-auth`、`@geektr.cloud/acrux-ui` 是 **source-only** 包：`exports` 直接指向 `src/`，没有构建步骤，Vite 与 vue-tsc 直接编译源码。`@geektr.cloud/acrux-auth` 通过 `./server` 入口隔离 Hono / openid-client 依赖，SPA 只能从根入口导入。`@geektr.cloud/acrux-ui` 暴露五组子路径与 `./ui/*`，同时保留 shadcn-vue registry 分发。
 
 ## 要求
 
@@ -68,7 +68,7 @@ pnpm dev
 
 ## 认证
 
-登录协议由 workspace 包 `@acrux/auth` 提供：userpass 路由、Cloudflare Access OIDC 路由、Passkey 路由与 signed session cookie。SPA 只从包根入口取 `AuthLogin` 与 Passkey 客户端 helper，协议与 cookie 代码只在 Worker 侧。
+登录协议由 workspace 包 `@geektr.cloud/acrux-auth` 提供：userpass 路由、Cloudflare Access OIDC 路由、Passkey 路由与 signed session cookie。SPA 只从包根入口取 `AuthLogin` 与 Passkey 客户端 helper，协议与 cookie 代码只在 Worker 侧。
 
 **凭据与 session**
 
@@ -190,13 +190,13 @@ keyserver 只接受 16 位 hex long ID（可带 `0x`）；完整 fingerprint 匹
 | `pnpm dev`                                     | kitchen-sink 开发服务器（Workers 运行时 + 本地 D1）                     |
 | `pnpm build`                                   | `vue-tsc --build` 类型检查 + `vite build`                               |
 | `pnpm preview`                                 | 构建后用 `wrangler dev` 预览                                            |
-| `pnpm deploy`                                  | 构建并部署 kitchen-sink（生产）                                         |
+| `pnpm deploy`                                  | 禁用部署的保护命令；Kitchen Sink / memos 永不部署                       |
 | `pnpm type-check`                              | `pnpm -r type-check`，所有包                                            |
 | `pnpm test` / `pnpm test:run`                  | Vitest（watch / 单次）                                                  |
 | `pnpm lint`                                    | `pnpm -r lint`（包含 `eslint --fix` 与 `prettier --write`，会改写文件） |
 | `pnpm docs:dev` / `docs:build` / `docs:deploy` | acrux-docs 文档站；`dev` / `build` 会先构建 registry                    |
 
-App 专属脚本用 `pnpm --filter kitchen-sink <script>`，或进入 `apps/kitchen-sink` 直接运行，例如 `cf-typegen`、`drizzle-kit generate`。组件包的检查与 `registry:build` 用 `pnpm --filter @acrux/ui <script>`。
+App 专属脚本用 `pnpm --filter kitchen-sink <script>`，或进入 `apps/kitchen-sink` 直接运行，例如 `cf-typegen`、`drizzle-kit generate`。组件包的检查与 `registry:build` 用 `pnpm --filter @geektr.cloud/acrux-ui <script>`。
 
 注意：`apps/acme-hub` 已被 pnpm workspace 的 `!apps/acme-hub` 显式排除，不进入根 lockfile，也不受 `pnpm -r` 影响；它的依赖与命令在独立仓库内处理。面向单个应用的操作仍优先用 `pnpm --filter <app> <script>`。
 
@@ -215,12 +215,14 @@ pnpm exec wrangler d1 execute main --remote --file=drizzle/<migration>/migration
 
 ## 组件包与 registry
 
-`packages/acrux-ui/src/components/acrux-ui/**` 与相邻的 `ui/**` 是唯一权威源，按 `base` / `display` / `fields` / `page` / `actions` 五组装载。workspace 应用从 `@acrux/ui/<group>` 和 `@acrux/ui/ui/<primitive>` 导入源码包；`apps/acrux-docs` 委托 `@acrux/ui` 生成并发布同一源码的 shadcn-vue registry。kitchen-sink 负责 dogfood，其 `src/assets/main.css` 通过 `@source` 扫描组件包，`/ui` 示例页覆盖 `Text` 全变体、`Disclosure` 受控折叠与 `CodeBlock` 状态。`Notice` 的 `filled` 默认 `false`，保持透明背景；需要轻微区块强调时才开启对应状态色的 `/1` 淡背景。完整 API 与紧凑排版规则见 [acrux-ui 规范](docs/acrux-ui.md) 和 [registry 文档](apps/acrux-docs/packages/registry.md)。
+`packages/acrux-ui/src/components/acrux-ui/**` 与相邻的 `ui/**` 是唯一权威源，按 `base` / `display` / `fields` / `page` / `actions` 五组装载。workspace 应用从 `@geektr.cloud/acrux-ui/<group>` 和 `@geektr.cloud/acrux-ui/ui/<primitive>` 导入源码包；`apps/acrux-docs` 委托 `@geektr.cloud/acrux-ui` 生成并发布同一源码的 shadcn-vue registry。kitchen-sink 负责 dogfood，其 `src/assets/main.css` 通过 `@source` 扫描组件包，`/ui` 示例页覆盖 `Text` 全变体、`Disclosure` 受控折叠与 `CodeBlock` 状态。`Notice` 的 `filled` 默认 `false`，保持透明背景；需要轻微区块强调时才开启对应状态色的 `/1` 淡背景。完整 API 与紧凑排版规则见 [acrux-ui 规范](docs/acrux-ui.md) 和 [registry 文档](apps/acrux-docs/packages/registry.md)。
 
 外部消费端在 `components.json` 中配置命名空间：
 
 ```json
 {
+  "style": "reka-lyra",
+  "iconLibrary": "lucide",
   "registries": {
     "@acrux": "https://acrux.geektr.cloud/r/acrux-ui/v0/{name}.json"
   }
@@ -238,4 +240,5 @@ npx shadcn-vue add @acrux/page
 - [AGENTS.md](AGENTS.md) — 面向编码 agent 的操作规则、目录边界与验证方式
 - [CONTEXT.md](CONTEXT.md) — 项目特有的领域术语与概念边界
 - [docs/adr/](docs/adr/) — 难以逆转的架构决策记录
+- [RELEASING.md](RELEASING.md) — npm、OIDC、GitHub Release 与 registry 发布顺序
 - [apps/acrux-docs](apps/acrux-docs/) — 文档站源码；线上站点与 registry：<https://acrux.geektr.cloud>

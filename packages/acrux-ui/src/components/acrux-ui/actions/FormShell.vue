@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
 import { computed, nextTick, ref, shallowRef, useId } from "vue";
-import type { AsyncStatus } from "@acrux/core";
+import type { AsyncStatus } from "@geektr.cloud/acrux-core";
 import { cn } from "cn";
 import { Button } from "../../ui/button";
 import { FieldGroup, FieldLegend, FieldSet } from "../../ui/field";

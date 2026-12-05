@@ -2,8 +2,8 @@
 import { useAuthStore } from "@/stores/auth";
 import { useTypeStore } from "@/stores/types";
 import TypeList from "./TypeList.vue";
-import { PageEntry } from "@acrux/ui/page";
-import { useFormModel } from "@acrux/ui/actions";
+import { PageEntry } from "@geektr.cloud/acrux-ui/page";
+import { useFormModel } from "@geektr.cloud/acrux-ui/actions";
 
 const { useAll } = useTypeStore();
 const auth = useAuthStore();

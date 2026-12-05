@@ -1,9 +1,26 @@
 {
-  "name": "@acrux/core",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@geektr.cloud/acrux-core",
+  "version": "0.1.0",
   "type": "module",
   "description": "Vue 异步状态 / 排序集合 / 校验抽象层（tuple-based）。",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/geektr-cloud/acrux.git",
+    "directory": "packages/acrux"
+  },
+  "homepage": "https://acrux.geektr.cloud/packages/core",
+  "files": [
+    "src",
+    "!**/*.test.ts",
+    "!**/__fixtures__/",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
   "exports": {
     ".": "./src/index.ts"
   },

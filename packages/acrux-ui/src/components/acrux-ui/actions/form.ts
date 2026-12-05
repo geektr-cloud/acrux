@@ -1,4 +1,4 @@
-import type { AsyncStatus } from "@acrux/core";
+import type { AsyncStatus } from "@geektr.cloud/acrux-core";
 
 export type ValidateForm = () => boolean | Promise<boolean>;
 export type SubmitForm = () => unknown | Promise<unknown>;

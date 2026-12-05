@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { PageDetail } from "@acrux/ui/page";
-import { EmptyValue, IconBtn, Text, VSeparator } from "@acrux/ui/base";
-import { RemovalButton, useFormModel } from "@acrux/ui/actions";
-import { CopyTag, DataItem, DataView, DateFormatter, Link, MultiLine, QrBtn, UUID } from "@acrux/ui/display";
-import { EntitySelect } from "@acrux/ui/fields";
+import { PageDetail } from "@geektr.cloud/acrux-ui/page";
+import { EmptyValue, IconBtn, Text, VSeparator } from "@geektr.cloud/acrux-ui/base";
+import { RemovalButton, useFormModel } from "@geektr.cloud/acrux-ui/actions";
+import { CopyTag, DataItem, DataView, DateFormatter, Link, MultiLine, QrBtn, UUID } from "@geektr.cloud/acrux-ui/display";
+import { EntitySelect } from "@geektr.cloud/acrux-ui/fields";
 import { useRouteParams } from "@vueuse/router";
-import { useAsyncState, useHonoApi } from "@acrux/core";
-import { Card, CardContent } from "@acrux/ui/ui/card";
-import { Badge } from "@acrux/ui/ui/badge";
-import { Button } from "@acrux/ui/ui/button";
+import { useAsyncState, useHonoApi } from "@geektr.cloud/acrux-core";
+import { Card, CardContent } from "@geektr.cloud/acrux-ui/ui/card";
+import { Badge } from "@geektr.cloud/acrux-ui/ui/badge";
+import { Button } from "@geektr.cloud/acrux-ui/ui/button";
 import { useAuthStore } from "@/stores/auth";
 import { useMemoStore } from "@/stores/memos";
 import { useTypeStore } from "@/stores/types";

@@ -1,4 +1,4 @@
-# 鉴权抽成 source-only `@acrux/auth`，协议层用 openid-client
+# 鉴权抽成 source-only `@geektr.cloud/acrux-auth`，协议层用 openid-client
 
 **Status**: accepted
 
@@ -8,7 +8,7 @@
 
 ## 决定
 
-新增 source-only 包 `@acrux/auth`（`exports` 直接指向源码，与 `@acrux/core`、`@acrux/server` 一致），并通过 export 条件把 client 与 server 入口隔离：client export 只含登录组件与状态，server export 才引入 OIDC、cookie 与凭据校验。SPA 值导入 client 入口，Worker 值导入 server 入口，避免把协议实现或 Worker 运行时拖进前端。
+新增 source-only 包 `@geektr.cloud/acrux-auth`（`exports` 直接指向源码，与 `@geektr.cloud/acrux-core`、`@geektr.cloud/acrux-server` 一致），并通过 export 条件把 client 与 server 入口隔离：client export 只含登录组件与状态，server export 才引入 OIDC、cookie 与凭据校验。SPA 值导入 client 入口，Worker 值导入 server 入口，避免把协议实现或 Worker 运行时拖进前端。
 
 - **初始凭据**：userpass 方式的账号密码由 `INITIAL_USER` / `INITIAL_PASSWORD` 注入，不做注册流程，也不落库成用户表。
 - **参考应用的访问策略**：kitchen-sink 的 `GET` 请求默认公开可读，写操作（创建、更新、删除）要求已登录，替代当前「所有 `/api/*` 一律鉴权」。

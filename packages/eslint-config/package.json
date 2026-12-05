@@ -1,9 +1,26 @@
 {
-  "name": "@acrux/eslint-config",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@geektr.cloud/acrux-eslint-config",
+  "version": "0.1.0",
   "type": "module",
   "description": "共享 ESLint flat config + Prettier 配置：js + typescript-eslint + vue + markdown + css + prettier。",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/geektr-cloud/acrux.git",
+    "directory": "packages/eslint-config"
+  },
+  "homepage": "https://acrux.geektr.cloud/",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "prettier.config.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
   "exports": {
     ".": {
       "types": "./index.d.ts",

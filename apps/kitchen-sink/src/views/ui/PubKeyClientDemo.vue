@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { RouterLink } from "vue-router";
-import { PubKeyClient, type PubKeyClientSubmitPayload } from "@acrux/auth";
+import { PubKeyClient, type PubKeyClientSubmitPayload } from "@geektr.cloud/acrux-auth";
 import { X } from "@lucide/vue";
-import { Notice } from "@acrux/ui/display";
-import { IconBtn, Text } from "@acrux/ui/base";
-import { Button } from "@acrux/ui/ui/button";
-import { Card, CardContent } from "@acrux/ui/ui/card";
+import { Notice } from "@geektr.cloud/acrux-ui/display";
+import { IconBtn, Text } from "@geektr.cloud/acrux-ui/base";
+import { Button } from "@geektr.cloud/acrux-ui/ui/button";
+import { Card, CardContent } from "@geektr.cloud/acrux-ui/ui/card";
 import {
   PUBKEY_CLIENT_DEMO_KEYS,
   PUBKEY_CLIENT_DEMO_LABEL,

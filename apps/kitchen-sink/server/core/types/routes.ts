@@ -1,6 +1,6 @@
 import { asc, eq } from "drizzle-orm";
 import { db, schema } from "@server/db";
-import { createCrudRoutes } from "@acrux/server";
+import { createCrudRoutes } from "@geektr.cloud/acrux-server";
 import * as typeSchema from "./schema";
 
 export const typeRoutes = createCrudRoutes({

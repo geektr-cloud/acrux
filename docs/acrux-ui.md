@@ -79,7 +79,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - 正文、表格、控件、辅助信息：`text-xs`（12px）。
 - 卡片/区块标题、页面描述：`text-sm`（14px）。
 - 页面标题：`text-2xl font-semibold`（24px）。
-- 控件高度只有 24 / 28 / 32px 三档。acrux 应用 module（含 `@acrux/auth` 认证组件与 app-local 组合）只可使用这三档；shadcn 基础原语可能保留额外 `lg` 等尺寸以维持原语契约，但不代表获准在应用 module 中使用。
+- 控件高度只有 24 / 28 / 32px 三档。acrux 应用 module（含 `@geektr.cloud/acrux-auth` 认证组件与 app-local 组合）只可使用这三档；shadcn 基础原语可能保留额外 `lg` 等尺寸以维持原语契约，但不代表获准在应用 module 中使用。
 - 间距以 4px 为步进。
 - 页面内容默认 `max-w-5xl`。
 
@@ -100,7 +100,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 
 - `vue-router`
 - `vue-final-modal`
-- `@acrux/core`
+- `@geektr.cloud/acrux-core`
 - `@vueuse/core`
 
 其他第三方库按需在 manifest 声明，当前包括 `@lucide/vue`、`date-fns`、`qrcode` 等。依赖必须写入 manifest 与公共文档。
@@ -269,7 +269,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 其他约定：
 
 - 保留 `Pem`、`Token`、`UUID`；不为了凑数强塞 Memo 专用组件。
-- Dogfood 采用 kitchen-sink 内一个可执行组件示例页，通过 `@acrux/ui` 使用权威源：覆盖五组，包含 `Pem`、`Token`、`UUID` 与 loading / error / empty 等关键状态。
+- Dogfood 采用 kitchen-sink 内一个可执行组件示例页，通过 `@geektr.cloud/acrux-ui` 使用权威源：覆盖五组，包含 `Pem`、`Token`、`UUID` 与 loading / error / empty 等关键状态。
 - 该示例页即可验收，不新增组件测试框架；dogfood 指真实使用或可执行示例，不要求全部进入主业务流程。
 - `FormShell` 由 `MemoEditor`、`TypeEditor`、`AttachmentEditor` 与 `/ui` 的 `DemoForm` dogfood；四处只保留字段、store 接线和提交命令，不另建静态示例。
 - 不无验证地增加预备组件。
@@ -284,7 +284,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 
 ## 16. 包、registry 与宿主责任
 
-- 同一份源码通过 private source-only 包 `@acrux/ui` 与 shadcn-vue registry 双分发，不维护第二份组件副本。
+- 同一份源码通过 public source-only 包 `@geektr.cloud/acrux-ui` 与 shadcn-vue registry 双分发，不维护第二份组件副本。
 - 按五组源码发布，一组一个 registry item，不拆单文件 item。包内相对路径与标准兄弟物理布局是 registry 契约，不能用宿主 alias 替代。
 - 不强制 `cssVars`、字体或全局 CSS。组件包不拥有主题；`components.json` 只让 shadcn CLI 定位包内组件与 kitchen-sink 的唯一主题 CSS。
 - 应用拥有主题、字体与明暗策略；组件只依赖语义 token，不拥有色值。

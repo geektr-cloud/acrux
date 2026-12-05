@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@server/db";
-import { cursorList, HttpErr, paramId, clampLimit } from "@acrux/server";
+import { cursorList, HttpErr, paramId, clampLimit } from "@geektr.cloud/acrux-server";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
 import type { Attachment } from "@server/db/schema";

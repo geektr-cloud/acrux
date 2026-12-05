@@ -1,4 +1,4 @@
-# @acrux/core
+# @geektr.cloud/acrux-core
 
 前端抽象层（源码位于 `packages/acrux`）。元组式返回，配合 Pinia store。
 

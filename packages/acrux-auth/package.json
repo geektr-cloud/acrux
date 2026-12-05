@@ -1,9 +1,26 @@
 {
-  "name": "@acrux/auth",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@geektr.cloud/acrux-auth",
+  "version": "0.1.0",
   "type": "module",
   "description": "认证 UI 与 Hono 服务端工具：userpass、signed session、OIDC / OAuth provider、Passkey。",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/geektr-cloud/acrux.git",
+    "directory": "packages/acrux-auth"
+  },
+  "homepage": "https://acrux.geektr.cloud/",
+  "files": [
+    "src",
+    "!**/*.test.ts",
+    "!**/__fixtures__/",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
   "exports": {
     ".": "./src/index.ts",
     "./pubkey-types": "./src/pubkey-types.ts",
@@ -15,19 +32,19 @@
     "test:run": "vitest run",
     "lint": "eslint --fix ./src && prettier --write ./src"
   },
-  "prettier": "@acrux/eslint-config/prettier",
+  "prettier": "@geektr.cloud/acrux-eslint-config/prettier",
   "engines": {
     "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
   },
   "dependencies": {
-    "@acrux/ui": "workspace:*",
+    "@geektr.cloud/acrux-ui": "workspace:*",
     "@simplewebauthn/server": "^14.1.0",
     "openid-client": "^6.9.1",
     "openpgp": "^6.3.3",
     "webauthn-polyfills": "0.1.7"
   },
   "devDependencies": {
-    "@acrux/eslint-config": "workspace:*",
+    "@geektr.cloud/acrux-eslint-config": "workspace:*",
     "eslint": "^10.16.0",
     "hono": "^4.13.23",
     "prettier": "3.10.1",

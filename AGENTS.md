@@ -6,19 +6,19 @@
 
 - `apps/kitchen-sink/` — 唯一应用与 acrux-ui dogfood 宿主。`server/`、`src/`、`drizzle/`、`wrangler.jsonc`、各 tsconfig 都可改。
 - `apps/acrux-docs/` — VitePress 文档站，同时是 registry 的发布宿主。
-- `packages/acrux/` — `@acrux/core`（前端集合 / 异步 / 校验抽象）。
-- `packages/acrux-server/` — `@acrux/server`（CRUD / 分页 / cursor 路由工厂与 HTTP 工具）。
-- `packages/acrux-ui/` — `@acrux/ui`（五组应用组件、shadcn 基础原语与 registry manifest 的唯一权威源）。
+- `packages/acrux/` — `@geektr.cloud/acrux-core`（前端集合 / 异步 / 校验抽象）。
+- `packages/acrux-server/` — `@geektr.cloud/acrux-server`（CRUD / 分页 / cursor 路由工厂与 HTTP 工具）。
+- `packages/acrux-ui/` — `@geektr.cloud/acrux-ui`（五组应用组件、shadcn 基础原语与 registry manifest 的唯一权威源）。
 - `packages/eslint-config/` — 共享 ESLint flat config + Prettier 配置。
-- `apps/acme-hub/` — 被 `.gitignore` 排除的**独立仓库 checkout**，不是本仓库内容，有自己的 git / `AGENTS.md` / ADR。正常状态下 pnpm workspace 用 `!apps/acme-hub` 显式排除：它不进入根 lockfile，也不受根 `pnpm -r` 影响，依赖与命令都在独立仓库内处理。**临时例外**：本地源码依赖窗口内它纳入根 workspace（`pnpm-workspace.yaml` 去掉 `!apps/acme-hub`），以便 `workspace:*` 解析到本地 `@acrux/*`；此时它仍按独立仓库对待，不含在 acrux 的提交里。该例外持续到 `@acrux/*` 发布并切换 semver，届时恢复排除行。
+- `apps/acme-hub/` — 被 `.gitignore` 排除的**独立仓库 checkout**，不是本仓库内容，有自己的 git / `AGENTS.md` / ADR。pnpm workspace 用 `!apps/acme-hub` 显式排除：它不进入根 lockfile，也不受根 `pnpm -r` 影响，依赖与命令都在独立仓库内处理。
 
 生成物只通过对应命令重建，不手改：
 
 - `apps/kitchen-sink/worker-configuration.d.ts` ← `pnpm cf-typegen`
 - `apps/kitchen-sink/drizzle/**/migration.sql` ← `pnpm drizzle-kit generate`
-- `apps/acrux-docs/public/r/**` ← `pnpm --filter @acrux/ui registry:build`
+- `apps/acrux-docs/public/r/**` ← `pnpm --filter @geektr.cloud/acrux-ui registry:build`
 
-`@acrux/core`、`@acrux/server` 与 `@acrux/ui` 是 source-only 包（`exports` 指向 `src/`）。不要给它们加构建步骤或 `dist` 入口。
+`@geektr.cloud/acrux-core`、`@geektr.cloud/acrux-server` 与 `@geektr.cloud/acrux-ui` 是 source-only 包（`exports` 指向 `src/`）。不要给它们加构建步骤或 `dist` 入口。
 
 ## 命令
 
@@ -31,15 +31,17 @@
 - `pnpm lint` — `eslint --fix` + `prettier --write`，会改写文件
 - `pnpm docs:dev` / `pnpm docs:build` / `pnpm docs:deploy` — acrux-docs；`dev` / `build` 会先构建 registry
 
+公开发布五包、OIDC 与 GitHub Release 时按 [RELEASING.md](RELEASING.md) 执行；npm publish 必须先于依赖新包的 registry 上线。
+
 单 app 脚本：`pnpm --filter kitchen-sink <script>`。以下在 `apps/kitchen-sink` 内运行：
 
 - `pnpm drizzle-kit generate` — 生成迁移
 - `pnpm exec wrangler d1 execute main --local --file=drizzle/<migration>/migration.sql` — 应用到本地 D1；`--remote` 应用到生产
 - `pnpm cf-typegen` — 由 `wrangler.jsonc` 重生成 `worker-configuration.d.ts`
 
-组件包用 `pnpm --filter @acrux/ui <script>`；`registry:build` 编译到 `apps/acrux-docs/public/r/acrux-ui/v0/`。
+组件包用 `pnpm --filter @geektr.cloud/acrux-ui <script>`；`registry:build` 编译到 `apps/acrux-docs/public/r/acrux-ui/v0/`。
 
-验证顺序：受影响包的 `type-check` → `test:run` → 需要时 `lint`，再验证 kitchen-sink 集成。根 `pnpm lint` 会扇出到所有 workspace importer 并改写文件，一般不要直接跑（`acme-hub` 正常情况下已被排除；临时纳入 workspace 期间仍不要跑根 `lint` / `type-check` / `test:run` 等会扇出到它的命令，改用 `pnpm --filter acme-hub <script>`）。Vitest 分别发现 `apps/kitchen-sink/{server,src}/**/*.test.ts` 与 `packages/acrux-ui/src/**/*.test.ts`（含 PEM 测试）；没有 Worker 路由级集成测试环境。
+验证顺序：受影响包的 `type-check` → `test:run` → 需要时 `lint`，再验证 kitchen-sink 集成。根 `pnpm lint` 会扇出到所有 workspace importer 并改写文件，一般不要直接跑。Vitest 分别发现 `apps/kitchen-sink/{server,src}/**/*.test.ts` 与 `packages/acrux-ui/src/**/*.test.ts`（含 PEM 测试）；没有 Worker 路由级集成测试环境。
 
 ## 实体与数据层
 
@@ -101,19 +103,19 @@ SQLite 注意：`ALTER TABLE ADD COLUMN ... NOT NULL DEFAULT '<literal>'` 可用
   - 详情页 `RemovalButton` 必须用 `v-show` 而非 `v-if` 保持挂载，否则缓存移除详情项会使 `removed` 事件丢失。
 - 基础 hook：`useAsyncState(promise, initial, opts?)` → `[Ref<T>, { loading, error }, reload]`；`useHonoApi(fn)` 把 Hono RPC 调用包成异步函数；`useValidation(form, schema)` 暴露 `errors` / `valid` / `validate`。
 - 页面外壳：`<PageEntry>` / `<PageDetail>` 的 `title` 必填；`loading` / `error` 与各状态文案 props 控制呈现，`PageEntry` 用 `items` 判空，`PageDetail` 用 `empty` 开关，`backTo` / `backLabel` 透传给 `BackButton`。用户意图走 emits（`PageEntry` 的 `create` / `retry`，`PageDetail` 的 `retry`）；默认插槽放内容，另有 `actions` / `skeleton` / `error` / `empty` 插槽。目标 API 见 [`docs/acrux-ui.md`](docs/acrux-ui.md)。
-- acrux-ui 五组（目标职责，详见 [`docs/acrux-ui.md`](docs/acrux-ui.md)）：`base/` 是跨组小型行为原语；`display/` 负责数据呈现与复制/展开/下载/二维码等附属动作；`fields/` 负责受控值编辑与选择；`page/` 负责布局及 loading/error/empty/content；`actions/` 负责确认、删除与模态表单等多步流程。优先用组 barrel，不要重复裸 `<Button size="icon">` + svg。kitchen-sink 从 `@acrux/ui/<group>` 与 `@acrux/ui/ui/<primitive>` 导入，不保留本地组件 shim。
-- shadcn 基础组件在 `packages/acrux-ui/src/components/ui/`（在该包被 ESLint ignore）。在 `packages/acrux-ui` 运行 `shadcn-vue add` 或手改 `ui/**` 后**立刻** `pnpm --filter @acrux/ui lint`，把 shadcn 自带的格式重写折叠掉。
+- acrux-ui 五组（目标职责，详见 [`docs/acrux-ui.md`](docs/acrux-ui.md)）：`base/` 是跨组小型行为原语；`display/` 负责数据呈现与复制/展开/下载/二维码等附属动作；`fields/` 负责受控值编辑与选择；`page/` 负责布局及 loading/error/empty/content；`actions/` 负责确认、删除与模态表单等多步流程。优先用组 barrel，不要重复裸 `<Button size="icon">` + svg。kitchen-sink 从 `@geektr.cloud/acrux-ui/<group>` 与 `@geektr.cloud/acrux-ui/ui/<primitive>` 导入，不保留本地组件 shim。
+- shadcn 基础组件在 `packages/acrux-ui/src/components/ui/`（在该包被 ESLint ignore）。在 `packages/acrux-ui` 运行 `shadcn-vue add` 或手改 `ui/**` 后**立刻** `pnpm --filter @geektr.cloud/acrux-ui lint`，把 shadcn 自带的格式重写折叠掉。
 - Vue 组件名默认必须多词（`vue/multi-word-component-names`）。acrux-ui 的单词组件用 `<!-- eslint-disable vue/multi-word-component-names -->` 显式豁免（如 `Icon.vue`、`Select.vue`），或在 barrel 用别名导出多词文件名。
 
 ## acrux-ui 与 registry
 
 - **规范**：唯一详细目标是 [`docs/acrux-ui.md`](docs/acrux-ui.md)。新增或修改组件必须遵守：只用语义 token（不写 zinc/red/cyan 等色阶）；保持方角与单一紧凑密度；图标按钮提供 `aria-label`；只从组 barrel 暴露公共 API；不引入规范外的依赖或抽象。该文是目标规范，当前源码未全部达标，审计按文逐项修正。
-- **权威源**：`packages/acrux-ui/src/components/acrux-ui/**`（五组）与相邻的 `src/components/ui/**`。包自身运行完整 type-check / test / lint；kitchen-sink 通过 `@acrux/ui` dogfood，不保留 re-export shim 或第二份源码。
-- **包入口**：根入口 re-export 五组；组入口是 `@acrux/ui/<group>`；基础原语入口是 `@acrux/ui/ui/<primitive>`。包保持 private、source-only，不加 dist 或构建入口。
+- **权威源**：`packages/acrux-ui/src/components/acrux-ui/**`（五组）与相邻的 `src/components/ui/**`。包自身运行完整 type-check / test / lint；kitchen-sink 通过 `@geektr.cloud/acrux-ui` dogfood，不保留 re-export shim 或第二份源码。
+- **包入口**：根入口 re-export 五组；组入口是 `@geektr.cloud/acrux-ui/<group>`；基础原语入口是 `@geektr.cloud/acrux-ui/ui/<primitive>`。包保持 public、source-only，不加 dist 或构建入口。
 - **清单**：`packages/acrux-ui/registries/acrux-ui.json`，按文件夹一项（`base`、`display`、`fields`、`page`、`actions`）。`files[].path` 保持 `src/components/acrux-ui/<group>/...`；跨组依赖写成 `@acrux/<item>`，基础 shadcn 依赖用裸名（`button`、`table`）；npm 直接依赖（含源码直接使用的类型包）放 `dependencies`。
-- **构建**：`pnpm --filter @acrux/ui registry:build`，`cwd` 固定在 `packages/acrux-ui`，产物写入 `apps/acrux-docs/public/r/acrux-ui/v0/`。`acrux-docs` 的 `dev` / `build` 会先跑它再跑 VitePress，顺序不能反。
+- **构建**：`pnpm --filter @geektr.cloud/acrux-ui registry:build`，`cwd` 固定在 `packages/acrux-ui`，产物写入 `apps/acrux-docs/public/r/acrux-ui/v0/`。`acrux-docs` 的 `dev` / `build` 会先跑它再跑 VitePress，顺序不能反。
 - **发布**：`acrux-docs` 把 `public/` 原样带入产物，同域托管在 `/r/acrux-ui/v0/{name}.json`（生产 `acrux.geektr.cloud`）。
-- **registry 消费**：在消费端 `components.json` 配 `registries`，再 `npx shadcn-vue add @acrux/<item>`。不要在消费端 `components.json` 写 `"font"`，它会在每次 add 时重复注入 Google Fonts `@import`。
+- **registry 消费**：在消费端 `components.json` 配 `style: "reka-lyra"`、`iconLibrary: "lucide"` 与 `registries`，再 `npx shadcn-vue add @acrux/<item>`。不要在消费端 `components.json` 写 `"font"`，它会在每次 add 时重复注入 Google Fonts `@import`。
 - **本地端到端验证**：构建后把 `apps/acrux-docs/public/r/` 用静态服务器（例如 `python3 -m http.server 8799`）起起来，临时把消费端 `registries` 指向 `http://127.0.0.1:8799/acrux-ui/v0/{name}.json`，验证完改回生产 URL。
 - **改组件**：改源与 barrel → 更新 manifest 全字段（`description` / `files` / `dependencies` / `registryDependencies`）→ 包内 `type-check` / `test:run` / 需要时 `lint` → `registry:build` 并抽查产物中的源文件与依赖 → 公共行为变化同步 `/ui` dogfood → 提醒 registry 消费者重新 add 并合并。包内跨组引用用 `../<group>`，组内到基础组件用 `../../ui/<primitive>`，`ui/` 内部跨原语用 `../<primitive>`。这些相对路径依赖标准兄弟物理布局，不能改回 `@/components/*`。
 - **CLI 配置**：在 `packages/acrux-ui` 运行 shadcn-vue。其 `components.json` 的 `tailwind.css` 指向 `../../apps/kitchen-sink/src/assets/main.css`，只定位宿主唯一主题；不为 registry build 复制主题或新建第二份全局 CSS。
@@ -124,16 +126,16 @@ SQLite 注意：`ALTER TABLE ADD COLUMN ... NOT NULL DEFAULT '<literal>'` 可用
 
 - **生成文件**：不手改 `worker-configuration.d.ts`；加 binding 或配置时先改 `wrangler.jsonc`，再 `pnpm cf-typegen`。当前绑定：`DB`（D1 `main`）、`kv`、`ASSETS`。非秘密 var：`INITIAL_USER`（默认 `root`）、`PUBLIC_ORIGIN`（必须显式：本地 `http://localhost:5173`，生产 `https://memos.geektr.cloud`；Vite 下请求 origin 可能丢端口）、`CLOUDFLARE_ACCESS_TEAM_DOMAIN`（Access team domain，形如 `<team>.cloudflareaccess.com`）、`PASSKEY_CREDENTIAL_ID` / `PASSKEY_PUBLIC_KEY`（静态 Passkey 单凭据，未配置时登录不启用）、`INITIAL_PUBLIC_KEY`（PGP 授权 Passkey 的信任起点，空则关闭动态注册与 `/api/auth/pubkey`）。secret：`INITIAL_PASSWORD`（必填；登录密码与 cookie 签名密钥）、`CLOUDFLARE_ACCESS_CLIENT_ID` / `CLOUDFLARE_ACCESS_CLIENT_SECRET`（`CLOUDFLARE_ACCESS_TEAM_DOMAIN` 与两者齐备才启用 Cloudflare Access OIDC）。`wrangler.jsonc` 只为 secret 名保留空字符串占位。
 - **依赖**：增删用 `pnpm add` / `pnpm uninstall`（同时更新 `package.json` 与 lockfile）；不要手改依赖后跑 `pnpm install`，除非 CLI 表达不了并说明原因。跨 major 升级单独验证。
-- **Lint / 格式**：所有包共用 `@acrux/eslint-config`；改规则只改 `packages/eslint-config`。不要用与共享 Prettier 配置冲突的手工格式。
+- **Lint / 格式**：所有包共用 `@geektr.cloud/acrux-eslint-config`；改规则只改 `packages/eslint-config`。不要用与共享 Prettier 配置冲突的手工格式。
 - **提交**：不做 `git commit` / `push` / `reset` / `rebase` 等写操作，除非任务明确授权。
 
 ## 认证
 
-- 协议层用 `@acrux/auth`，不要重写 login / OIDC / cookie 逻辑。SPA 只从包根入口值导入 `AuthLogin`、Passkey 客户端 helper、`PubKeyClient`、PubKey keys / refresh / register 客户端传输 helper 与 client-safe proof-message helper / 限额常量（以及公开纯类型）；Worker 从 `@acrux/auth/server` 导入。禁止 SPA 值导入 `./server`。
+- 协议层用 `@geektr.cloud/acrux-auth`，不要重写 login / OIDC / cookie 逻辑。SPA 只从包根入口值导入 `AuthLogin`、Passkey 客户端 helper、`PubKeyClient`、PubKey keys / refresh / register 客户端传输 helper 与 client-safe proof-message helper / 限额常量（以及公开纯类型）；Worker 从 `@geektr.cloud/acrux-auth/server` 导入。禁止 SPA 值导入 `./server`。
 - 路由：`/api/auth/login`、`/logout`、`/me`（userpass）、`/api/auth/oidc/providers`、`/:provider/start`、`/:provider/callback`、`/api/auth/passkey/status`、`/register/options|verify`、`/login/options|verify`，以及 `/api/auth/pubkey/keys`、`/refresh`、`/register`。`/api/auth/*` 始终公开；passkey / pubkey 包内自行校验 session / origin / JSON。
 - Passkey 凭据来自 per-isolate 内存 store：`server/core/auth/passkey.ts` 用 `createPasskeyCredentialStore` 把静态 `PASSKEY_CREDENTIAL_ID` / `PASSKEY_PUBLIC_KEY` 作为 seed，并把同一个 store 同时传给 `createPasskeyRoutes` 与 pubkey 路由。只有 `INITIAL_PUBLIC_KEY` 非空时 `allowAnonymousRegistration: true`。这几个名字只在 `wrangler.jsonc` 留空字符串占位，由 `pnpm cf-typegen` 生成类型；真实值走 `.dev.vars` 或 Worker vars，不要读或改本地 secret 文件。本地必须显式 `PUBLIC_ORIGIN=http://localhost:5173`，生产为 `https://memos.geektr.cloud`。
 - PGP 授权注册：`server/core/auth/pubkey.ts` 在 `INITIAL_PUBLIC_KEY` 非空时以 `createPubKeyResolver(source, { autoStart: false })` 构造 resolver，绝不在 module global 发 fetch；`/api/auth/pubkey/*` 前的 Hono middleware 在每个请求上下文调用 `ensureStarted()`，首个请求触发解析，之后幂等。未配置时挂载统一返回 JSON 404 的 disabled 路由（SPA 兜底会把未匹配的 GET 变成 HTML 200），前端以 404 区分“未配置”。匿名 attestation 只返回 `{ id, public_key }`，不写 session；只有 `POST /register` 验签通过才把凭据 `add` 进内存 store。凭据不保存 username、不落库，重启 / 部署 / isolate 漂移后失效；不要添加 refresh 鉴权或伪造成功。
-- `openpgp` 只在 `@acrux/auth/server` 值导入；`PubKeyClient` 只展示命令与收集签名，不执行也不验签。SPA 不得值导入 server 入口，避免把 OpenPGP 与 Worker 依赖打进前端。
+- `openpgp` 只在 `@geektr.cloud/acrux-auth/server` 值导入；`PubKeyClient` 只展示命令与收集签名，不执行也不验签。SPA 不得值导入 server 入口，避免把 OpenPGP 与 Worker 依赖打进前端。
 - 旧的“登录后手动注册、复制 `PASSKEY_*` 到 env”流程保留，登录成功写 `passkey:<username>` session。没有凭据管理、多用户绑定、conditional UI 或自动登录；`counter` 固定 0。手动注册与 PGP 授权入口都是 `/ui` 的 app-local 组件，不进入 acrux-ui registry。
 - 授权策略：`GET` / `HEAD` 匿名放行；其他方法必须 `session.get` 有效，否则 `HttpErr(401)`。前端隐藏写入口只是交互，不是安全边界。
 - Cloudflare 登录走 Access SaaS OIDC：`CLOUDFLARE_ACCESS_TEAM_DOMAIN` + `CLOUDFLARE_ACCESS_CLIENT_ID` / `CLOUDFLARE_ACCESS_CLIENT_SECRET` 三项齐备才注册；scope 为 `openid email profile`，身份取 ID token 的 `sub` 与 `email`，不走自托管 Access 的 `Cf-Access-Jwt-Assertion`。

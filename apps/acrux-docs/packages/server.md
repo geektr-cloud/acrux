@@ -1,4 +1,4 @@
-# @acrux/server
+# @geektr.cloud/acrux-server
 
 服务端抽象（源码位于 `packages/acrux-server`）。Hono + Drizzle (D1)。无 `cloudflare:workers` 耦合。
 
@@ -9,7 +9,7 @@
 从 drizzle 表 + zod create/upsert schema 生成标准 6-endpoint CRUD 路由，是前端 `useCachedCollection` 的服务端镜像。`db` 实例注入，不内部 import。`GET /` 一次性返回全部行。
 
 ```ts
-import { createCrudRoutes } from "@acrux/server";
+import { createCrudRoutes } from "@geektr.cloud/acrux-server";
 
 export const typeRoutes = createCrudRoutes({
   db,

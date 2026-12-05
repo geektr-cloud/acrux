@@ -1,4 +1,4 @@
-# OpenPGP 授权 Passkey 注册，签名解析与验签放进 `@acrux/auth`
+# OpenPGP 授权 Passkey 注册，签名解析与验签放进 `@geektr.cloud/acrux-auth`
 
 **Status**: accepted
 
@@ -10,7 +10,7 @@
 
 ## 决定
 
-- **通用能力放包里**：`@acrux/auth` 提供通用的 OpenPGP 签名引导组件，以及公钥解析（resolve）与验签（verify）服务，可供 Passkey 之外的业务操作复用。OpenPGP 只在服务端值导入；SPA 不含 `openpgp`，前端只负责触发签名与回传 armored detached signature。kitchen-sink 在此之上接入匿名 PGP 授权的 Passkey 注册。
+- **通用能力放包里**：`@geektr.cloud/acrux-auth` 提供通用的 OpenPGP 签名引导组件，以及公钥解析（resolve）与验签（verify）服务，可供 Passkey 之外的业务操作复用。OpenPGP 只在服务端值导入；SPA 不含 `openpgp`，前端只负责触发签名与回传 armored detached signature。kitchen-sink 在此之上接入匿名 PGP 授权的 Passkey 注册。
 - **公钥来源**：部署 env `INITIAL_PUBLIC_KEY` 是信任起点，支持 inline armored PGP、`github:user`、`gitlab:user`、HTTPS 上的 PGP 文件、裸 email 走 WKD、以及 ubuntu/openpgp keyserver 的 key ID 或 fingerprint。
 - **解析与缓存**：`createPubKeyResolver` 默认 `autoStart`，构造即尝试解析；Workers 禁止 module global 异步 I/O，kitchen-sink 因此传 `autoStart: false`，在首个 `/api/auth/pubkey` 请求上下文调用 `ensureStarted()`，并用 `executionCtx.waitUntil` 把首次解析挂到该请求生命周期，避免响应返回后 fetch 被取消。首次解析失败只记录 status / error，不影响启动，之后由手动 refresh 重试；成功后按 isolate 缓存到进程结束。手动匿名 refresh 与首次解析共享在途 singleflight；刷新失败时保留旧缓存继续服务。
 - **凭据集合**：Passkey 登录可用凭据由两部分组成：启动时读入的静态 `PASSKEY_*`，以及之后通过 PGP 授权新增的多组内存凭据。内存凭据不保存 username，也不与任何账户建立关系。它们只在当前 isolate 有效，重启、部署更新或 isolate 漂移后失效。0008 的「登录后注册、人工导出 env」流程保留，用于生成新的静态 `PASSKEY_*`。

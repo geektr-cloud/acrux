@@ -1,7 +1,7 @@
 import { defineConfig } from "vitepress";
 
 // Registry note: the shadcn-vue component registry is built by an npm script
-// (`registry:build`, which delegates to @acrux/ui — the canonical source) into
+// (`registry:build`, which delegates to @geektr.cloud/acrux-ui — the canonical source) into
 // this app's static `public/r/acrux-ui/v0/` dir BEFORE `vitepress build`/`dev` runs.
 // VitePress copies `public/` verbatim into the output, so the registry JSON is
 // served same-domain at `/r/acrux-ui/v0/<name>.json` (prod: acrux.geektr.cloud)
@@ -33,15 +33,15 @@ export default defineConfig({
         {
           text: "包",
           items: [
-            { text: "@acrux/core", link: "/packages/core" },
-            { text: "@acrux/server", link: "/packages/server" },
+            { text: "@geektr.cloud/acrux-core", link: "/packages/core" },
+            { text: "@geektr.cloud/acrux-server", link: "/packages/server" },
             { text: "UI Registry", link: "/packages/registry" },
           ],
         },
       ],
     },
 
-    socialLinks: [{ icon: "github", link: "https://github.com/geektr-cloud/cfworker-template" }],
+    socialLinks: [{ icon: "github", link: "https://github.com/geektr-cloud/acrux" }],
 
     search: { provider: "local" },
   },

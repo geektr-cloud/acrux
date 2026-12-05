@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray, like, or, type SQL } from "drizzle-orm";
 import { db, schema } from "@server/db";
-import { createPaginatedRoutes, HttpErr, paramId } from "@acrux/server";
+import { createPaginatedRoutes, HttpErr, paramId } from "@geektr.cloud/acrux-server";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
 import type { Memo } from "@server/db/schema";

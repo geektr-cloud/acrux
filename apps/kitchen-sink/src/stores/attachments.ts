@@ -1,5 +1,5 @@
 import { attachment } from "@server/core/attachments";
-import { useHonoApi, useCursorCollection, type CursorQuery } from "@acrux/core";
+import { useHonoApi, useCursorCollection, type CursorQuery } from "@geektr.cloud/acrux-core";
 import { client, noteUnauthorized } from "@/utils/api";
 import { defineStore } from "pinia";
 

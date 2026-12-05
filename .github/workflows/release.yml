@@ -1,0 +1,105 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version shared by all five Acrux packages (for example, 0.1.0)
+        required: true
+        type: string
+
+permissions:
+  actions: write
+  contents: write
+  id-token: write
+
+concurrency:
+  group: acrux-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+      NPM_CONFIG_REGISTRY: https://registry.npmjs.org
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      - name: Install an npm CLI with trusted publishing support
+        run: npm install --global npm@^11.15.0
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Verify release versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]
+          for dir in packages/acrux packages/acrux-server packages/acrux-ui packages/acrux-auth packages/eslint-config; do
+            actual=$(node -p "require('./$dir/package.json').version")
+            [[ "$actual" == "$VERSION" ]] || {
+              echo "$dir has version $actual; expected $VERSION" >&2
+              exit 1
+            }
+          done
+
+      - run: pnpm type-check
+      - run: pnpm test:run
+      - run: pnpm build
+      - run: pnpm --filter acrux-docs build
+
+      - name: Pack release artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/acrux-release"
+          for dir in packages/acrux packages/acrux-server packages/acrux-ui packages/acrux-auth packages/eslint-config; do
+            pnpm --dir "$dir" pack --pack-destination "$RUNNER_TEMP/acrux-release"
+          done
+
+      - name: Publish missing npm versions with OIDC
+        shell: bash
+        run: |
+          set -euo pipefail
+          for dir in packages/acrux packages/acrux-server packages/acrux-ui packages/acrux-auth packages/eslint-config; do
+            name=$(node -p "require('./$dir/package.json').name")
+            tarball="$RUNNER_TEMP/acrux-release/$(echo "${name#@}" | tr '/' '-')-$VERSION.tgz"
+            [[ -f "$tarball" ]] || {
+              echo "Missing tarball: $tarball" >&2
+              exit 1
+            }
+            if npm view "$name@$VERSION" version --registry=https://registry.npmjs.org >/dev/null 2>&1; then
+              echo "$name@$VERSION is already published; skipping"
+            else
+              npm publish "$tarball" --access public --registry=https://registry.npmjs.org
+            fi
+          done
+
+      - name: Deploy docs and registry after npm publishing
+        run: gh workflow run acrux-docs.yml --repo "${{ github.repository }}" --ref main
+
+      - name: Create or update GitHub Release
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          if gh release view "$tag" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$tag" "$RUNNER_TEMP/acrux-release"/*.tgz --clobber --repo "${{ github.repository }}"
+          else
+            gh release create "$tag" "$RUNNER_TEMP/acrux-release"/*.tgz \
+              --repo "${{ github.repository }}" \
+              --target "$GITHUB_SHA" \
+              --title "Acrux $tag" \
+              --generate-notes
+          fi

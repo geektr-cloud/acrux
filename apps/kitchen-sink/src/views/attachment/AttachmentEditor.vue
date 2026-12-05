@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { FormShell } from "@acrux/ui/actions";
-import { Field, FieldError, FieldLabel } from "@acrux/ui/ui/field";
-import { InputGroup, InputGroupInput } from "@acrux/ui/ui/input-group";
+import { FormShell } from "@geektr.cloud/acrux-ui/actions";
+import { Field, FieldError, FieldLabel } from "@geektr.cloud/acrux-ui/ui/field";
+import { InputGroup, InputGroupInput } from "@geektr.cloud/acrux-ui/ui/input-group";
 import { useAttachmentStore } from "@/stores/attachments";
 
 const props = defineProps<{ id: string | undefined }>();

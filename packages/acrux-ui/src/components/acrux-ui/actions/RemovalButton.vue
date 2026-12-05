@@ -6,7 +6,7 @@ import { Button } from "../../ui/button";
 import { Icon } from "../base";
 import { Trash } from "@lucide/vue";
 import ConfirmPopover from "./ConfirmPopover.vue";
-import type { Removal } from "@acrux/core";
+import type { Removal } from "@geektr.cloud/acrux-core";
 
 defineOptions({ name: "RemovalButton", inheritAttrs: false });
 

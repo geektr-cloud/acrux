@@ -5,7 +5,7 @@ Acrux 是仓库与工作区的名字，承载一套在 Cloudflare Workers 上运
 ## 身份与命名
 
 **Acrux**:
-词源为南十字座 α 星（Alpha Crucis）。既是仓库与工作区的名字（`geektr-cloud/acrux`），也是框架与 `@acrux/*` 分发品牌：`@acrux/core`、`@acrux/server`、`@acrux/ui`、`@acrux/eslint-config` 与 registry 命名空间，以及文档站展示的名字。
+词源为南十字座 α 星（Alpha Crucis）。既是仓库与工作区的名字（`geektr-cloud/acrux`），也是框架、npm 包、registry 与文档站共同使用的品牌。
 _Avoid_: 把仓库名与包品牌拆成两个拼写；用 Acrux 指单个包或组件
 
 **kitchen-sink**:
@@ -48,8 +48,16 @@ _Avoid_: 把服务端路由或数据库访问算作 client-safe
 只能在 Worker 侧值导入的模块，例如实体路由、数据库实例、中间件和 Hono app；它们依赖 `cloudflare:workers` 运行时。
 _Avoid_: 在 SPA 中值导入这些模块
 
+**npm package scope**:
+Acrux 公开 npm 包使用的 `@geektr.cloud` scope；包名采用 `@geektr.cloud/acrux-<name>` 形式。它是 npm 依赖标识，与 registry namespace 无关。
+_Avoid_: `@acrux/*` npm 包名
+
+**Registry namespace**:
+shadcn-vue registry 的公共命名空间 `@acrux`，只用于 `@acrux/<item>` 安装与跨 item 依赖；不是 npm scope。
+_Avoid_: 把它当成需要占用的 npm 组织；把 npm 包名与 registry item 名混替换
+
 **Source-only package**:
-`exports` 直接指向 `src/index.ts`、不产出构建物的 workspace 包。消费方直接编译它的 TypeScript 源码。
+`exports` 直接指向 `src/index.ts`、不产出构建物的包。消费方直接编译它的 TypeScript 源码。
 _Avoid_: 预构建包、dist 包
 
 **Collection（集合抽象）**:
@@ -93,7 +101,7 @@ _Avoid_: 把 UI 隐藏当成权限控制
 ## 组件分发
 
 **acrux-ui**:
-`packages/acrux-ui/src/components/acrux-ui/` 下按五组组织的应用组件层。它以 private source-only 包 `@acrux/ui` 和 shadcn-vue registry 双分发，两种形态共享同一份权威源。
+`packages/acrux-ui/src/components/acrux-ui/` 下按五组组织的应用组件层。它以 public source-only 包 `@geektr.cloud/acrux-ui` 和 shadcn-vue registry 双分发，两种形态共享同一份权威源。
 _Avoid_: 把它当成带 dist 的预编译 npm 包；维护第二份源码副本
 
 **应用模式层 (Application pattern layer)**:
@@ -145,5 +153,5 @@ _Avoid_: 用 manifest 指构建产物
 _Avoid_: 把 consumer 当成 workspace 包
 
 **Dogfood**:
-参考应用通过 `@acrux/ui` 真实使用组件并提供可执行示例；组件包的独立检查与 kitchen-sink 的集成验证共同覆盖权威源。不要求每个组件都进入主业务流程。
+参考应用通过 `@geektr.cloud/acrux-ui` 真实使用组件并提供可执行示例；组件包的独立检查与 kitchen-sink 的集成验证共同覆盖权威源。不要求每个组件都进入主业务流程。
 _Avoid_: 把 dogfood 理解成测试套件；要求所有组件都出现在主流程；在宿主复制组件源码

@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { createPasskeyCredentialStore, createPasskeyRoutes } from "@acrux/auth/server";
+import { createPasskeyCredentialStore, createPasskeyRoutes } from "@geektr.cloud/acrux-auth/server";
 import { authSecret, authSession } from "./session";
 
 // wrangler types 把空字符串占位推成字面量类型；显式收宽，生产值由 vars / secret 覆盖。

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { nextTick, ref } from "vue";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
-import { useCursorCollection, usePaginatedCollection } from "@acrux/core";
+import { useCursorCollection, usePaginatedCollection } from "@geektr.cloud/acrux-core";
 
 type Row = { id: string; title: string };
 

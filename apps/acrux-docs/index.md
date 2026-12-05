@@ -15,14 +15,14 @@ hero:
       link: /packages/core
 
 features:
-  - title: "@acrux/core"
+  - title: "@geektr.cloud/acrux-core"
     details: 前端抽象层 —— useAsyncState / useCachedCollection / useValidation，元组式 API。
     link: /packages/core
-  - title: "@acrux/server"
+  - title: "@geektr.cloud/acrux-server"
     details: 服务端 createCrudRoutes 工厂 + HTTP / 校验工具，与前端集合对称。
     link: /packages/server
   - title: "UI Registry"
-    details: shadcn-vue 组件 registry，源码分发，消费端可改。源在 @acrux/ui，acrux-docs 托管。
+    details: shadcn-vue 组件 registry，源码分发，消费端可改。源在 @geektr.cloud/acrux-ui，acrux-docs 托管。
     link: /packages/registry
 ---
 

@@ -1,4 +1,4 @@
-import type { ResolvedPubKey } from "@acrux/auth";
+import type { ResolvedPubKey } from "@geektr.cloud/acrux-auth";
 
 /**
  * PubKeyClient 展示用固定 mock。

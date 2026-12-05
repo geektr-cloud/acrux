@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref, watch } from "vue";
-import { Notice } from "@acrux/ui/display";
+import { Notice } from "@geektr.cloud/acrux-ui/display";
 
 const props = withDefaults(
   defineProps<{

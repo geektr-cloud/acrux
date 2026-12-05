@@ -3,7 +3,7 @@
 import { computed, nextTick, ref, type ComponentPublicInstance, type HTMLAttributes } from "vue";
 import { X } from "@lucide/vue";
 import type { AcceptableValue } from "reka-ui";
-import type { AsyncStatus } from "@acrux/core";
+import type { AsyncStatus } from "@geektr.cloud/acrux-core";
 import { Select as SelectRoot, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../ui/select";
 import { Skeleton } from "../../ui/skeleton";
 import { IconBtn } from "../base";

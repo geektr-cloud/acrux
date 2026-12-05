@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
-import { PasskeyRequestError, registerPasskey, supportsPasskeys, type PasskeyRegistrationResult } from "@acrux/auth";
+import { PasskeyRequestError, registerPasskey, supportsPasskeys, type PasskeyRegistrationResult } from "@geektr.cloud/acrux-auth";
 import { useAuthStore } from "@/stores/auth";
-import { CopyBtn, Text } from "@acrux/ui/base";
-import { Button } from "@acrux/ui/ui/button";
-import { Card, CardContent } from "@acrux/ui/ui/card";
+import { CopyBtn, Text } from "@geektr.cloud/acrux-ui/base";
+import { Button } from "@geektr.cloud/acrux-ui/ui/button";
+import { Card, CardContent } from "@geektr.cloud/acrux-ui/ui/card";
 
 const auth = useAuthStore();
 

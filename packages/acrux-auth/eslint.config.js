@@ -1,3 +1,3 @@
-import { acruxEslintConfig } from "@acrux/eslint-config";
+import { acruxEslintConfig } from "@geektr.cloud/acrux-eslint-config";
 
 export default acruxEslintConfig();

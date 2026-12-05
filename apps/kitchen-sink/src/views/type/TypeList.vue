@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { useAuthStore } from "@/stores/auth";
 import { useTypeStore } from "@/stores/types";
-import { EmptyValue, IconBtn } from "@acrux/ui/base";
-import { useConfirmPopover, useFormModel } from "@acrux/ui/actions";
-import { DateFormatter, UUID } from "@acrux/ui/display";
+import { EmptyValue, IconBtn } from "@geektr.cloud/acrux-ui/base";
+import { useConfirmPopover, useFormModel } from "@geektr.cloud/acrux-ui/actions";
+import { DateFormatter, UUID } from "@geektr.cloud/acrux-ui/display";
 import { SquarePen, Trash2 } from "@lucide/vue";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@acrux/ui/ui/table";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@geektr.cloud/acrux-ui/ui/table";
 
 const { useAll, useRemoval } = useTypeStore();
 const auth = useAuthStore();

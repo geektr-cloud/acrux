@@ -6,11 +6,11 @@ shadcn-vue 组件 registry，以**源码分发**方式跨 app 复用 acrux-ui �
 
 ## 源与构建
 
-唯一权威源是 source-only workspace 包 `@acrux/ui`：应用组件在 `packages/acrux-ui/src/components/acrux-ui/**`，基础原语在相邻的 `packages/acrux-ui/src/components/ui/**`，按 `base` / `display` / `fields` / `page` / `actions` 五组组织。清单是 `packages/acrux-ui/registries/acrux-ui.json`。kitchen-sink 通过 workspace 依赖真实使用同一个包并继续 dogfood，不再保存组件副本。
+唯一权威源是 public source-only npm 包 `@geektr.cloud/acrux-ui`：应用组件在 `packages/acrux-ui/src/components/acrux-ui/**`，基础原语在相邻的 `packages/acrux-ui/src/components/ui/**`，按 `base` / `display` / `fields` / `page` / `actions` 五组组织。清单是 `packages/acrux-ui/registries/acrux-ui.json`。kitchen-sink 通过 workspace 依赖真实使用同一个包并继续 dogfood，不再保存组件副本。
 
-workspace 消费方可从 `@acrux/ui/<group>` 导入组 barrel，从 `@acrux/ui/ui/<primitive>` 导入基础原语；包根也 re-export 五组。外部消费方仍通过下方 registry 安装可编辑源码，两种分发不产生第二份权威源。
+workspace 消费方可从 `@geektr.cloud/acrux-ui/<group>` 导入组 barrel，从 `@geektr.cloud/acrux-ui/ui/<primitive>` 导入基础原语；包根也 re-export 五组。外部消费方仍通过下方 registry 安装可编辑源码，两种分发不产生第二份权威源。
 
-本站（acrux-docs）是 registry 的**宿主**。构建由 npm script 完成（不在 `.vitepress/config.ts` 里特殊处理）：`pnpm --filter acrux-docs build` 先跑 `registry:build`（委托 `@acrux/ui` 的 `shadcn-vue build -c . -o ../../apps/acrux-docs/public/r/acrux-ui/v0 registries/acrux-ui.json`，cwd=packages/acrux-ui），把产物落进本站静态目录 `public/r/acrux-ui/v0/`，再跑 `vitepress build`——VitePress 原样把 `public/` 拷进产物，于是同域托管在 `/r/acrux-ui/v0/*`。
+本站（acrux-docs）是 registry 的**宿主**。构建由 npm script 完成（不在 `.vitepress/config.ts` 里特殊处理）：`pnpm --filter acrux-docs build` 先跑 `registry:build`（委托 `@geektr.cloud/acrux-ui` 的 `shadcn-vue build -c . -o ../../apps/acrux-docs/public/r/acrux-ui/v0 registries/acrux-ui.json`，cwd=packages/acrux-ui），把产物落进本站静态目录 `public/r/acrux-ui/v0/`，再跑 `vitepress build`——VitePress 原样把 `public/` 拷进产物，于是同域托管在 `/r/acrux-ui/v0/*`。
 
 包内跨组与跨层引用使用相对路径。registry 消费方必须保持标准的 `src/components/acrux-ui/<group>/` 与兄弟 `src/components/ui/<primitive>/` 物理布局；manifest 的 `registryDependencies` 会安装这些兄弟树，不能省略。
 
@@ -28,6 +28,8 @@ https://acrux.geektr.cloud/r/acrux-ui/v0/{name}.json
 
 ```jsonc
 {
+  "style": "reka-lyra",
+  "iconLibrary": "lucide",
   "registries": {
     "@acrux": "https://acrux.geektr.cloud/r/acrux-ui/v0/{name}.json",
   },
@@ -52,11 +54,11 @@ npx shadcn-vue add @acrux/actions
 
 - `base`：npm `cn`、`reka-ui`、`class-variance-authority`、`@lucide/vue`；registry `button`、`separator`。
 - `display`：npm `cn`、`date-fns`、`qrcode`、`@types/qrcode`、`vue-final-modal`、`vue-router`、`@lucide/vue`；registry `@acrux/base`、`alert`、`badge`、`button`、`card`、`collapsible`、`spinner`。
-- `fields`：npm `cn`、`reka-ui`、`@acrux/core`、`@lucide/vue`；registry `@acrux/base`、`button`、`input`、`popover`、`select`、`skeleton`、`textarea`。
+- `fields`：npm `cn`、`reka-ui`、`@geektr.cloud/acrux-core`、`@lucide/vue`；registry `@acrux/base`、`button`、`input`、`popover`、`select`、`skeleton`、`textarea`。
 - `page`：npm `cn`、`vue-router`、`@lucide/vue`；registry `@acrux/base`、`button`、`empty`、`skeleton`。
-- `actions`：npm `cn`、`reka-ui`、`@acrux/core`、`vue-final-modal`、`@lucide/vue`；registry `@acrux/base`、`@acrux/display`、`button`、`card`、`field`、`popover`、`spinner`。
+- `actions`：npm `cn`、`reka-ui`、`@geektr.cloud/acrux-core`、`vue-final-modal`、`@lucide/vue`；registry `@acrux/base`、`@acrux/display`、`button`、`card`、`field`、`popover`、`spinner`。
 
-`fields` 与 `actions` 声明的 `@acrux/core` 是 npm 依赖，公开的干净消费端必须能从 npm 解析并安装该包。`@acrux/core` 当前尚未发布，因此发布它是这两组对外可用的已知前置条件；不要在 registry 中伪造版本，或改用 `workspace:` / `file:` 依赖。内部 workspace 消费不受影响。
+`fields` 与 `actions` 声明的 `@geektr.cloud/acrux-core` 是 npm 依赖，公开的干净消费端必须能从 npm 解析并安装该包。不要在 registry 中伪造版本，或改用 `workspace:` / `file:` 依赖。
 
 ## 主题与字体责任
 

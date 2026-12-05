@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, useId } from "vue";
-import { Text } from "@acrux/ui/base";
-import { Button } from "@acrux/ui/ui/button";
-import { Card } from "@acrux/ui/ui/card";
-import { Input } from "@acrux/ui/ui/input";
-import { Label } from "@acrux/ui/ui/label";
+import { Text } from "@geektr.cloud/acrux-ui/base";
+import { Button } from "@geektr.cloud/acrux-ui/ui/button";
+import { Card } from "@geektr.cloud/acrux-ui/ui/card";
+import { Input } from "@geektr.cloud/acrux-ui/ui/input";
+import { Label } from "@geektr.cloud/acrux-ui/ui/label";
 import type { AuthLoginEmits, AuthLoginProps, AuthLoginSlots, AuthLoginSubmitPayload } from "../types";
 import AuthError from "./AuthError.vue";
 

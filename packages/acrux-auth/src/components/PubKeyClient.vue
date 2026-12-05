@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, useId, watch } from "vue";
-import { CopyBtn, Text } from "@acrux/ui/base";
-import { CodeBlock, Disclosure, Notice } from "@acrux/ui/display";
-import { Select } from "@acrux/ui/fields";
-import { createStepperState, Stepper } from "@acrux/ui/actions";
-import type { StepperItem } from "@acrux/ui/actions";
-import { Button } from "@acrux/ui/ui/button";
-import { Card } from "@acrux/ui/ui/card";
-import { Textarea } from "@acrux/ui/ui/textarea";
+import { CopyBtn, Text } from "@geektr.cloud/acrux-ui/base";
+import { CodeBlock, Disclosure, Notice } from "@geektr.cloud/acrux-ui/display";
+import { Select } from "@geektr.cloud/acrux-ui/fields";
+import { createStepperState, Stepper } from "@geektr.cloud/acrux-ui/actions";
+import type { StepperItem } from "@geektr.cloud/acrux-ui/actions";
+import { Button } from "@geektr.cloud/acrux-ui/ui/button";
+import { Card } from "@geektr.cloud/acrux-ui/ui/card";
+import { Textarea } from "@geektr.cloud/acrux-ui/ui/textarea";
 import {
   createPowerShellSignCommand,
   createPubKeySignCommand,

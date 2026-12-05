@@ -1,6 +1,6 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
-import { authenticatePasskey, getPasskeyStatus } from "@acrux/auth";
+import { authenticatePasskey, getPasskeyStatus } from "@geektr.cloud/acrux-auth";
 
 /** 后端 `/api/auth/oidc/providers` 公开的安全 DTO。 */
 export interface AuthProviderInfo {

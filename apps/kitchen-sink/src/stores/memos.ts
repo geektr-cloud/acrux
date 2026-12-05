@@ -1,5 +1,5 @@
 import { memo } from "@server/core/memos";
-import { useHonoApi, usePaginatedCollection, type PaginatedQuery } from "@acrux/core";
+import { useHonoApi, usePaginatedCollection, type PaginatedQuery } from "@geektr.cloud/acrux-core";
 import { client } from "@/utils/api";
 import { defineStore } from "pinia";
 

@@ -7,11 +7,11 @@
 ## 安装
 
 ```bash
-pnpm add @acrux/core @acrux/server
+pnpm add @geektr.cloud/acrux-core @geektr.cloud/acrux-server
 ```
 
 ## 下一步
 
-- [@acrux/core](/packages/core)
-- [@acrux/server](/packages/server)
+- [@geektr.cloud/acrux-core](/packages/core)
+- [@geektr.cloud/acrux-server](/packages/server)
 - [UI Registry](/packages/registry)

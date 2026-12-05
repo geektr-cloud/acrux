@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { Hono } from "hono";
-import { createPubKeyPasskeyRoutes, createPubKeyResolver, type PubKeyResolver } from "@acrux/auth/server";
+import { createPubKeyPasskeyRoutes, createPubKeyResolver, type PubKeyResolver } from "@geektr.cloud/acrux-auth/server";
 import { passkeyStore } from "./passkey";
 
 // wrangler types 把空字符串占位推成字面量类型；显式收宽，生产值由 vars 覆盖。

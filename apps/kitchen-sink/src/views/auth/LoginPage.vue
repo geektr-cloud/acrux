@@ -8,10 +8,10 @@ import {
   supportsPasskeys,
   type AuthLoginProvider,
   type AuthLoginSubmitPayload,
-} from "@acrux/auth";
+} from "@geektr.cloud/acrux-auth";
 import { useAuthStore, AuthLoginError, type AuthProviderInfo } from "@/stores/auth";
-import { Text } from "@acrux/ui/base";
-import { Button } from "@acrux/ui/ui/button";
+import { Text } from "@geektr.cloud/acrux-ui/base";
+import { Button } from "@geektr.cloud/acrux-ui/ui/button";
 
 const route = useRoute();
 const router = useRouter();

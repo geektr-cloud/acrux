@@ -15,13 +15,13 @@ import {
   type PasskeyRegistrationResult,
   type PubKeyPasskeyKeysResult,
   type ResolvedPubKey,
-} from "@acrux/auth";
+} from "@geektr.cloud/acrux-auth";
 import { useAuthStore } from "@/stores/auth";
-import { CopyBtn, Text } from "@acrux/ui/base";
-import { Notice } from "@acrux/ui/display";
-import { Button } from "@acrux/ui/ui/button";
-import { Card, CardContent } from "@acrux/ui/ui/card";
-import { Input } from "@acrux/ui/ui/input";
+import { CopyBtn, Text } from "@geektr.cloud/acrux-ui/base";
+import { Notice } from "@geektr.cloud/acrux-ui/display";
+import { Button } from "@geektr.cloud/acrux-ui/ui/button";
+import { Card, CardContent } from "@geektr.cloud/acrux-ui/ui/card";
+import { Input } from "@geektr.cloud/acrux-ui/ui/input";
 
 type KeysState = "loading" | "ready" | "error" | "disabled";
 

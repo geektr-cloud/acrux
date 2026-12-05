@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { createAuthSession } from "@acrux/auth/server";
+import { createAuthSession } from "@geektr.cloud/acrux-auth/server";
 
 /** OIDC 允许登录的唯一邮箱；小写归一后严格比较。 */
 export const ALLOWED_EMAIL = "geektheripper@gmail.com";

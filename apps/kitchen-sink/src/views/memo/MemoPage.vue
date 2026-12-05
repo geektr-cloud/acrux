@@ -4,11 +4,11 @@ import { useAuthStore } from "@/stores/auth";
 import { useMemoStore } from "@/stores/memos";
 import { useTypeStore } from "@/stores/types";
 import MemoList from "./MemoList.vue";
-import { PageEntry } from "@acrux/ui/page";
-import { IconBtn } from "@acrux/ui/base";
-import { useFormModel } from "@acrux/ui/actions";
-import { Select } from "@acrux/ui/fields";
-import { Input } from "@acrux/ui/ui/input";
+import { PageEntry } from "@geektr.cloud/acrux-ui/page";
+import { IconBtn } from "@geektr.cloud/acrux-ui/base";
+import { useFormModel } from "@geektr.cloud/acrux-ui/actions";
+import { Select } from "@geektr.cloud/acrux-ui/fields";
+import { Input } from "@geektr.cloud/acrux-ui/ui/input";
 import { ChevronLeft, ChevronRight } from "@lucide/vue";
 
 const store = useMemoStore();

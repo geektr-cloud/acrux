@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { PubKeyClient, type PubKeyClientSubmitPayload } from "@acrux/auth";
-import { Text } from "@acrux/ui/base";
-import { Notice } from "@acrux/ui/display";
-import { BackButton } from "@acrux/ui/page";
+import { PubKeyClient, type PubKeyClientSubmitPayload } from "@geektr.cloud/acrux-auth";
+import { Text } from "@geektr.cloud/acrux-ui/base";
+import { Notice } from "@geektr.cloud/acrux-ui/display";
+import { BackButton } from "@geektr.cloud/acrux-ui/page";
 import {
   PUBKEY_CLIENT_DEMO_KEYS,
   PUBKEY_CLIENT_DEMO_LABEL,

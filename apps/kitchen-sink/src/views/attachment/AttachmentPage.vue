@@ -2,14 +2,14 @@
 import { ref } from "vue";
 import { useAttachmentStore, MAX_SIZE } from "@/stores/attachments";
 import { useAuthStore } from "@/stores/auth";
-import { CopyBtn, Icon, IconBtn, Text } from "@acrux/ui/base";
-import { useConfirmPopover, useFormModel } from "@acrux/ui/actions";
-import { DateFormatter } from "@acrux/ui/display";
-import { PageEntry } from "@acrux/ui/page";
-import { Button } from "@acrux/ui/ui/button";
-import { Spinner } from "@acrux/ui/ui/spinner";
-import { Skeleton } from "@acrux/ui/ui/skeleton";
-import { Card } from "@acrux/ui/ui/card";
+import { CopyBtn, Icon, IconBtn, Text } from "@geektr.cloud/acrux-ui/base";
+import { useConfirmPopover, useFormModel } from "@geektr.cloud/acrux-ui/actions";
+import { DateFormatter } from "@geektr.cloud/acrux-ui/display";
+import { PageEntry } from "@geektr.cloud/acrux-ui/page";
+import { Button } from "@geektr.cloud/acrux-ui/ui/button";
+import { Spinner } from "@geektr.cloud/acrux-ui/ui/spinner";
+import { Skeleton } from "@geektr.cloud/acrux-ui/ui/skeleton";
+import { Card } from "@geektr.cloud/acrux-ui/ui/card";
 import { Upload, SquarePen, Trash2, FileText } from "@lucide/vue";
 import { attachment } from "@server/core/attachments";
 

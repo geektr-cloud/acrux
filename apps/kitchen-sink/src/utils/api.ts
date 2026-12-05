@@ -1,7 +1,7 @@
 import { type ClientResponse, hc } from "hono/client";
 import type { AppType } from "@server/index";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
-import { setResponseInterceptor } from "@acrux/core";
+import { setResponseInterceptor } from "@geektr.cloud/acrux-core";
 
 export const client = hc<AppType>("/");
 export type AppResponse<T> = Promise<ClientResponse<T, ContentfulStatusCode, "json">>;
@@ -15,7 +15,7 @@ const handleUnauthorized = () => {
 
 export { handleUnauthorized as noteUnauthorized };
 
-// 注入 @acrux/core 的 useHonoApi，让所有集合调用共享同一套 401 处理。
+// 注入 @geektr.cloud/acrux-core 的 useHonoApi，让所有集合调用共享同一套 401 处理。
 setResponseInterceptor(({ status }) => {
   if (status === 401) {
     handleUnauthorized();
