@@ -162,6 +162,18 @@ describe.each(shells)("$name", ({ component, slot, empty, content }) => {
   });
 });
 
+describe("PageDetail layout", () => {
+  it("adds vertical spacing between stacked content cards", async () => {
+    const html = await renderPage(
+      PageDetail,
+      { empty: false },
+      { default: () => [h("article", "第一张卡片"), h("article", "第二张卡片")] },
+    );
+
+    expect(html).toMatch(/data-slot="page-detail-content" class="[^"]*flex flex-col gap-4/);
+  });
+});
+
 describe("PageEntry create intent", () => {
   it("shows the empty-state create action only when a listener exists", async () => {
     const withoutCreate = await renderPage(PageEntry, { items: [], onCreate: undefined });
