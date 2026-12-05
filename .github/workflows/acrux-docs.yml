@@ -29,4 +29,5 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy apps/acrux-docs/.vitepress/dist --project-name acrux-docs --branch main
+          workingDirectory: apps/acrux-docs
+          command: pages deploy .vitepress/dist --project-name acrux-docs --branch main
