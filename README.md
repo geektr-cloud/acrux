@@ -232,7 +232,7 @@ pnpm exec wrangler d1 execute main --remote --file=drizzle/<migration>/migration
 然后安装：
 
 ```sh
-npx shadcn-vue add @acrux/page
+pnpx shadcn-vue add @acrux/page
 ```
 
 ## 文档
@@ -241,4 +241,5 @@ npx shadcn-vue add @acrux/page
 - [CONTEXT.md](CONTEXT.md) — 项目特有的领域术语与概念边界
 - [docs/adr/](docs/adr/) — 难以逆转的架构决策记录
 - [RELEASING.md](RELEASING.md) — npm、OIDC、GitHub Release 与 registry 发布顺序
+- [skills/use-acrux/SKILL.md](skills/use-acrux/SKILL.md) — 面向消费方 agent 的安装、集成与排错工作流；这是版本控制的权威源，实际使用时复制或链接到 OpenCode 的项目级 `.opencode/skills/use-acrux/` 或全局 skill 目录
 - [apps/acrux-docs](apps/acrux-docs/) — 文档站源码；线上站点与 registry：<https://acrux.geektr.cloud>

@@ -8,6 +8,10 @@ Acrux 是仓库与工作区的名字，承载一套在 Cloudflare Workers 上运
 词源为南十字座 α 星（Alpha Crucis）。既是仓库与工作区的名字（`geektr-cloud/acrux`），也是框架、npm 包、registry 与文档站共同使用的品牌。
 _Avoid_: 把仓库名与包品牌拆成两个拼写；用 Acrux 指单个包或组件
 
+**Acrux Skill**:
+面向消费方 agent 的公共工作流，指导 Acrux 的安装、集成与排错。它是公共消费契约的导航层，不是内部开发、发布指南或完整 API 副本。
+_Avoid_: 把它当作自动加载的全局配置、维护者操作手册或第二套完整文档
+
 **kitchen-sink**:
 参考应用的架构层身份：目录 `apps/kitchen-sink`、workspace 包名和 `pnpm --filter` 目标。它存在的目的是穷尽演示 Acrux 的能力，并充当 acrux-ui 的 dogfood 宿主。
 _Avoid_: 把它当成真实业务应用

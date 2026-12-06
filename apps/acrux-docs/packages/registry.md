@@ -39,11 +39,11 @@ https://acrux.geektr.cloud/r/acrux-ui/v0/{name}.json
 然后按组安装：
 
 ```bash
-npx shadcn-vue add @acrux/base
-npx shadcn-vue add @acrux/display
-npx shadcn-vue add @acrux/fields
-npx shadcn-vue add @acrux/page
-npx shadcn-vue add @acrux/actions
+pnpx shadcn-vue add @acrux/base
+pnpx shadcn-vue add @acrux/display
+pnpx shadcn-vue add @acrux/fields
+pnpx shadcn-vue add @acrux/page
+pnpx shadcn-vue add @acrux/actions
 ```
 
 一组一个 item，安装某组会得到该组完整源码。跨组 `@acrux/*` 依赖与基础 shadcn 组件由 manifest 的 `registryDependencies` 自动解析，分别落到消费端的 `@/components/acrux-ui` 与 `@/components/ui` 标准兄弟目录。

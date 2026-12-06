@@ -115,12 +115,19 @@ SQLite 注意：`ALTER TABLE ADD COLUMN ... NOT NULL DEFAULT '<literal>'` 可用
 - **清单**：`packages/acrux-ui/registries/acrux-ui.json`，按文件夹一项（`base`、`display`、`fields`、`page`、`actions`）。`files[].path` 保持 `src/components/acrux-ui/<group>/...`；跨组依赖写成 `@acrux/<item>`，基础 shadcn 依赖用裸名（`button`、`table`）；npm 直接依赖（含源码直接使用的类型包）放 `dependencies`。
 - **构建**：`pnpm --filter @geektr.cloud/acrux-ui registry:build`，`cwd` 固定在 `packages/acrux-ui`，产物写入 `apps/acrux-docs/public/r/acrux-ui/v0/`。`acrux-docs` 的 `dev` / `build` 会先跑它再跑 VitePress，顺序不能反。
 - **发布**：`acrux-docs` 把 `public/` 原样带入产物，同域托管在 `/r/acrux-ui/v0/{name}.json`（生产 `acrux.geektr.cloud`）。
-- **registry 消费**：在消费端 `components.json` 配 `style: "reka-lyra"`、`iconLibrary: "lucide"` 与 `registries`，再 `npx shadcn-vue add @acrux/<item>`。不要在消费端 `components.json` 写 `"font"`，它会在每次 add 时重复注入 Google Fonts `@import`。
+- **registry 消费**：在消费端 `components.json` 配 `style: "reka-lyra"`、`iconLibrary: "lucide"` 与 `registries`，再 `pnpx shadcn-vue add @acrux/<item>`。不要在消费端 `components.json` 写 `"font"`，它会在每次 add 时重复注入 Google Fonts `@import`。
 - **本地端到端验证**：构建后把 `apps/acrux-docs/public/r/` 用静态服务器（例如 `python3 -m http.server 8799`）起起来，临时把消费端 `registries` 指向 `http://127.0.0.1:8799/acrux-ui/v0/{name}.json`，验证完改回生产 URL。
 - **改组件**：改源与 barrel → 更新 manifest 全字段（`description` / `files` / `dependencies` / `registryDependencies`）→ 包内 `type-check` / `test:run` / 需要时 `lint` → `registry:build` 并抽查产物中的源文件与依赖 → 公共行为变化同步 `/ui` dogfood → 提醒 registry 消费者重新 add 并合并。包内跨组引用用 `../<group>`，组内到基础组件用 `../../ui/<primitive>`，`ui/` 内部跨原语用 `../<primitive>`。这些相对路径依赖标准兄弟物理布局，不能改回 `@/components/*`。
 - **CLI 配置**：在 `packages/acrux-ui` 运行 shadcn-vue。其 `components.json` 的 `tailwind.css` 指向 `../../apps/kitchen-sink/src/assets/main.css`，只定位宿主唯一主题；不为 registry build 复制主题或新建第二份全局 CSS。
 - shadcn-vue 2.9.0：`shadcn-vue diff [component]` 是只读核对本地 ui 与 registry 差异的命令；列出的差异需人工分辨是否为格式差异。`add` 的帮助里虽列出 `--dry-run` / `--diff` / `--view`，但这些选项仍未实现，不要依赖。`shadcn-vue migrate cn` 可把直接使用 clsx/tailwind-merge 的代码迁到官方 `cn` 包。
 - 2.9 的 ui 源码直接从 `cn` 包导入 `{ cn }`。新加的 ui 组件不要从 `@/lib/utils` 引 `cn`。
+
+## skills
+
+- `skills/<name>/SKILL.md` 是版本控制、评审与分发的权威源，不保证被 OpenCode 自动加载；实际使用需复制或链接到项目级 `.opencode/skills/<name>/` 或全局 skill 目录。`use-acrux` 只覆盖消费方接入，不替代本文件的内部开发规则。
+- 公共安装方式、版本、exports/barrel、公共 API、registry manifest、auth client/server 边界或宿主 Tailwind 责任变化时，同步审查并更新 `skills/use-acrux/SKILL.md` 与对应评测；内部重构和不可见 bugfix 不强制更新。安装示例默认不锁版本，发版时检查是否出现旧版本硬编码。
+- skill 的 `name` 与目录一致，frontmatter 至少含 `name` / `description`，正文接近 500 行时拆 `references/`。事实优先级为 package manifest → 公共 barrel / 包 README → registry manifest → 源码；目标规范与 ADR 只承担各自职责。
+- 修改 `use-acrux` 后运行可用的 `skill_validate`、仓库相对链接检查及 npm / registry / auth 三类评测，另检查内部开发、发布与普通 Vue 项目的 near-miss。评测输出放临时目录，不提交；未执行的验证明确标注。
 
 ## 其他规则
 

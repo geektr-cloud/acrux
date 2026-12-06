@@ -1,0 +1,48 @@
+{
+  "skill_name": "use-acrux",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "我在一个 Vite + Vue 3 + Hono + Drizzle 的项目里，需要实现带缓存的实体列表和对应 CRUD API。请使用 Acrux 给出依赖安装、前端集合与服务端路由的最小接入方案，并说明 TypeScript 配置要求。",
+      "expected_output": "使用 @geektr.cloud/acrux-core 与 @geektr.cloud/acrux-server，匹配 cached collection 和 createCrudRoutes，体现元组 API、maxAge、宿主注入 db/schema 和 source-only 工具链。",
+      "files": [],
+      "expectations": [
+        "使用 @geektr.cloud/acrux-core 和 @geektr.cloud/acrux-server，且不把 @acrux/core 或 @acrux/server 当作 npm 包。",
+        "将 useCachedCollection 与 createCrudRoutes 配对，而不是使用不匹配的列表工厂。",
+        "说明集合 hook 返回元组，cached 集合需要 maxAge。",
+        "说明 db、Drizzle table 和 zod schema 由宿主注入，不声称包会自动创建 D1 或 Pinia store。",
+        "说明 source-only 需要 TypeScript 感知 bundler，并在相关类型检查场景提到 allowImportingTsExtensions。",
+        "不要求构建 dist，也不在 npm 消费示例中使用 workspace:*。"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "请把 Acrux 的 fields 和 actions 组件安装到我的 shadcn-vue 项目，并配置好相关依赖。我的组件在 src/components，样式经常缺失，之前还把 @acrux/core 当成 npm 包装过。请给出正确配置、安装命令和验证步骤。",
+      "expected_output": "区分 registry namespace 与 npm scope，配置 reka-lyra/lucide 和生产 registry，安装 fields/actions 及所需依赖，保留兄弟目录、安装 @geektr.cloud/acrux-core，并覆盖 token、Tailwind 和真实 add 验证。",
+      "files": [],
+      "expectations": [
+        "components.json 包含 reka-lyra、lucide 和 https://acrux.geektr.cloud/r/acrux-ui/v0/{name}.json。",
+        "使用 @acrux/fields 与 @acrux/actions 作为 registry item，并把它们与 npm scope 明确区分。",
+        "要求安装 npm 包 @geektr.cloud/acrux-core，且不把 @acrux/core 当作 npm 依赖。",
+        "保留 src/components/acrux-ui 与 src/components/ui 的兄弟布局及 registry dependencies。",
+        "覆盖 Tailwind 源码扫描、语义 token 和 --color-* 映射，并指出 registry 不携带完整主题。",
+        "包含实际执行 shadcn-vue add、类型检查和生产构建的验证，而不是仅下载 JSON。",
+        "提醒重新 add 后需要合并本地修改，且不建议在 components.json 添加 font。"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "我的 Vue SPA 引入 Acrux Passkey 和 PubKeyClient 后，打包把 OpenPGP 和 Hono 也带进来了，而且 auth 组件样式不全。请检查我会怎么错误导入，并给出正确的 client/server 入口、Tailwind 配置和 PubKeyClient 职责边界。",
+      "expected_output": "SPA 只使用 auth 根入口，Worker 使用 ./server，OpenPGP 仅服务端；同时安装并扫描 auth/UI，配置语义 token；PubKeyClient 不执行命令、联网或验签。",
+      "files": [],
+      "expectations": [
+        "SPA 只从 @geektr.cloud/acrux-auth 根入口进行值导入，不从 ./server 导入。",
+        "Worker 使用 @geektr.cloud/acrux-auth/server，明确 OpenPGP 和 Hono 不进入 SPA 模块图。",
+        "同时安装或扫描 acrux-auth 与 acrux-ui，并给出两条正确的 Tailwind @source。",
+        "说明语义 token 与对应 --color-* 映射由宿主提供。",
+        "明确 PubKeyClient 不执行 gpg、不联网、不验签，验签和授权只在服务端完成。",
+        "提供检查 SPA bundle、类型检查或生产构建的验证步骤。"
+      ]
+    }
+  ]
+}
