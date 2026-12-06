@@ -53,8 +53,8 @@ pnpx shadcn-vue add @acrux/actions
 以下是当前 manifest 声明的直接依赖。安装时由 shadcn-vue 写入消费端，源码不会在运行时从 registry 拉取。
 
 - `base`：npm `cn`、`reka-ui`、`class-variance-authority`、`@lucide/vue`；registry `button`、`separator`。
-- `display`：npm `cn`、`date-fns`、`qrcode`、`@types/qrcode`、`vue-final-modal`、`vue-router`、`@lucide/vue`；registry `@acrux/base`、`alert`、`badge`、`button`、`card`、`collapsible`、`spinner`。
-- `fields`：npm `cn`、`reka-ui`、`@geektr.cloud/acrux-core`、`@lucide/vue`；registry `@acrux/base`、`button`、`input`、`popover`、`select`、`skeleton`、`textarea`。
+- `display`：npm `cn`、`date-fns`、`qrcode`、`@types/qrcode`、`vue-final-modal`、`vue-router`、`@lucide/vue`、`@vueuse/core`、`reka-ui`、`shiki`；registry `@acrux/base`、`alert`、`badge`、`button`、`card`、`collapsible`、`spinner`。
+- `fields`：npm `cn`、`reka-ui`、`@geektr.cloud/acrux-core`、`@lucide/vue`；registry `@acrux/base`、`badge`、`button`、`input`、`popover`、`select`、`skeleton`、`textarea`。
 - `page`：npm `cn`、`vue-router`、`@lucide/vue`；registry `@acrux/base`、`button`、`empty`、`skeleton`。
 - `actions`：npm `cn`、`reka-ui`、`@geektr.cloud/acrux-core`、`vue-final-modal`、`@lucide/vue`；registry `@acrux/base`、`@acrux/display`、`button`、`card`、`field`、`popover`、`spinner`。
 
@@ -68,7 +68,7 @@ pnpx shadcn-vue add @acrux/actions
 - 使用路由组件时由宿主注册 vue-router；使用模态组件时由宿主注册 vue-final-modal 并引入 `vue-final-modal/style.css`。
 - registry 不绑定 Web Font，组件本身不提供主题切换。
 - 完整规则见目标规范第 4 节与第 16 节：[`docs/acrux-ui.md`](https://github.com/geektr-cloud/acrux/blob/main/docs/acrux-ui.md)。
-- 二维码 quiet zone 的固定白底是颜色规则的显式功能例外，见规范 9.5。
+- 二维码 quiet zone 的固定白底是颜色规则的显式功能例外，见规范 9.5；代码语法 token 的 Shiki 明暗调色板是另一项功能例外，见规范 9.7。
 
 ## 五组与当前组件
 
@@ -81,6 +81,7 @@ pnpx shadcn-vue add @acrux/actions
 - `Icon` — lucide 图标适配与尺寸，默认按装饰图标处理，提供 `aria-label` / `aria-labelledby` 时升级为有语义的图片。
 - `IconBtn` — 单图标按钮（Button + Icon 组合），可用 `icon` prop 或默认插槽提供图标。
 - `CopyBtn` — 图标复制按钮，复制成功切到 `Check` 并带辅助技术可读状态。
+- `DownloadBtn` — 文本 Blob 下载，支持 MIME、文件名、禁用与可覆盖的无障碍名称。
 - `VSeparator` — 竖分隔，包装基础 `separator`。
 - `EmptyValue` — 普通空值的统一 `—` 占位，不可选中且光标显示 `not-allowed`。
 - `Text` — 单一动态原生根的紧凑语义排版；完整变体为 `h1` / `h2` / `h3` / `h4` / `section` / `subsection` / `body` / `lead` / `large` / `small` / `muted` / `blockquote` / `list` / `inlineCode`，默认 `body` / `p`，`as` 可覆盖标签。`section` 默认 `h2`、使用 14px medium，负责卡片/区块标题；`subsection` 默认 `h3`、使用 12px medium，负责子区块/小型标题；更低一级的 14px 区块标题用 `section as="h3"`。既有 `h1`–`h4` 保持 24 / 20 / 18 / 16px semibold；正文与 muted 为 `text-xs leading-relaxed`，inline code 方角并使用 `bg-muted font-mono`，list 保留 `ul` / `li` 语义；不依赖 typography 插件。
@@ -91,6 +92,7 @@ pnpx shadcn-vue add @acrux/actions
 数据展示及复制、展开、下载、二维码等附属动作。该组不是严格只读。
 
 - `DataView` / `DataItem` — 定义列表容器与条目。
+- `Card` — 带可选标题、描述、actions 的紧凑 `article` 内容卡片。
 - `CopyTag` — 可点击复制的标签 / Badge。
 - `Link` — 外链展示与复制。
 - `Route` — 路由链接展示。
@@ -100,7 +102,8 @@ pnpx shadcn-vue add @acrux/actions
 - `QrBtn` — 二维码按钮，内部懒加载 `QrModal`；白底规则见规范 9.5。动态模态或打开失败会显示可访问错误，可重试。
 - `Token` — 掩码 token、复制与可选轮换。
 - `UUID` — UUID 截短与复制。
-- `CodeBlock` — 只读代码块（无语法高亮），可选复制、折叠、换行与最大高度。
+- `CodeBlock` — 只读代码块，可选复制、下载、折叠、换行与最大高度；指定 `language` 时懒加载 Shiki 高亮，内置 bash/json/yaml/markdown，失败或超过长度阈值时保留纯文本。
+- `registerCodeLanguage` — 注册下游动态 grammar loader 与可选别名；不需要修改组件副本，也不会公开 highlighter 实例。
 - `Disclosure` — 基于 Collapsible 的折叠内容，支持受控展开状态。
 - `Notice` — 基于 `ui/alert` 的状态提示，`info` / `success` / `warning` / `error` 四 tone；`filled` 默认 `false`，需要轻微区块强调时可开启对应状态色的 `/1` 淡背景。
 - `AsyncError` — 基于 error `Notice` 的异步错误与重试按钮，保留具体 loader 给调用方。
@@ -111,6 +114,7 @@ pnpx shadcn-vue add @acrux/actions
 
 受控值编辑与选择。
 
+- `ChoiceGroup` / `ChoiceItem` — 原生 radio / checkbox 可见单选与多选，支持组/项禁用、关联 label、自定义 slot 与非颜色选中指示。
 - `MultiLineInput` — 字符串数组多行输入。
 - `JsonTextArea` — JSON 文本域与合法性标记。
 - `EntitySelect` — 实体多选 Popover；`cleanupEnabled` 控制是否显示 stale 清理入口。
@@ -138,7 +142,7 @@ pnpx shadcn-vue add @acrux/actions
 
 - `IconBtn`：`icon?: Component` 直接传图标组件；不传时用默认插槽。`as` / `asChild` 只做渲染委托。
 - `Text`：`variant` 默认 `body`；`section` / `subsection` 默认标签分别为 `h2` / `h3`；`as` 完整覆盖变体默认标签；默认 slot 提供内容。调用方 class 在变体之后合并，attrs 保留到同一个原生根。
-- `CodeBlock`：`value` / `label` / `copy` / `collapsible` / `defaultExpanded` / `wrap` / `maxHeight` / `copyLabel` / `expandLabel` / `collapseLabel`；折叠时默认收起，`defaultExpanded` 只作初始值、之后由用户交互维护状态；空值展开仍有有效 `aria-controls` 目标且不显示复制按钮，`pre` 可聚焦滚动。
+- `CodeBlock`：`value` / `language` / `label` / `copy` / `download` / `downloadFilename` / `downloadShowFilename` / `collapsible` / `defaultExpanded` / `wrap` / `maxHeight` / `maxHighlightLength` / `copyLabel` / `downloadLabel` / `expandLabel` / `collapseLabel`；折叠时默认收起，`defaultExpanded` 只作初始值、之后由用户交互维护状态；空值展开仍有有效 `aria-controls` 目标且不显示复制按钮，`pre` 可聚焦滚动。高亮阈值默认 `262144` 个字符，超限只关闭高亮；`registerCodeLanguage(name, loader, aliases?)` 注册额外语言。
 - `Disclosure`：`summary: string` 必填，`v-model:open: boolean` 默认 `false`，默认 slot 为内容；`class` 与 attrs 落到 Collapsible Root，不增加标题或动画配置矩阵。
 - `Notice`：`tone` / `filled` / `title` / `role`，slots `default` / `actions`；`filled` 默认 `false`（透明背景），`true` 使用对应状态色的 `/1` 淡背景；`error` 默认 `role="alert"`，其余默认 `role="status"`；actions 走文档流网格行，窄容器不覆盖正文。
 - `AsyncError`：`error?: unknown` / `title?: string` / `retryLabel?: string`，emits `retry`；默认显示“加载失败”与“重试”，错误详情作为正文。
@@ -153,5 +157,5 @@ pnpx shadcn-vue add @acrux/actions
 
 - 只从组 barrel 导入；barrel 显式导出的才是公共 API。
 - `QrModal` 是 `display` 内部组件，由 `QrBtn` 懒加载，不从 barrel 导出。
-- `pem.ts` 是 `Pem` 的内部纯函数实现，暂不作为公共 API。
+- `pem.ts` 是 `Pem` 的内部纯函数实现，`code-highlight.ts` / `useHighlightedCode.ts` 是 CodeBlock 的内部实现；公共高亮扩展入口只有 `registerCodeLanguage`。
 - 内部 helper 没有兼容承诺；需要稳定能力时再显式导出。

@@ -10,8 +10,13 @@ pnpm add @geektr.cloud/acrux-ui
 
 ```ts
 import { PageEntry } from "@geektr.cloud/acrux-ui/page";
+import { CodeBlock, registerCodeLanguage } from "@geektr.cloud/acrux-ui/display";
 import { Button } from "@geektr.cloud/acrux-ui/ui/button";
+
+registerCodeLanguage("python", () => import("shiki/langs/python.mjs"), ["py"]);
 ```
+
+`CodeBlock` 默认纯文本；`language` 启用懒加载高亮，`maxHighlightLength` 控制高亮输入阈值。
 
 也可以通过 shadcn-vue registry 安装可编辑源码；registry namespace 仍为 `@acrux`，与 npm scope 不同：
 

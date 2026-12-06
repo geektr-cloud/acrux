@@ -74,7 +74,7 @@ import { createCrudRoutes, ErrorHandler, HttpErr } from "@geektr.cloud/acrux-ser
 
 ```ts
 import { Text } from "@geektr.cloud/acrux-ui/base";
-import { Notice } from "@geektr.cloud/acrux-ui/display";
+import { CodeBlock, Notice, registerCodeLanguage } from "@geektr.cloud/acrux-ui/display";
 import { Select } from "@geektr.cloud/acrux-ui/fields";
 import { PageEntry } from "@geektr.cloud/acrux-ui/page";
 import { RemovalButton } from "@geektr.cloud/acrux-ui/actions";
@@ -82,6 +82,8 @@ import { Button } from "@geektr.cloud/acrux-ui/ui/button";
 ```
 
 只从组 barrel 或 `ui/<primitive>` barrel 导入。宿主负责主题、Tailwind、router/modal 运行时；安装包不会自动注册它们。
+
+`CodeBlock` 默认纯文本，`language` 启用懒加载高亮，内置 bash/json/yaml/markdown；`maxHighlightLength` 默认 262144 个字符。下游用 `registerCodeLanguage("python", () => import("shiki/langs/python.mjs"), ["py"])` 增加语言，无需修改组件副本；名称或别名冲突会报错，失败或超限回退纯文本。
 
 ### ESLint 与 Prettier
 

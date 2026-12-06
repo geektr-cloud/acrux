@@ -36,13 +36,13 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 
 五组保留，一组对应一个 registry item。
 
-| 组        | 目标职责                                                         | 目标归属示例                                                                                                 |
-| --------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `base`    | 跨组使用的小型行为原语。                                         | `Text`、`Icon`、`IconBtn`、`CopyBtn`、`VSeparator`                                                           |
-| `display` | 数据呈现，以及复制、展开、下载、二维码等附属动作；不是严格只读。 | `DataView`、`CopyTag`、`Link`、`Route`、`Pem`、`Token`、`UUID`、`QrBtn`、`CodeBlock`、`Disclosure`、`Notice` |
-| `fields`  | 受控值的编辑与选择。                                             | `MultiLineInput`、`JsonTextArea`、`EntitySelect`、`Select`                                                   |
-| `page`    | 页面布局，以及 loading / error / empty / content 表达。          | `PageEntry`、`PageDetail`、`BackButton`                                                                      |
-| `actions` | 确认、删除、模态表单等多步操作流程。                             | `RemovalButton`、`ConfirmPopover` / `useConfirmPopover`、`useFormModel`                                      |
+| 组        | 目标职责                                                         | 目标归属示例                                                                                                         |
+| --------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `base`    | 跨组使用的小型行为原语。                                         | `Text`、`Icon`、`IconBtn`、`CopyBtn`、`VSeparator`                                                                   |
+| `display` | 数据呈现，以及复制、展开、下载、二维码等附属动作；不是严格只读。 | `DataView`、`Card`、`CopyTag`、`Link`、`Route`、`Pem`、`Token`、`UUID`、`QrBtn`、`CodeBlock`、`Disclosure`、`Notice` |
+| `fields`  | 受控值的编辑与选择。                                             | `ChoiceGroup`、`ChoiceItem`、`MultiLineInput`、`JsonTextArea`、`EntitySelect`、`Select`                              |
+| `page`    | 页面布局，以及 loading / error / empty / content 表达。          | `PageEntry`、`PageDetail`、`BackButton`                                                                              |
+| `actions` | 确认、删除、模态表单等多步操作流程。                             | `RemovalButton`、`ConfirmPopover` / `useConfirmPopover`、`useFormModel`                                              |
 
 目标归属是规范状态，不代表迁移已经完成。未完成前，当前源码归属以 manifest 与实际文件为准。
 
@@ -64,6 +64,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - 禁止在组件内写死 `zinc-*`、`red-*`、`cyan-*` 等具体色阶。
 - 不引入 cyan 作为品牌色。
 - 二维码 quiet zone 的固定白底是颜色规则的显式功能例外，见 9.5。
+- 代码语法 token 的 Shiki 明暗调色板是颜色规则的显式功能例外，见 9.7；组件结构、背景与边框仍只使用语义 token。
 - 状态不能只靠颜色表达；错误、成功、选中、禁用等必须同时有文字、图标语义、`aria` 或结构差异。
 
 ### 4.3 形状
@@ -103,7 +104,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - `@geektr.cloud/acrux-core`
 - `@vueuse/core`
 
-其他第三方库按需在 manifest 声明，当前包括 `@lucide/vue`、`date-fns`、`qrcode` 等。依赖必须写入 manifest 与公共文档。
+其他第三方库按需在 manifest 声明，当前包括 `@lucide/vue`、`date-fns`、`qrcode`、`shiki` 等。依赖必须写入 manifest 与公共文档。
 
 约束：
 
@@ -194,13 +195,16 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 
 ### 9.6 实体选择
 
+- `Card` 是 display 的紧凑内容卡片，默认 `article` 根，支持 title / description / actions 与默认内容；`DataView` 仍负责键值定义列表。
+- `ChoiceGroup` / `ChoiceItem` 用原生 radio / checkbox、显式 label 关联与可见焦点支持少量可见选项；选中图标预留空间，选中态不只依赖颜色，组与单项均可禁用。
 - `EntitySelect` 的“全选”把当前筛选结果追加为增量选择，不清除已选中的其他项。
 - stale 判断基于未过滤的完整 items，而不是筛选后的可见集合。
 - items 为空时显示空态，不渲染空下拉。
 
 ### 9.7 代码块、折叠与状态提示
 
-- `CodeBlock` 只读展示文本，不做语法高亮；复制统一走 `CopyBtn`。
+- `CodeBlock` 只读展示文本，复制统一走 `CopyBtn`，文本下载统一走 `DownloadBtn`。默认不加载高亮运行时；可选 `language` 通过动态 import 启用 Shiki，内置 `bash` / `json` / `yaml` / `markdown` 及常见别名，`registerCodeLanguage` 允许消费方注册额外懒加载 grammar，不公开 highlighter 实例或渲染 adapter。
+- 高亮是渐进增强：SSR、未知语言、加载或解析失败时保留当前纯文本，源码只按文本插值渲染。`maxHighlightLength` 默认 `262144` 个字符，超过阈值或阈值非正数时只关闭高亮，复制与下载仍使用完整原文。
 - 无 `label` 且非折叠模式时，复制动作覆盖在代码右上角，不单独占一行；代码容器保留右侧 padding，避免遮挡换行文本。带 `label` 或折叠动作时保留头部行。
 - `CodeBlock` 的复制、展开、收起 accessible name 默认由 `label` 生成；`copyLabel` / `expandLabel` / `collapseLabel` 可分别完整覆盖。
 - `collapsible` 时默认折叠，`defaultExpanded` 只设置初始展开状态，不响应后续 prop 回写；展开状态通过 `aria-expanded` / `aria-controls` 暴露。空值展开时 `aria-controls` 也必须指向实际存在的空值内容，空值不显示复制按钮。

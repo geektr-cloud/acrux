@@ -7,7 +7,7 @@
       "name": "base",
       "type": "registry:component",
       "title": "Base",
-      "description": "跨组小型行为原语：Text 紧凑语义排版，Icon 提供 lucide 图标适配与默认尺寸，IconBtn 组合 Button + Icon 的单图标按钮，CopyBtn 复制按钮，VSeparator 竖分隔，EmptyValue 普通空值占位，createAsyncLoaderRetry 异步加载重试边界。",
+      "description": "跨组小型行为原语：Text 紧凑语义排版，Icon 提供 lucide 图标适配与默认尺寸，IconBtn 组合 Button + Icon 的单图标按钮，CopyBtn 复制按钮，DownloadBtn 文本下载，VSeparator 竖分隔，EmptyValue 普通空值占位，createAsyncLoaderRetry 异步加载重试边界。",
       "dependencies": ["cn", "reka-ui", "class-variance-authority", "@lucide/vue"],
       "registryDependencies": ["button", "separator"],
       "files": [
@@ -17,6 +17,7 @@
         { "path": "src/components/acrux-ui/base/IconBtn.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/base/Text.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/base/CopyBtn.vue", "type": "registry:component" },
+        { "path": "src/components/acrux-ui/base/DownloadBtn.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/base/VSeparator.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/base/EmptyValue.vue", "type": "registry:component" }
       ]
@@ -25,12 +26,27 @@
       "name": "display",
       "type": "registry:component",
       "title": "Display",
-      "description": "数据展示及附属动作：DataView/DataItem 容器、CopyTag 复制、Link/Route 链接、MultiLine 多行、DateFormatter 时间、Pem 指纹/展开/下载、QrBtn（内部 QrModal）二维码、Token 掩码复制/轮换、UUID 截短复制、CodeBlock 只读代码块（可折叠）、Disclosure 折叠内容、Notice 状态提示、AsyncError 异步错误与重试。",
-      "dependencies": ["cn", "date-fns", "qrcode", "@types/qrcode", "vue-final-modal", "vue-router", "@lucide/vue"],
+      "description": "数据展示及附属动作：DataView/DataItem 容器、Card 紧凑内容卡片、CopyTag 复制、Link/Route 链接、MultiLine 多行、DateFormatter 时间、Pem 指纹/展开/下载、QrBtn（内部 QrModal）二维码、Token 掩码复制/轮换、UUID 截短复制、CodeBlock 只读代码块（下载、折叠与可扩展的按需高亮）、Disclosure 折叠内容、Notice 状态提示、AsyncError 异步错误与重试。",
+      "dependencies": [
+        "cn",
+        "date-fns",
+        "qrcode",
+        "@types/qrcode",
+        "vue-final-modal",
+        "vue-router",
+        "@lucide/vue",
+        "@vueuse/core",
+        "reka-ui",
+        "shiki"
+      ],
       "registryDependencies": ["@acrux/base", "alert", "badge", "button", "card", "collapsible", "spinner"],
       "files": [
         { "path": "src/components/acrux-ui/display/index.ts", "type": "registry:component" },
+        { "path": "src/components/acrux-ui/display/Card.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/display/CodeBlock.vue", "type": "registry:component" },
+        { "path": "src/components/acrux-ui/display/code-languages.ts", "type": "registry:component" },
+        { "path": "src/components/acrux-ui/display/code-highlight.ts", "type": "registry:component" },
+        { "path": "src/components/acrux-ui/display/useHighlightedCode.ts", "type": "registry:component" },
         { "path": "src/components/acrux-ui/display/Disclosure.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/display/Notice.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/display/AsyncError.vue", "type": "registry:component" },
@@ -46,18 +62,22 @@
         { "path": "src/components/acrux-ui/display/qr.ts", "type": "registry:component" },
         { "path": "src/components/acrux-ui/display/QrModal.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/display/Token.vue", "type": "registry:component" },
-        { "path": "src/components/acrux-ui/display/UUID.vue", "type": "registry:component" }
+        { "path": "src/components/acrux-ui/display/UUID.vue", "type": "registry:component" },
+        { "path": "src/components/ui/card/Card.vue", "type": "registry:component" }
       ]
     },
     {
       "name": "fields",
       "type": "registry:component",
       "title": "Fields",
-      "description": "受控值编辑与选择组件组：MultiLineInput 多行字符串、JsonTextArea JSON 文本域、EntitySelect 实体多选、Select 单选下拉。",
+      "description": "受控值编辑与选择组件组：ChoiceGroup/ChoiceItem 原生可见单选与多选、MultiLineInput 多行字符串、JsonTextArea JSON 文本域、EntitySelect 实体多选、Select 单选下拉。",
       "dependencies": ["cn", "reka-ui", "@geektr.cloud/acrux-core", "@lucide/vue"],
-      "registryDependencies": ["@acrux/base", "button", "input", "popover", "select", "skeleton", "textarea"],
+      "registryDependencies": ["@acrux/base", "badge", "button", "input", "popover", "select", "skeleton", "textarea"],
       "files": [
         { "path": "src/components/acrux-ui/fields/index.ts", "type": "registry:component" },
+        { "path": "src/components/acrux-ui/fields/choiceGroup.ts", "type": "registry:component" },
+        { "path": "src/components/acrux-ui/fields/ChoiceGroup.vue", "type": "registry:component" },
+        { "path": "src/components/acrux-ui/fields/ChoiceItem.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/fields/fieldAccessibility.ts", "type": "registry:component" },
         { "path": "src/components/acrux-ui/fields/FieldError.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/fields/MultiLineInput.vue", "type": "registry:component" },

@@ -128,6 +128,10 @@ _Avoid_: dark-only、浅色优先、主题可切换组件库
 按用途命名的颜色与主题变量，例如 `background`、`foreground`、`muted`、`border`、`primary`、`destructive`。组件只依赖语义 token，不拥有具体色阶。
 _Avoid_: zinc/red/cyan 色阶、组件内置色值
 
+**渐进高亮 (Progressive highlighting)**:
+代码原文独立可用，语法着色只是按需启用的阅读增强；高亮不可用时不影响原文、复制或下载。
+_Avoid_: 把高亮成功当作代码展示的前提；默认加载全部语言
+
 **紧凑密度 (Compact density)**:
 acrux-ui 唯一的密度档：正文、表格、控件与辅助信息使用 12px，卡片/区块标题与页面描述使用 14px，页面标题使用 24px，控件高度只有 24/28/32px 三档。
 _Avoid_: comfortable/compact 密度矩阵、按页面自定义密度
