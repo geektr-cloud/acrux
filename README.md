@@ -202,13 +202,12 @@ App 专属脚本用 `pnpm --filter kitchen-sink <script>`，或进入 `apps/kitc
 
 ## 数据库
 
-Schema 在 `apps/kitchen-sink/server/db/schema.ts`，类型由 `$inferSelect` / `$inferInsert` 推导。改表时同步 `server/core/<entity>/schema.ts`（`assert<Equals<...>>` 会在 zod 与 drizzle 漂移时报错），再生成并应用迁移：
+Schema 在 `apps/kitchen-sink/server/db/schema.ts`，类型由 `$inferSelect` / `$inferInsert` 推导。改表时同步 `server/core/<entity>/schema.ts`（`assert<Equals<...>>` 会在 zod 与 drizzle 漂移时报错），再生成并应用本地迁移。Kitchen Sink / memos 永不部署，也不执行生产迁移：
 
 ```sh
 cd apps/kitchen-sink
 pnpm drizzle-kit generate
-pnpm exec wrangler d1 execute main --local --file=drizzle/<migration>/migration.sql   # 本地
-pnpm exec wrangler d1 execute main --remote --file=drizzle/<migration>/migration.sql # 部署前
+pnpm exec wrangler d1 execute main --local --file=drizzle/<migration>/migration.sql
 ```
 
 主键使用应用层 UUIDv7，时间戳由数据库生成；详细工作流和 SQLite 注意事项见 [AGENTS.md](AGENTS.md)。
