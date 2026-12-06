@@ -1,4 +1,5 @@
 export { DataView, DataItem } from "./DataView.ts";
+export { defineAsyncView, type AsyncViewLoader, type AsyncViewOptions } from "./asyncView.ts";
 export { registerCodeLanguage, type CodeLanguageLoader } from "./code-languages.ts";
 
 export { default as DateFormatter } from "./DateFormatter.vue";

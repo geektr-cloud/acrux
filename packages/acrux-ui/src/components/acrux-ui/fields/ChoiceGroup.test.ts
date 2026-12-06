@@ -24,8 +24,9 @@ describe("ChoiceGroup", () => {
     expect(html).toContain('type="radio"');
     expect(html).toContain('name="demo"');
     expect(html).toContain('data-selected="true"');
-    expect(html).toContain("visible");
-    expect(html).toContain("invisible");
+    expect(html).toContain("absolute");
+    expect(html).not.toContain("invisible");
+    expect(html.match(/data-slot="icon"/g)).toHaveLength(1);
     expect(html.match(/<label[^>]+for="([^"]+)"/)).toBeTruthy();
     expect(html).toContain("第一项");
     expect(html).toContain("· 说明");

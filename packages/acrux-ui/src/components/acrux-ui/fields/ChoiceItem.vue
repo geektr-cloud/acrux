@@ -49,7 +49,7 @@ function update(event: Event) {
     :data-selected="selected ? 'true' : undefined"
     :class="
       cn(
-        'choice-item h-6 cursor-pointer border-input/40 px-3 py-1 leading-none text-muted-foreground hover:border-input hover:text-foreground',
+        'choice-item relative h-6 cursor-pointer border-input/40 px-3 py-1 leading-none text-muted-foreground hover:border-input hover:text-foreground',
         disabled && 'pointer-events-none cursor-not-allowed opacity-50',
         props.class,
       )
@@ -65,7 +65,12 @@ function update(event: Event) {
       :disabled="disabled"
       @change="update"
     />
-    <Icon :icon="Check" size="xs" :class="selected ? 'visible' : 'invisible'" />
+    <Icon
+      v-if="selected"
+      :icon="Check"
+      size="xs"
+      class="pointer-events-none absolute -top-1 -right-1 bg-primary text-primary-foreground"
+    />
     <slot :selected="selected" :disabled="disabled" :multiple="multiple">
       <span v-if="label">{{ label }}</span>
       <span v-if="description" class="font-normal text-muted-foreground">· {{ description }}</span>

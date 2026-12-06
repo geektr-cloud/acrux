@@ -38,9 +38,14 @@ vi.mock("../base", async () => {
 });
 
 vi.mock("../display", async () => {
+  const { defineAsyncView } = await vi.importActual<typeof import("../display/asyncView")>("../display/asyncView");
+  return { defineAsyncView };
+});
+
+vi.mock("../display/AsyncError.vue", async () => {
   const { defineComponent, h } = await import("vue");
   return {
-    AsyncError: defineComponent({
+    default: defineComponent({
       name: "AsyncError",
       props: {
         error: { type: null, default: undefined },

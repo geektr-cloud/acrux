@@ -107,6 +107,7 @@ pnpx shadcn-vue add @acrux/actions
 - `Disclosure` — 基于 Collapsible 的折叠内容，支持受控展开状态。
 - `Notice` — 基于 `ui/alert` 的状态提示，`info` / `success` / `warning` / `error` 四 tone；`filled` 默认 `false`，需要轻微区块强调时可开启对应状态色的 `/1` 淡背景。
 - `AsyncError` — 基于 error `Notice` 的异步错误与重试按钮，保留具体 loader 给调用方。
+- `defineAsyncView` — 动态视图的 loading / error / retry 边界，复用 `createAsyncLoaderRetry`，重试只重跑 loader。
 
 `CopyBtn` 与 `VSeparator` 已移到 `base`，display 内部从兄弟 barrel `../base` 导入，不再属于本组文件。
 
@@ -146,6 +147,7 @@ pnpx shadcn-vue add @acrux/actions
 - `Disclosure`：`summary: string` 必填，`v-model:open: boolean` 默认 `false`，默认 slot 为内容；`class` 与 attrs 落到 Collapsible Root，不增加标题或动画配置矩阵。
 - `Notice`：`tone` / `filled` / `title` / `role`，slots `default` / `actions`；`filled` 默认 `false`（透明背景），`true` 使用对应状态色的 `/1` 淡背景；`error` 默认 `role="alert"`，其余默认 `role="status"`；actions 走文档流网格行，窄容器不覆盖正文。
 - `AsyncError`：`error?: unknown` / `title?: string` / `retryLabel?: string`，emits `retry`；默认显示“加载失败”与“重试”，错误详情作为正文。
+- `defineAsyncView`：接收 `() => import("./View.vue")` 形式的 loader，以及可选 `loadingText` / `errorText` / `retryLabel`；返回保留调用方 attrs 与 slots 的动态组件，重试不刷新宿主页面。
 - `PageEntry`：emits `create`、`retry`；slots `actions`、`skeleton`、`error`、`empty`、默认内容。标题、描述与各状态文案均可通过 props 覆盖。
 - `PageDetail`：emits `retry`；slots `actions`、`skeleton`、`error`、`empty`、默认内容。`title` 必填，`empty` 控制空态；`backTo` / `backLabel` 传内部 `BackButton`。
 - `FormShell`：`title` / `status` / `submit` 必填，`validate` 可选；默认 slot 放字段，emits 只有 `close`。文案 props 为 `saveLabel` / `savingLabel` / `cancelLabel` / `errorTitle` / `unknownErrorText`；原生 submit 依次执行校验、提交和 `status.error` 检查，pending / loading 禁止重复操作。

@@ -1,6 +1,6 @@
 {
   "name": "@geektr.cloud/acrux-auth",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "description": "认证 UI 与 Hono 服务端工具：userpass、signed session、OIDC / OAuth provider、Passkey。",
   "license": "MIT",

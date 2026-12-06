@@ -196,7 +196,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 ### 9.6 实体选择
 
 - `Card` 是 display 的紧凑内容卡片，默认 `article` 根，支持 title / description / actions 与默认内容；`DataView` 仍负责键值定义列表。
-- `ChoiceGroup` / `ChoiceItem` 用原生 radio / checkbox、显式 label 关联与可见焦点支持少量可见选项；选中图标预留空间，选中态不只依赖颜色，组与单项均可禁用。
+- `ChoiceGroup` / `ChoiceItem` 用原生 radio / checkbox、显式 label 关联与可见焦点支持少量可见选项；选中图标绝对定位且不占内容流，选中态不只依赖颜色，组与单项均可禁用。
 - `EntitySelect` 的“全选”把当前筛选结果追加为增量选择，不清除已选中的其他项。
 - stale 判断基于未过滤的完整 items，而不是筛选后的可见集合。
 - items 为空时显示空态，不渲染空下拉。
@@ -214,6 +214,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - `Notice` 的默认 `role`：`error` 为 `alert`，其余为 `status`，调用方可显式覆盖。
 - `Notice` 的 actions 在组件内以文档流网格行展示（不使用 AlertAction 的绝对定位），窄容器下与标题、描述不重叠，多按钮允许换行。
 - `AsyncError` 复用 `Notice` 的 error tone 与 `role="alert"`，接收 `error` / `title` / `retryLabel` 并 emit `retry`；用于异步加载失败，不接管具体 loader。
+- `defineAsyncView(loader, options)` 收敛动态视图的 loading / error / retry；`options` 只有 `loadingText` / `errorText` / `retryLabel`，默认文案为中文。内部复用 `createAsyncLoaderRetry`，重试只重跑 loader，不刷新页面或接管调用方布局。
 
 ## 10. 页面外壳
 

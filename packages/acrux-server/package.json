@@ -1,6 +1,6 @@
 {
   "name": "@geektr.cloud/acrux-server",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "description": "Hono + Drizzle (D1) 服务端抽象：createCrudRoutes、HTTP 错误、zod 校验件。",
   "license": "MIT",

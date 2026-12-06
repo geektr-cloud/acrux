@@ -1,6 +1,6 @@
 {
   "name": "@geektr.cloud/acrux-ui",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "description": "有明确主张的 Vue 应用组件层与 shadcn 基础原语，同时提供源码包入口与 shadcn-vue registry。",
   "license": "MIT",
