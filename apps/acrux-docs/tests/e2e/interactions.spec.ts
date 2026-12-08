@@ -91,6 +91,19 @@ test("useFormModel 打开、失败重试与关闭回调", async ({ page }) => {
   await expect(closeExample.getByRole("status")).toContainText("onClosed 已执行");
 });
 
+test("MultiLineInput 输入与删除按钮形成等高共享边界行", async ({ page }) => {
+  await page.goto("/components/fields/multi-line-input");
+  const example = scenario(page, "dark", "multiple");
+  const input = example.getByRole("textbox", { name: "第 1 行", exact: true });
+  const remove = example.getByRole("button", { name: "删除第 1 行", exact: true });
+  const [inputBox, removeBox] = await Promise.all([input.boundingBox(), remove.boundingBox()]);
+  expect(inputBox).not.toBeNull();
+  expect(removeBox).not.toBeNull();
+  expect(inputBox!.height).toBe(32);
+  expect(removeBox!.height).toBe(32);
+  expect(removeBox!.x).toBeCloseTo(inputBox!.x + inputBox!.width - 1, 0);
+});
+
 test("Stepper 解锁后返回不会降低 furthest", async ({ page }) => {
   await page.goto("/components/actions/stepper");
   const example = scenario(page, "dark", "workflow");

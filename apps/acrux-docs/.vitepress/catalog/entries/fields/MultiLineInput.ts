@@ -9,7 +9,7 @@ export default defineReferenceEntry({
   scenarios: [
     { id: "empty", title: "空数组", description: "没有输入行时仍保留添加入口。" },
     { id: "multiple", title: "多行值", description: "数组顺序与输入行一一对应。" },
-    { id: "add-remove", title: "增删行", description: "使用组件按钮添加空行或删除指定行。" },
+    { id: "add-remove", title: "增删行", description: "删除按钮与输入框等高并共享边界；添加动作与行组保持独立间距。" },
     { id: "enter", title: "Enter 插入", description: "非输入法组合状态下，在当前行后插入并聚焦空行。" },
     { id: "backspace", title: "Backspace 删除空行", description: "在非首行的空输入上退格，删除该行并聚焦上一行行尾。" },
     { id: "disabled", title: "禁用", description: "输入、添加与删除按钮同时禁用。" },
