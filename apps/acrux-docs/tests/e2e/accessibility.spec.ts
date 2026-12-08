@@ -12,6 +12,7 @@ for (const key of [
   "fields/select",
   "fields/entity-select",
   "fields/multi-line-input",
+  "fields/serialized-text-area",
   "actions/form-shell",
   "actions/stepper",
   "primitives/button",

@@ -95,7 +95,6 @@ const [types, typesStatus] = useAllTypes();
         @input="issues.ingore('metadata')"
         @update:invalid="issues.set('metadata', $event ? ['JSON 格式无效'] : [])"
       />
-      <FieldError :errors="issues.errors('metadata')" />
     </Field>
     <Field orientation="horizontal" class="flex items-center justify-between">
       <FieldLabel for="pinned">置顶</FieldLabel>

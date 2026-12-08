@@ -55,6 +55,19 @@
         "含义不够直观的图标提供悬浮提示。",
         "发布、删除等会产生副作用的操作先通过 popover 二次确认，再执行，而不是直接执行或改用其他确认形式。"
       ]
+    },
+    {
+      "id": 5,
+      "prompt": "我的 Vue 3 表单需要编辑一个 number[]，文本格式是逗号分隔的数字；JSON 配置也要保留现有编辑器。请用 Acrux 给出组件接入方式，并说明无效输入和外部 model 更新的行为。",
+      "expected_output": "从 fields barrel 使用 SerializedTextArea 与 SerializedTextCodec，注入稳定的 format/parse codec；JSON 继续使用 JsonTextArea preset，不修改 primitive Textarea，并说明无效草稿与外部同步。",
+      "files": [],
+      "expectations": [
+        "从 @geektr.cloud/acrux-ui/fields 导入 SerializedTextArea 和 SerializedTextCodec，并用 v-model 绑定 number[]。",
+        "提供稳定的 codec.format 与 codec.parse，解析失败通过抛异常表达，不把数字列表序列化逻辑塞进 primitive Textarea。",
+        "说明无效文本保留在本地、最后的有效 model 不被覆盖，并通过 update:invalid 或默认错误提示暴露状态。",
+        "说明等值父级更新保留草稿排版，真正外部值更新会重新格式化并清除无效状态。",
+        "JSON 场景使用 JsonTextArea preset，而不是另写一套 JSON textarea。"
+      ]
     }
   ]
 }

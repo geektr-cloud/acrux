@@ -104,6 +104,30 @@ test("MultiLineInput 输入与删除按钮形成等高共享边界行", async ({
   expect(removeBox!.x).toBeCloseTo(inputBox!.x + inputBox!.width - 1, 0);
 });
 
+test("SerializedTextArea 保留有效草稿并响应真实外部更新", async ({ page }) => {
+  await page.goto("/components/fields/serialized-text-area");
+
+  const valid = scenario(page, "dark", "valid");
+  const input = valid.getByRole("textbox", { name: "逗号分隔的数字", exact: true });
+  await input.fill("4,5");
+  await expect(input).toHaveValue("4,5");
+  await expect(valid.locator("output")).toHaveText("invalid=false；model=[4,5]");
+  await valid.getByRole("button", { name: "父级发送等值 clone" }).click();
+  await expect(input).toHaveValue("4,5");
+
+  const invalid = scenario(page, "dark", "invalid");
+  await expect(invalid.getByRole("textbox")).toHaveValue("4, bad");
+  await expect(invalid.locator("output")).toHaveText("invalid=true；model=[1,2,3]");
+  await expect(invalid.getByRole("alert")).toHaveText("数字列表包含无法解析的内容");
+
+  const external = scenario(page, "dark", "external-update");
+  await expect(external.getByRole("textbox")).toHaveValue("1, bad");
+  await external.getByRole("button", { name: "载入外部数字列表" }).click();
+  await expect(external.getByRole("textbox")).toHaveValue("7, 8, 9");
+  await expect(external.locator("output")).toHaveText("invalid=false；model=[7,8,9]");
+  await expect(external.getByRole("alert")).toHaveCount(0);
+});
+
 test("Stepper 解锁后返回不会降低 furthest", async ({ page }) => {
   await page.goto("/components/actions/stepper");
   const example = scenario(page, "dark", "workflow");

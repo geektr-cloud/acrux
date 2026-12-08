@@ -3,7 +3,8 @@ import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { describe, expect, it } from "vitest";
 import * as fieldsExports from "./index";
-import { EntitySelect, JsonTextArea, Select } from "./index";
+import { EntitySelect, JsonTextArea, Select, SerializedTextArea } from "./index";
+import type { SerializedTextCodec } from "./index";
 
 const renderField = (component: Component, props: Record<string, unknown>) =>
   renderToString(
@@ -146,5 +147,39 @@ describe("JsonTextArea accessibility", () => {
     expect(attribute(control, "aria-describedby")).toBe("json-help");
     expect(html).not.toContain('data-slot="json-textarea-error"');
     expect(html).not.toContain("payload-error");
+  });
+});
+
+const numberListCodec: SerializedTextCodec<number[]> = {
+  format: (value) => value.join(", "),
+  parse: (text) => {
+    const values = text.split(",").map((part) => Number(part.trim()));
+    if (values.some((value) => Number.isNaN(value))) throw new Error("Invalid number");
+    return values;
+  },
+};
+
+describe("SerializedTextArea accessibility", () => {
+  it("formats a typed model and forwards native attrs to the textarea", async () => {
+    const html = await renderField(SerializedTextArea as Component, {
+      id: "numbers",
+      modelValue: [1, 2, 3],
+      codec: numberListCodec,
+      class: "consumer-serialized",
+      "data-probe": "serialized-control",
+      "aria-label": "数字列表",
+      "aria-describedby": "numbers-help",
+    });
+    const root = tagForSlot(html, "serialized-textarea");
+    const control = tagForSlot(html, "textarea");
+    const content = html.match(/<textarea[^>]*>([\s\S]*?)<\/textarea>/)?.[1];
+
+    expect(root).toContain("consumer-serialized");
+    expect(content).toBe("1, 2, 3");
+    expect(attribute(control, "id")).toBe("numbers");
+    expect(attribute(control, "data-probe")).toBe("serialized-control");
+    expect(attribute(control, "aria-label")).toBe("数字列表");
+    expect(attribute(control, "aria-describedby")).toBe("numbers-help");
+    expect(html).not.toContain('data-slot="serialized-textarea-error"');
   });
 });

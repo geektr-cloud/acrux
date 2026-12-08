@@ -75,7 +75,8 @@ import { createCrudRoutes, ErrorHandler, HttpErr } from "@geektr.cloud/acrux-ser
 ```ts
 import { Text } from "@geektr.cloud/acrux-ui/base";
 import { CodeBlock, Notice, defineAsyncView, registerCodeLanguage } from "@geektr.cloud/acrux-ui/display";
-import { Select } from "@geektr.cloud/acrux-ui/fields";
+import { Select, SerializedTextArea } from "@geektr.cloud/acrux-ui/fields";
+import type { SerializedTextCodec } from "@geektr.cloud/acrux-ui/fields";
 import { PageEntry } from "@geektr.cloud/acrux-ui/page";
 import { RemovalButton } from "@geektr.cloud/acrux-ui/actions";
 import { Button } from "@geektr.cloud/acrux-ui/ui/button";
@@ -86,6 +87,8 @@ import { Button } from "@geektr.cloud/acrux-ui/ui/button";
 `CodeBlock` 默认纯文本，`language` 启用懒加载高亮，内置 bash/json/yaml/markdown；`maxHighlightLength` 默认 262144 个字符。下游用 `registerCodeLanguage("python", () => import("shiki/langs/python.mjs"), ["py"])` 增加语言，无需修改组件副本；名称或别名冲突会报错，失败或超限回退纯文本。
 
 动态视图用 `defineAsyncView(() => import("./View.vue"), { loadingText, errorText, retryLabel })` 获得一致的加载、局部错误和重试边界；重试只重跑 loader。需要自定义状态组件时才使用底层 `createAsyncLoaderRetry`。
+
+`SerializedTextArea<T>` 用稳定的 `{ format, parse }` codec 在泛型 model 与文本之间转换；`parse` 失败时保留草稿和最后的有效 model。JSON 场景直接使用 `JsonTextArea` preset，不要为了序列化修改只处理字符串的 primitive `Textarea`。
 
 ### ESLint 与 Prettier
 
