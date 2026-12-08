@@ -45,3 +45,37 @@ test("指南与包参考不再包含占位页", async ({ page }) => {
   await page.goto("/packages/server");
   await expect(page.getByRole("heading", { name: "crudBase(options)" })).toBeVisible();
 });
+
+test("State Matrix 使用单实例主题切换", async ({ page }) => {
+  await page.goto("/components/base/icon");
+  await expect(page.locator("[data-preview-theme]")).toHaveCount(1);
+  const controls = page.locator(".component-reference-preview-controls");
+  const light = controls.getByRole("button", { name: "Light", exact: true });
+  const dark = controls.getByRole("button", { name: "Dark", exact: true });
+
+  await expect(dark).toHaveAttribute("aria-pressed", "true");
+  await light.click();
+  await expect(light).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("[data-preview-theme=light] [data-scenario]").first()).toBeVisible();
+  await expect(page.locator("[data-preview-theme]")).toHaveCount(1);
+
+  await dark.click();
+  await expect(dark).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("[data-preview-theme=dark] [data-scenario]").first()).toBeVisible();
+});
+
+test("参考页所有代码均高亮且不显示下载动作", async ({ page }) => {
+  await page.goto("/components/base/icon");
+  const install = page.locator("section[aria-labelledby=reference-install]");
+  for (const codeBlock of await install.locator("[data-slot=code-block]").all()) {
+    await expect(codeBlock.locator('code span[style*="--shiki-light"]').first()).toBeAttached();
+  }
+
+  const source = page.locator("section[aria-labelledby=reference-source]");
+  for (const label of ["npm 包入口", "registry 安装后的 import"]) {
+    const codeBlock = source.locator("[data-slot=code-block]").filter({ hasText: label });
+    await codeBlock.getByRole("button", { name: `展开 ${label}`, exact: true }).click();
+    await expect(codeBlock.locator('code span[style*="--shiki-light"]').first()).toBeVisible();
+  }
+  await expect(source.getByRole("button", { name: /下载/ })).toHaveCount(0);
+});

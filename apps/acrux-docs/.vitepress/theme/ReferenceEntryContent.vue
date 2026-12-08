@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref, useId } from "vue";
 import { CodeBlock } from "@geektr.cloud/acrux-ui/display";
-import type { ComponentDescriptor, ReferenceEntry } from "../catalog";
+import { Button } from "@geektr.cloud/acrux-ui/ui/button";
+import type { ComponentDescriptor, PreviewTheme, ReferenceEntry } from "../catalog";
 import ReferenceMatrix from "./ReferenceMatrix.vue";
 
 const props = defineProps<{ descriptor: ComponentDescriptor; entry: ReferenceEntry }>();
+
+const previewTheme = ref<PreviewTheme>("dark");
+const themeLabelId = `${useId()}-preview-theme`;
 
 const registrySource = computed(() =>
   props.entry.source
@@ -23,7 +27,7 @@ const registryInstall = computed(() =>
 <template>
   <p class="component-reference-summary">{{ entry.summary }}</p>
 
-  <section aria-labelledby="reference-install">
+  <section class="component-reference-section" aria-labelledby="reference-install">
     <h2 id="reference-install">安装</h2>
     <p>选择版本化 npm 依赖，或把可编辑源码安装到你的项目中：</p>
     <div class="component-reference-install">
@@ -40,7 +44,7 @@ const registryInstall = computed(() =>
     </p>
   </section>
 
-  <section aria-labelledby="reference-api">
+  <section class="component-reference-section" aria-labelledby="reference-api">
     <h2 id="reference-api">公共契约</h2>
     <p>下表列出本页组件或流程 helper 的公共输入、事件、插槽和函数：</p>
     <div class="component-reference-api-scroll" tabindex="0" role="region" aria-label="公共契约表格">
@@ -65,35 +69,48 @@ const registryInstall = computed(() =>
     </div>
   </section>
 
-  <section aria-labelledby="reference-states">
+  <section class="component-reference-section" aria-labelledby="reference-states">
     <h2 id="reference-states">State Matrix</h2>
-    <p>
-      每个场景独立初始化，并分别以 dark 和 light 渲染。交互场景使用本地 fixture，不访问真实服务。 使用场景索引跳转到
-      dark 矩阵中的对应场景：
-    </p>
+    <p>每个场景独立初始化。使用主题按钮切换同一份 Demo，交互状态不会因主题切换而重置。</p>
+    <div class="component-reference-preview-controls">
+      <span :id="themeLabelId">预览主题</span>
+      <div role="group" :aria-labelledby="themeLabelId">
+        <Button
+          type="button"
+          size="sm"
+          :variant="previewTheme === 'dark' ? 'default' : 'outline'"
+          :aria-pressed="previewTheme === 'dark'"
+          @click="previewTheme = 'dark'"
+        >
+          Dark
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          :variant="previewTheme === 'light' ? 'default' : 'outline'"
+          :aria-pressed="previewTheme === 'light'"
+          @click="previewTheme = 'light'"
+        >
+          Light
+        </Button>
+      </div>
+    </div>
     <nav aria-label="场景索引" class="component-reference-scenario-nav">
       <ul>
         <li v-for="scenario in entry.scenarios" :key="scenario.id">
-          <a :href="`#dark-${scenario.id}`">{{ scenario.title }}</a>
+          <a :href="`#${previewTheme}-${scenario.id}`">{{ scenario.title }}</a>
         </li>
       </ul>
     </nav>
-    <ReferenceMatrix :entry="entry" theme="dark" />
-    <ReferenceMatrix :entry="entry" theme="light" />
+    <ReferenceMatrix :entry="entry" :theme="previewTheme" />
   </section>
 
-  <section aria-labelledby="reference-source">
+  <section class="component-reference-section" aria-labelledby="reference-source">
     <h2 id="reference-source">实际运行源码</h2>
     <p>以下代码直接读取本页运行的 SFC；registry 视图只转换约定的公共组件 <code>import</code>：</p>
-    <CodeBlock
-      label="npm 包入口"
-      :value="entry.source"
-      language="vue"
-      collapsible
-      copy
-      download
-      :download-filename="`${descriptor.id}Demo.vue`"
-    />
-    <CodeBlock label="registry 安装后的 import" :value="registrySource" language="vue" collapsible copy />
+    <div class="component-reference-source">
+      <CodeBlock label="npm 包入口" :value="entry.source" language="vue" collapsible copy />
+      <CodeBlock label="registry 安装后的 import" :value="registrySource" language="vue" collapsible copy />
+    </div>
   </section>
 </template>

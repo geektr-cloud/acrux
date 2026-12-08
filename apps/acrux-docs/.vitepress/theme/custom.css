@@ -88,7 +88,7 @@
 .acrux-preview {
   container-type: inline-size;
   margin-block: 24px;
-  padding: 16px;
+  padding: 20px;
   border: 1px solid var(--border);
   background: var(--background);
   color: var(--foreground);
@@ -118,8 +118,26 @@
 }
 
 .component-reference-summary {
+  margin-block-end: 20px;
   color: var(--vp-c-text-2);
   font-size: 18px;
+  line-height: 1.7;
+}
+
+.component-reference-section {
+  margin-block-start: 32px;
+}
+
+.component-reference-section > h2 {
+  margin-top: 0;
+}
+
+.component-reference-section > p {
+  line-height: 1.75;
+}
+
+.component-reference-section + .component-reference-section {
+  margin-block-start: 40px;
 }
 
 .component-reference-key {
@@ -131,23 +149,63 @@
 }
 
 .component-reference-note {
+  margin-block-start: 12px;
   color: var(--vp-c-text-2);
   font-size: 14px;
+  line-height: 1.7;
 }
 
 .component-reference-install {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+}
+
+.component-reference-source {
+  display: grid;
+  gap: 16px;
+}
+
+.component-reference-preview-controls,
+.component-reference-preview-controls > div {
+  display: flex;
+  align-items: center;
   gap: 12px;
 }
 
+.component-reference-preview-controls {
+  justify-content: space-between;
+  margin-block: 20px;
+  color: var(--vp-c-text-2);
+  font-size: 14px;
+}
+
+.component-reference-preview-controls > div {
+  gap: 8px;
+}
+
 .component-reference-api-scroll {
+  margin-block: 16px 8px;
   overflow-x: auto;
+}
+
+.component-reference-api-scroll table {
+  line-height: 1.65;
+}
+
+.component-reference-api-scroll th,
+.component-reference-api-scroll td {
+  padding: 12px 14px;
+  vertical-align: top;
 }
 
 .component-reference-api-scroll:focus-visible {
   outline: 2px solid var(--vp-c-brand-1);
   outline-offset: 3px;
+}
+
+.component-reference-scenario-nav {
+  margin-block: 16px;
 }
 
 .component-reference-scenario-nav ul {
@@ -160,12 +218,12 @@
 
 .component-scenario {
   min-width: 0;
-  padding-block: 16px;
+  padding-block: 24px;
   border-top: 1px solid var(--border);
 }
 
 .component-scenario-heading {
-  margin-block-end: 12px;
+  margin-block-end: 16px;
 }
 
 .acrux-preview .component-scenario h4 {
@@ -177,9 +235,10 @@
 }
 
 .component-scenario-heading p {
-  margin: 4px 0 0;
+  margin: 6px 0 0;
   color: var(--muted-foreground);
   font-size: 12px;
+  line-height: 1.65;
 }
 
 .component-scenario-content {
@@ -248,6 +307,16 @@
   .vp-doc .acrux-preview :where(pre) {
     border: 0;
     background: transparent;
+  }
+}
+
+@media (max-width: 640px) {
+  .component-reference-preview-controls {
+    align-items: flex-start;
+  }
+
+  .acrux-preview {
+    padding: 16px;
   }
 }
 

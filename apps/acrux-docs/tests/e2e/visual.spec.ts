@@ -17,8 +17,8 @@ for (const descriptor of componentManifest) {
     const response = await page.goto(`/components/${key}`);
     expect(response?.status()).toBe(200);
     await expect(page.locator("#params-title")).toContainText(descriptor.title);
+    await expect(page.locator("[data-preview-theme]")).toHaveCount(1);
     await expect(page.locator("[data-preview-theme=dark] [data-scenario]").first()).toBeVisible();
-    await expect(page.locator("[data-preview-theme=light] [data-scenario]").first()).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     await page.addStyleTag({
       content: ".VPNav, .VPSidebar, .VPLocalNav { visibility: hidden !important; }",
@@ -30,7 +30,14 @@ for (const descriptor of componentManifest) {
     ]) {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       for (const theme of ["dark", "light"] as const) {
+        const label = theme === "dark" ? "Dark" : "Light";
+        const toggle = page
+          .locator(".component-reference-preview-controls")
+          .getByRole("button", { name: label, exact: true });
+        await toggle.click();
+        await expect(toggle).toHaveAttribute("aria-pressed", "true");
         const matrix = page.locator(`[data-preview-theme=${theme}]`);
+        await expect(matrix).toBeVisible();
         const contents = matrix.locator(".component-scenario-content");
         for (const content of await contents.all()) {
           expect(

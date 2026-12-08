@@ -16,11 +16,18 @@ for (const key of [
 ]) {
   test(`${key} 关键可访问性`, async ({ page }) => {
     await page.goto(`/components/${key}`);
-    await expect(page.locator("[data-preview-theme=light] [data-scenario]").first()).toBeVisible();
-    const result = await new AxeBuilder({ page })
-      .include(".acrux-preview")
-      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
-      .analyze();
-    expect(result.violations).toEqual([]);
+    for (const theme of ["Dark", "Light"]) {
+      const toggle = page
+        .locator(".component-reference-preview-controls")
+        .getByRole("button", { name: theme, exact: true });
+      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator(`[data-preview-theme=${theme.toLowerCase()}] [data-scenario]`).first()).toBeVisible();
+      const result = await new AxeBuilder({ page })
+        .include(".acrux-preview")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(result.violations).toEqual([]);
+    }
   });
 }

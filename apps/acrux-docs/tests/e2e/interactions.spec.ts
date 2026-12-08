@@ -5,6 +5,14 @@ import { readFile } from "node:fs/promises";
 const scenario = (page: Page, theme: "dark" | "light", id: string) =>
   page.locator(`[data-preview-theme=${theme}] [data-scenario=${id}]`);
 
+const selectPreviewTheme = async (page: Page, theme: "Dark" | "Light") => {
+  const toggle = page
+    .locator(".component-reference-preview-controls")
+    .getByRole("button", { name: theme, exact: true });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+};
+
 const useRootTheme = async (page: Page, theme: "dark" | "light") => {
   await page.evaluate((nextTheme) => {
     document.documentElement.classList.remove("dark", "light");
@@ -26,6 +34,7 @@ test("Select 清除、键盘焦点与选项更新", async ({ page }) => {
 
 test("light Select portal 使用真实浅色根主题", async ({ page }) => {
   await page.goto("/components/fields/select");
+  await selectPreviewTheme(page, "Light");
   await useRootTheme(page, "light");
   const example = scenario(page, "light", "selected");
   await example.getByRole("combobox").click();
@@ -39,6 +48,7 @@ test("light Select portal 使用真实浅色根主题", async ({ page }) => {
 
 test("Select light 打开态截图 @visual", async ({ page }) => {
   await page.goto("/components/fields/select");
+  await selectPreviewTheme(page, "Light");
   await useRootTheme(page, "light");
   await scenario(page, "light", "selected").getByRole("combobox").click();
   const content = page.locator("[data-slot=select-content]");
