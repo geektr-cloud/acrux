@@ -78,7 +78,7 @@ import { CodeBlock, Notice, defineAsyncView, registerCodeLanguage } from "@geekt
 import { Select, TextArea } from "@geektr.cloud/acrux-ui/fields";
 import type { TextAreaCodec } from "@geektr.cloud/acrux-ui/fields";
 import { PageEntry } from "@geektr.cloud/acrux-ui/page";
-import { RemovalButton } from "@geektr.cloud/acrux-ui/actions";
+import { RemovalBtn } from "@geektr.cloud/acrux-ui/actions";
 import { Button } from "@geektr.cloud/acrux-ui/ui/button";
 ```
 
@@ -90,7 +90,7 @@ import { Button } from "@geektr.cloud/acrux-ui/ui/button";
 
 `TextArea` 默认编辑字符串，`codec="json"` 使用内置 JSON，也可注入稳定的泛型 `{ format, parse }` codec；`parse` 失败时保留草稿和最后的有效 model。不要为了序列化修改只处理字符串的 primitive `Textarea`。
 
-`RemovalButton` 的确认层默认使用 destructive 变体和红色 Trash2 图标。通用 `ConfirmPopover` 默认仍是 secondary + Check；只有危险操作才显式传 `confirmVariant="destructive"`。
+`RemovalBtn` 的确认层默认使用 destructive 变体和红色 Trash2 图标。通用 `ConfirmPopover` 默认仍是 secondary + Check；只有危险操作才显式传 `confirmVariant="destructive"`。需要文字确认/取消按钮时，两者都使用 `actionLayout="buttons"`。
 
 ### ESLint 与 Prettier
 

@@ -93,7 +93,7 @@
       "name": "page",
       "type": "registry:component",
       "title": "Page",
-      "description": "布局及 loading/error/empty/content 外壳：PageEntry 列表外壳、PageDetail 详情外壳、BackButton 返回；内部 PageState 统一四态与错误/重试表达。",
+      "description": "布局及 loading/error/empty/content 外壳：PageEntry 列表外壳、PageDetail 详情外壳、BackBtn 返回；内部 PageState 统一四态与错误/重试表达。",
       "dependencies": ["cn", "vue-router", "@lucide/vue"],
       "registryDependencies": ["@acrux/base", "button", "empty", "skeleton"],
       "files": [
@@ -102,14 +102,14 @@
         { "path": "src/components/acrux-ui/page/PageDetail.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/page/PageState.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/page/pageState.ts", "type": "registry:component" },
-        { "path": "src/components/acrux-ui/page/BackButton.vue", "type": "registry:component" }
+        { "path": "src/components/acrux-ui/page/BackBtn.vue", "type": "registry:component" }
       ]
     },
     {
       "name": "actions",
       "type": "registry:component",
       "title": "Actions",
-      "description": "确认、删除、模态表单与分步流程：FormShell 原生表单提交与保存状态、RemovalButton 删除确认、ConfirmPopover + useConfirmPopover 行内锚定确认、useFormModel 模态生命周期与异步加载重试、Stepper 可返回已解锁阶段的单面板流程。",
+      "description": "确认、删除、模态表单与分步流程：FormShell 原生表单提交与保存状态、RemovalBtn 删除确认、ConfirmPopover + useConfirmPopover 行内锚定确认、useFormModel 模态生命周期与异步加载重试、Stepper 可返回已解锁阶段的单面板流程。",
       "dependencies": ["cn", "reka-ui", "@geektr.cloud/acrux-core", "vue-final-modal", "@lucide/vue"],
       "registryDependencies": ["@acrux/base", "@acrux/display", "button", "card", "field", "popover", "spinner"],
       "files": [
@@ -118,7 +118,7 @@
         { "path": "src/components/acrux-ui/actions/stepper.ts", "type": "registry:component" },
         { "path": "src/components/acrux-ui/actions/FormShell.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/actions/form.ts", "type": "registry:component" },
-        { "path": "src/components/acrux-ui/actions/RemovalButton.vue", "type": "registry:component" },
+        { "path": "src/components/acrux-ui/actions/RemovalBtn.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/actions/ConfirmPopover.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/actions/utils.ts", "type": "registry:component" }
       ]

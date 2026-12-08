@@ -3,7 +3,7 @@ import { ref } from "vue";
 import { PubKeyClient, type PubKeyClientSubmitPayload } from "@geektr.cloud/acrux-auth";
 import { Text } from "@geektr.cloud/acrux-ui/base";
 import { Notice } from "@geektr.cloud/acrux-ui/display";
-import { BackButton } from "@geektr.cloud/acrux-ui/page";
+import { BackBtn } from "@geektr.cloud/acrux-ui/page";
 import {
   PUBKEY_CLIENT_DEMO_KEYS,
   PUBKEY_CLIENT_DEMO_LABEL,
@@ -31,7 +31,7 @@ const onSubmit = (_payload: PubKeyClientSubmitPayload) => {
   >
     <template #guide>
       <div class="grid gap-6">
-        <BackButton :to="{ name: 'ui-demo' }" label="返回 /ui" class="w-fit justify-self-start" />
+        <BackBtn :to="{ name: 'ui-demo' }" label="返回 /ui" class="w-fit justify-self-start" />
         <Text variant="h1">OpenPGP 签名演示</Text>
       </div>
     </template>

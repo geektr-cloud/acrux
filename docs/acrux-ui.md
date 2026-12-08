@@ -41,8 +41,8 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 | `base`    | 跨组使用的小型行为原语。                                         | `Text`、`Icon`、`IconBtn`、`CopyBtn`、`VSeparator`                                                                   |
 | `display` | 数据呈现，以及复制、展开、下载、二维码等附属动作；不是严格只读。 | `DataView`、`Card`、`CopyTag`、`Link`、`Route`、`Pem`、`Token`、`UUID`、`QrBtn`、`CodeBlock`、`Disclosure`、`Notice` |
 | `fields`  | 受控值的编辑与选择。                                             | `ChoiceGroup`、`ChoiceItem`、`MultiLineInput`、`TextArea`、`EntitySelect`、`Select`                              |
-| `page`    | 页面布局，以及 loading / error / empty / content 表达。          | `PageEntry`、`PageDetail`、`BackButton`                                                                              |
-| `actions` | 确认、删除、模态表单等多步操作流程。                             | `RemovalButton`、`ConfirmPopover` / `useConfirmPopover`、`useFormModel`                                              |
+| `page`    | 页面布局，以及 loading / error / empty / content 表达。          | `PageEntry`、`PageDetail`、`BackBtn`                                                                              |
+| `actions` | 确认、删除、模态表单等多步操作流程。                             | `RemovalBtn`、`ConfirmPopover` / `useConfirmPopover`、`useFormModel`                                              |
 
 目标归属是规范状态，不代表迁移已经完成。未完成前，当前源码归属以 manifest 与实际文件为准。
 
@@ -234,17 +234,17 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - 只有提供处理器时才显示重试；loading 时禁止重复刷新或重试。
 - `PageEntry` 提供 `actions` slot；`PageDetail` 提供标题与 `actions` 操作区。
 - `PageDetail` 的 `title` 必填；`empty?: boolean` 只作状态开关，内容由 `empty` slot 或默认表达提供。
-- `PageDetail` 的 `backTo` / `backLabel` 透传给内部 `BackButton`（对应其 `to` / `label`）；默认仍是返回，有历史时 `router.back()`，深链进入 error / empty 时由 `backTo` 提供可用返回。
+- `PageDetail` 的 `backTo` / `backLabel` 透传给内部 `BackBtn`（对应其 `to` / `label`）；默认仍是返回，有历史时 `router.back()`，深链进入 error / empty 时由 `backTo` 提供可用返回。
 - loading / error / empty / content 四种状态互斥渲染，同一时刻只出现一种；两个外壳一致。
 - 页面壳不感知具体列表形态；网格、上传、看板等也复用同一 loading / error / empty / content 结构。
 
 ## 11. 操作流程
 
 - 列表与详情的删除共用同一确认流程。
-- `RemovalButton` 的确认层默认使用 destructive 变体与红色 Trash2 图标；通用 `ConfirmPopover` 仍默认 secondary + Check，只有显式 `confirmVariant="destructive"` 才切换。
+- `RemovalBtn` 的确认层默认使用 destructive 变体与红色 Trash2 图标；通用 `ConfirmPopover` 仍默认 secondary + Check，只有显式 `confirmVariant="destructive"` 才切换。两者可用 `actionLayout="buttons"` 改为确认/取消文字按钮。
 - 删除失败保持确认开放并显示错误；成功后才关闭。
-- 成功后的返回、刷新、移除由调用方决定；`RemovalButton` 不固定执行 `router.back()`。
-- `BackButton` 可接受显式 fallback；仅当没有历史且没有 fallback 时禁用。
+- 成功后的返回、刷新、移除由调用方决定；`RemovalBtn` 不固定执行 `router.back()`。
+- `BackBtn` 可接受显式 fallback；仅当没有历史且没有 fallback 时禁用。
 - `FormShell` 接收 `title`、`status`、`submit` 与可选 `validate`，默认 slot 只放字段；保存、取消文案与错误文案可通过 props 覆盖。成功与取消都 emit `close`，编辑器对父级的 `id` / `close` 接口不变。
 - `FormShell` 用原生 `form` 的 submit 事件执行 `validate`（未提供则跳过）→ `submit` → `status.error` 检查；`novalidate` 让现有 schema / 外部字段错误保持为唯一校验入口。校验失败、保存失败或命令抛错时不关闭；本地 pending 与 `status.loading` 同时阻止重复提交，保存为 `type="submit"`，取消为 `type="button"`。
 - `FormShell` 拥有 `FieldSet` / `FieldGroup`、标题、保存失败 `Notice` 与底栏；根为自适应 `w-full max-w-md`，字段组合仍由页面决定。`useFormModel` 只负责模态生命周期。

@@ -79,6 +79,13 @@ const openFlow = (event: Event, id: string) => flow.open(event, id);
     <p class="text-xs text-muted-foreground">open={{ open }}；取消不会执行命令。</p>
   </div>
 
+  <div v-else-if="props.scenario === 'buttons'" class="grid justify-start gap-2">
+    <ConfirmPopover v-model:open="open" action-layout="buttons" message="这个确认层使用文字按钮。" :ctx="action">
+      <template #trigger><Button type="button" variant="outline">打开文字按钮确认</Button></template>
+    </ConfirmPopover>
+    <p class="text-xs text-muted-foreground">actionLayout=buttons；loading 时仅 Spinner 保留在确认按钮内。</p>
+  </div>
+
   <div v-else-if="props.scenario === 'loading'" class="grid justify-start gap-2">
     <ConfirmPopover v-model:open="open" message="正在处理固定命令。" :ctx="action">
       <template #trigger><Button type="button" variant="outline">查看 loading</Button></template>

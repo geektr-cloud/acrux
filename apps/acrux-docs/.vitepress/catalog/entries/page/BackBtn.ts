@@ -1,6 +1,6 @@
 import { defineReferenceEntry } from "../../types";
-import Demo from "./BackButtonDemo.vue";
-import source from "./BackButtonDemo.vue?raw";
+import Demo from "./BackBtnDemo.vue";
+import source from "./BackBtnDemo.vue?raw";
 
 export default defineReferenceEntry({
   summary: "优先调用 vue-router 返回上一页；无历史时改用 to fallback，两者都没有则禁用。",

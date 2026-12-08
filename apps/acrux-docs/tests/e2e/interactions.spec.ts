@@ -143,8 +143,8 @@ test("TextArea 支持纯文本、内置 JSON 和自定义 codec", async ({ page 
   await expect(external.getByRole("alert")).toHaveCount(0);
 });
 
-test("RemovalButton 确认层默认使用红色垃圾桶", async ({ page }) => {
-  await page.goto("/components/actions/removal-button");
+test("RemovalBtn 确认层默认使用红色垃圾桶", async ({ page }) => {
+  await page.goto("/components/actions/removal-btn");
   const example = scenario(page, "dark", "open");
   await example.getByRole("button", { name: "打开删除确认", exact: true }).click();
   const confirm = page.locator("[data-slot=confirm-popover]").getByRole("button", { name: "确认删除", exact: true });
@@ -158,6 +158,15 @@ test("RemovalButton 确认层默认使用红色垃圾桶", async ({ page }) => {
     .getByRole("button", { name: "确认删除", exact: true });
   await expect(generic).toHaveClass(/bg-secondary/);
   await expect(generic.locator("[data-slot=icon]")).toHaveClass(/lucide-check/);
+
+  await page.goto("/components/actions/removal-btn");
+  const buttonExample = scenario(page, "dark", "buttons");
+  await buttonExample.getByRole("button", { name: "用文字按钮确认", exact: true }).click();
+  const buttonPopover = page.locator("[data-slot=confirm-popover]");
+  const textConfirm = buttonPopover.getByRole("button", { name: "确认删除", exact: true });
+  await expect(textConfirm).toBeVisible();
+  await expect(textConfirm.locator("svg")).toHaveCount(0);
+  await expect(buttonPopover.getByRole("button", { name: "取消", exact: true })).toHaveClass(/border-border/);
 });
 
 test("Stepper 解锁后返回不会降低 furthest", async ({ page }) => {

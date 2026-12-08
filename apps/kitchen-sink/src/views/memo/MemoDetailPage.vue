@@ -3,8 +3,17 @@ import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { PageDetail } from "@geektr.cloud/acrux-ui/page";
 import { EmptyValue, IconBtn, Text, VSeparator } from "@geektr.cloud/acrux-ui/base";
-import { RemovalButton, useFormModel } from "@geektr.cloud/acrux-ui/actions";
-import { CopyTag, DataItem, DataView, DateFormatter, Link, MultiLine, QrBtn, UUID } from "@geektr.cloud/acrux-ui/display";
+import { RemovalBtn, useFormModel } from "@geektr.cloud/acrux-ui/actions";
+import {
+  CopyTag,
+  DataItem,
+  DataView,
+  DateFormatter,
+  Link,
+  MultiLine,
+  QrBtn,
+  UUID,
+} from "@geektr.cloud/acrux-ui/display";
 import { EntitySelect } from "@geektr.cloud/acrux-ui/fields";
 import { useRouteParams } from "@vueuse/router";
 import { useAsyncState, useHonoApi } from "@geektr.cloud/acrux-core";
@@ -149,7 +158,7 @@ const transformAttachment = (a: attachment.Attachment) => ({
         title="编辑 memo"
         @click="onEdit"
       />
-      <RemovalButton
+      <RemovalBtn
         v-show="item && auth.authenticated"
         :ctx="removal"
         message="确定删除此 memo？不可恢复。"

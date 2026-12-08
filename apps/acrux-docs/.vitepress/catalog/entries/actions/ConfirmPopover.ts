@@ -9,6 +9,7 @@ export default defineReferenceEntry({
   scenarios: [
     { id: "closed", title: "受控关闭", description: "v-model:open 初始为 false，点击 trigger 打开。" },
     { id: "open", title: "受控打开", description: "初始 open=true；取消只更新 open，不执行命令。" },
+    { id: "buttons", title: "文字确认按钮", description: "actionLayout=buttons 用完整文字按钮呈现确认和取消。" },
     {
       id: "loading",
       title: "异步进行中",
@@ -36,6 +37,11 @@ export default defineReferenceEntry({
       name: "confirmVariant",
       kind: "prop",
       description: "secondary 默认显示 Check；destructive 使用红色 Trash2，供删除流程表达危险操作。",
+    },
+    {
+      name: "actionLayout",
+      kind: "prop",
+      description: "icons 默认仅显示图标；buttons 显示 confirmLabel / cancelLabel 文字按钮。",
     },
     {
       name: "confirmLabel / cancelLabel / errorText",

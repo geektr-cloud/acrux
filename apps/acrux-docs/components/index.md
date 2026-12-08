@@ -45,7 +45,7 @@ State Matrix 只覆盖有语义的状态及必要组合，不枚举任意输入�
 
 组件不会替你注册应用级运行时：
 
-- 使用 `Route`、`BackButton` 或 `PageDetail` 时，注册 vue-router。
+- 使用 `Route`、`BackBtn` 或 `PageDetail` 时，注册 vue-router。
 - 使用二维码或表单模态时，注册 vue-final-modal，并引入 `vue-final-modal/style.css`。
 - 在 Tailwind 中提供组件使用的语义 token，并扫描 npm 包源码或 registry 本地源码。
 

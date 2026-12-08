@@ -56,10 +56,10 @@ export const componentManifest: ComponentManifestEntry[] = [
 
   entry("page", "page-entry", "PageEntry", "列表页的加载、错误、空态与内容外壳。"),
   entry("page", "page-detail", "PageDetail", "详情页的返回、状态与内容外壳。"),
-  entry("page", "back-button", "BackButton", "优先返回上一页；无历史时使用 to，两者都没有则禁用。"),
+  entry("page", "back-btn", "BackBtn", "优先返回上一页；无历史时使用 to，两者都没有则禁用。"),
 
   entry("actions", "form-shell", "FormShell", "校验、提交、失败与关闭意图的表单外壳。"),
-  entry("actions", "removal-button", "RemovalButton", "删除确认、进行中、失败与成功事件。"),
+  entry("actions", "removal-btn", "RemovalBtn", "删除确认、进行中、失败与成功事件。"),
   entry("actions", "confirm-popover", "ConfirmPopover", "锚定确认及 useConfirmPopover 流程。"),
   entry("actions", "form-model", "useFormModel", "异步表单模态的创建、编辑与重试。"),
   entry("actions", "stepper", "Stepper", "有门禁、可返回且焦点明确的多步流程。"),

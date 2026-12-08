@@ -54,7 +54,7 @@
         "操作栏中的操作使用图标按钮，而不是文字按钮。",
         "含义不够直观的图标提供悬浮提示。",
         "发布、删除等会产生副作用的操作先通过 popover 二次确认，再执行，而不是直接执行或改用其他确认形式。",
-        "删除使用 RemovalButton 时确认层默认是红色 Trash2；通用 ConfirmPopover 仅对危险操作显式设置 confirmVariant=destructive，普通确认保持 secondary + Check。"
+        "删除使用 RemovalBtn 时确认层默认是红色 Trash2；通用 ConfirmPopover 仅对危险操作显式设置 confirmVariant=destructive，普通确认保持 secondary + Check；actionLayout=buttons 时显示文字确认/取消按钮。"
       ]
     },
     {

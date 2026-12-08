@@ -101,10 +101,10 @@ SQLite 注意：`ALTER TABLE ADD COLUMN ... NOT NULL DEFAULT '<literal>'` 可用
   - `const [items, status, refresh] = useAll()`（cached）
   - paginated 的 `useAll()` 额外返回 `page`；cursor 的额外返回 `cursor`
   - `const [form, issues, status, submit] = useUpsert(idRef)`
-  - `useRemoval(idRef)` → `Removal<T>` 元组，直接传给 `<RemovalButton :ctx="removal" />`
-  - 详情页 `RemovalButton` 必须用 `v-show` 而非 `v-if` 保持挂载，否则缓存移除详情项会使 `removed` 事件丢失。
+  - `useRemoval(idRef)` → `Removal<T>` 元组，直接传给 `<RemovalBtn :ctx="removal" />`
+  - 详情页 `RemovalBtn` 必须用 `v-show` 而非 `v-if` 保持挂载，否则缓存移除详情项会使 `removed` 事件丢失。
 - 基础 hook：`useAsyncState(promise, initial, opts?)` → `[Ref<T>, { loading, error }, reload]`；`useHonoApi(fn)` 把 Hono RPC 调用包成异步函数；`useValidation(form, schema)` 暴露 `errors` / `valid` / `validate`。
-- 页面外壳：`<PageEntry>` / `<PageDetail>` 的 `title` 必填；`loading` / `error` 与各状态文案 props 控制呈现，`PageEntry` 用 `items` 判空，`PageDetail` 用 `empty` 开关，`backTo` / `backLabel` 透传给 `BackButton`。用户意图走 emits（`PageEntry` 的 `create` / `retry`，`PageDetail` 的 `retry`）；默认插槽放内容，另有 `actions` / `skeleton` / `error` / `empty` 插槽。目标 API 见 [`docs/acrux-ui.md`](docs/acrux-ui.md)。
+- 页面外壳：`<PageEntry>` / `<PageDetail>` 的 `title` 必填；`loading` / `error` 与各状态文案 props 控制呈现，`PageEntry` 用 `items` 判空，`PageDetail` 用 `empty` 开关，`backTo` / `backLabel` 透传给 `BackBtn`。用户意图走 emits（`PageEntry` 的 `create` / `retry`，`PageDetail` 的 `retry`）；默认插槽放内容，另有 `actions` / `skeleton` / `error` / `empty` 插槽。目标 API 见 [`docs/acrux-ui.md`](docs/acrux-ui.md)。
 - acrux-ui 五组（目标职责，详见 [`docs/acrux-ui.md`](docs/acrux-ui.md)）：`base/` 是跨组小型行为原语；`display/` 负责数据呈现与复制/展开/下载/二维码等附属动作；`fields/` 负责受控值编辑与选择；`page/` 负责布局及 loading/error/empty/content；`actions/` 负责确认、删除与模态表单等多步流程。优先用组 barrel，不要重复裸 `<Button size="icon">` + svg。kitchen-sink 从 `@geektr.cloud/acrux-ui/<group>` 与 `@geektr.cloud/acrux-ui/ui/<primitive>` 导入，不保留本地组件 shim。
 - shadcn 基础组件在 `packages/acrux-ui/src/components/ui/`（在该包被 ESLint ignore）。在 `packages/acrux-ui` 运行 `shadcn-vue add` 或手改 `ui/**` 后**立刻** `pnpm --filter @geektr.cloud/acrux-ui lint`，把 shadcn 自带的格式重写折叠掉。
 - Vue 组件名默认必须多词（`vue/multi-word-component-names`）。acrux-ui 的单词组件用 `<!-- eslint-disable vue/multi-word-component-names -->` 显式豁免（如 `Icon.vue`、`Select.vue`），或在 barrel 用别名导出多词文件名。

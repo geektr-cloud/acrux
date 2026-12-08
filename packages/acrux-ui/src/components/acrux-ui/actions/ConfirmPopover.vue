@@ -3,6 +3,7 @@ import type { HTMLAttributes } from "vue";
 import { computed, ref, watch } from "vue";
 import { cn } from "cn";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "../../ui/popover";
+import { Button } from "../../ui/button";
 import { Spinner } from "../../ui/spinner";
 import { Icon, IconBtn, Text } from "../base";
 import type { ReferenceElement } from "reka-ui";
@@ -20,6 +21,7 @@ const props = withDefaults(
     cancelLabel?: string;
     errorText?: string;
     confirmVariant?: "secondary" | "destructive";
+    actionLayout?: "icons" | "buttons";
     class?: HTMLAttributes["class"];
   }>(),
   {
@@ -28,6 +30,7 @@ const props = withDefaults(
     cancelLabel: "取消",
     errorText: undefined,
     confirmVariant: "secondary",
+    actionLayout: "icons",
     class: undefined,
   },
 );
@@ -87,21 +90,32 @@ const submit = async () => {
       @escape-key-down="guardDismiss"
       @interact-outside="guardDismiss"
     >
-      <div class="flex flex-row items-center gap-2" data-slot="confirm-popover-actions">
+      <div class="flex flex-row flex-wrap items-center gap-2" data-slot="confirm-popover-actions">
         <div>{{ message }}</div>
-        <IconBtn
-          type="button"
-          :variant="confirmVariant"
-          :aria-label="confirmLabel"
-          :disabled="status.loading"
-          @click="void submit()"
-        >
-          <Spinner v-if="status.loading" />
-          <Icon v-else :icon="confirmVariant === 'destructive' ? Trash2 : Check" />
-        </IconBtn>
-        <IconBtn type="button" :aria-label="cancelLabel" :disabled="status.loading" @click="setOpen(false)">
-          <Icon :icon="X" />
-        </IconBtn>
+        <template v-if="actionLayout === 'buttons'">
+          <Button type="button" size="sm" :variant="confirmVariant" :disabled="status.loading" @click="void submit()">
+            <Spinner v-if="status.loading" />
+            {{ confirmLabel }}
+          </Button>
+          <Button type="button" size="sm" variant="outline" :disabled="status.loading" @click="setOpen(false)">
+            {{ cancelLabel }}
+          </Button>
+        </template>
+        <template v-else>
+          <IconBtn
+            type="button"
+            :variant="confirmVariant"
+            :aria-label="confirmLabel"
+            :disabled="status.loading"
+            @click="void submit()"
+          >
+            <Spinner v-if="status.loading" />
+            <Icon v-else :icon="confirmVariant === 'destructive' ? Trash2 : Check" />
+          </IconBtn>
+          <IconBtn type="button" :aria-label="cancelLabel" :disabled="status.loading" @click="setOpen(false)">
+            <Icon :icon="X" />
+          </IconBtn>
+        </template>
       </div>
       <Text v-if="errorMessage" class="text-destructive" role="alert">{{ errorMessage }}</Text>
     </PopoverContent>

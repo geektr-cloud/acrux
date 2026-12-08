@@ -147,7 +147,7 @@ registry 不携带 `cssVars`、字体文件或全局 CSS，npm 包也不会覆�
 
 ## 4. 注册 router 与 modal
 
-使用 `Route`、`BackButton` 或 `PageDetail` 时注册 vue-router。使用二维码或表单模态时注册 vue-final-modal，并引入 `vue-final-modal/style.css`。
+使用 `Route`、`BackBtn` 或 `PageDetail` 时注册 vue-router。使用二维码或表单模态时注册 vue-final-modal，并引入 `vue-final-modal/style.css`。
 
 同时采用两类组件时，应用入口可按以下方式配置：
 

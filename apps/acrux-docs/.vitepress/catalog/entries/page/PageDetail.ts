@@ -3,7 +3,7 @@ import Demo from "./PageDetailDemo.vue";
 import source from "./PageDetailDemo.vue?raw";
 
 export default defineReferenceEntry({
-  summary: "详情页外壳内置 BackButton，按 loading、error、empty、content 的优先级渲染，empty 由显式布尔值控制。",
+  summary: "详情页外壳内置 BackBtn，按 loading、error、empty、content 的优先级渲染，empty 由显式布尔值控制。",
   demo: Demo,
   source,
   scenarios: [
@@ -18,8 +18,8 @@ export default defineReferenceEntry({
     { name: "error", kind: "prop", description: "任意错误值；truthy 时进入错误态，优先于空态。" },
     { name: "empty", kind: "prop", description: "显式空态开关，默认 false。" },
     { name: "class", kind: "prop", description: "合并到 section 根元素。" },
-    { name: "backTo", kind: "prop", description: "透传给 BackButton 的 vue-router fallback 目标。" },
-    { name: "backLabel", kind: "prop", description: "透传给 BackButton 的默认返回文案。" },
+    { name: "backTo", kind: "prop", description: "透传给 BackBtn 的 vue-router fallback 目标。" },
+    { name: "backLabel", kind: "prop", description: "透传给 BackBtn 的默认返回文案。" },
     { name: "retryLabel", kind: "prop", description: "头部与错误态重试按钮文本，默认“重试”。" },
     { name: "loadingLabel", kind: "prop", description: "加载态的屏幕阅读器文本，默认“加载中”。" },
     { name: "emptyTitle", kind: "prop", description: "空态标题，默认“暂无数据”。" },

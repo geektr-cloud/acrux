@@ -1,6 +1,6 @@
 import { defineReferenceEntry } from "../../types";
-import Demo from "./RemovalButtonDemo.vue";
-import source from "./RemovalButtonDemo.vue?raw";
+import Demo from "./RemovalBtnDemo.vue";
+import source from "./RemovalBtnDemo.vue?raw";
 
 export default defineReferenceEntry({
   summary:
@@ -10,6 +10,11 @@ export default defineReferenceEntry({
   scenarios: [
     { id: "closed", title: "关闭状态", description: "初始仅显示删除触发器，点击后才打开确认。" },
     { id: "open", title: "打开与取消", description: "点击删除打开确认；取消或外部关闭不会执行删除。" },
+    {
+      id: "buttons",
+      title: "文字确认按钮",
+      description: "actionLayout=buttons 显示确认与取消文字按钮，而不是仅用图标。",
+    },
     {
       id: "loading",
       title: "删除进行中",
@@ -32,6 +37,11 @@ export default defineReferenceEntry({
       name: "confirmLabel / cancelLabel / errorText",
       kind: "prop",
       description: "透传给确认层的可访问名称与可选错误覆盖文案。",
+    },
+    {
+      name: "actionLayout",
+      kind: "prop",
+      description: "透传确认层按钮形态；icons 默认红色垃圾桶，buttons 显示确认/取消文字。",
     },
     { name: "removed", kind: "event", description: "仅在删除成功且确认层关闭后发出。" },
     { name: "default", kind: "slot", description: "覆盖触发按钮内 label 位置的内容，不替换整个触发器。" },

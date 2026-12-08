@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from "vue";
-import { PageEntry, BackButton } from "@geektr.cloud/acrux-ui/page";
+import { PageEntry, BackBtn } from "@geektr.cloud/acrux-ui/page";
 import { CopyBtn, DownloadBtn, Icon, IconBtn, Text, VSeparator } from "@geektr.cloud/acrux-ui/base";
-import { RemovalButton, useFormModel } from "@geektr.cloud/acrux-ui/actions";
+import { RemovalBtn, useFormModel } from "@geektr.cloud/acrux-ui/actions";
 import {
   AsyncError,
   Card as AcruxCard,
@@ -369,7 +369,7 @@ const { create: openCreate, update: openUpdate } = useFormModel(() => import("./
         <CardContent class="flex flex-col gap-3">
           <Text variant="section">actions · 操作流程</Text>
           <div class="flex flex-wrap items-center gap-2">
-            <RemovalButton
+            <RemovalBtn
               :ctx="mockRemoval"
               message="确定删除这条示例记录？"
               trigger-label="删除示例记录"
@@ -389,7 +389,7 @@ const { create: openCreate, update: openUpdate } = useFormModel(() => import("./
       <Card>
         <CardContent class="flex flex-wrap items-center gap-3">
           <Text variant="section">page · 页面外壳</Text>
-          <BackButton :to="{ name: 'home' }" label="返回 Memos（显式 fallback）" />
+          <BackBtn :to="{ name: 'home' }" label="返回 Memos（显式 fallback）" />
           <span class="text-muted-foreground text-xs">本页由 PageEntry 承载，顶部按钮演示四态互斥。</span>
         </CardContent>
       </Card>
