@@ -8,7 +8,7 @@ defineProps<{ entry: ReferenceEntry; theme: PreviewTheme }>();
 <template>
   <section class="acrux-preview" :class="theme" :data-preview-theme="theme" :aria-labelledby="`${theme}-matrix-title`">
     <h3 :id="`${theme}-matrix-title`">{{ theme === "dark" ? "Dark" : "Light" }}</h3>
-    <ScenarioSection v-for="scenario in entry.scenarios" :key="scenario.id" :scenario="scenario" :theme="theme">
+    <ScenarioSection v-for="scenario in entry.scenarios" :key="scenario.id" :scenario="scenario">
       <ClientOnly v-if="scenario.clientOnly">
         <component :is="entry.demo" :scenario="scenario.id" />
       </ClientOnly>

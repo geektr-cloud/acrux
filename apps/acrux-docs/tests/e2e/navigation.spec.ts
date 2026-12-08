@@ -82,6 +82,30 @@ test("State Matrix 使用单实例主题切换", async ({ page }) => {
   await expect(page.locator("[data-preview-theme=dark] [data-scenario]").first()).toBeVisible();
 });
 
+test("参考页使用紧凑工具栏、稳定锚点和收紧的源码间距", async ({ page }) => {
+  await page.goto("/components/fields/choice-group");
+  await expect(page.getByText("本页帮助你在 Vue 应用中使用", { exact: false })).toHaveCount(0);
+  const link = page.getByRole("link", { name: "带背景框单选", exact: true });
+  await expect(link).toHaveCSS("font-size", "12px");
+  await expect(link).toHaveCSS("height", "24px");
+  await expect(page.getByRole("button", { name: "Dark", exact: true })).toHaveCSS("height", "24px");
+  await link.click();
+  await expect(page).toHaveURL(/#reference-scenario-single-framed$/);
+  const target = page.locator("#reference-scenario-single-framed");
+  await expect(target).toBeVisible();
+  await page.getByRole("button", { name: "Light", exact: true }).click();
+  await expect(page).toHaveURL(/#reference-scenario-single-framed$/);
+  await expect(target).toBeVisible();
+  await expect(page.locator(".component-reference-source")).toHaveCSS("row-gap", "8px");
+});
+
+test("参考页工具栏视觉 @visual", async ({ page }) => {
+  await page.goto("/components/fields/choice-group");
+  const toolbar = page.locator(".component-reference-preview-toolbar");
+  await expect(toolbar).toBeVisible();
+  await expect(toolbar).toHaveScreenshot("reference-preview-toolbar.png", { animations: "disabled" });
+});
+
 test("参考页所有代码均高亮且不显示下载动作", async ({ page }) => {
   await page.goto("/components/base/icon");
   const install = page.locator("section[aria-labelledby=reference-install]");

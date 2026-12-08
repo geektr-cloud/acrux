@@ -163,25 +163,40 @@
 
 .component-reference-source {
   display: grid;
-  gap: 16px;
+  gap: 8px;
+}
+
+.component-reference-preview-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block: 16px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  background: color-mix(in oklab, var(--muted) 35%, transparent);
 }
 
 .component-reference-preview-controls,
 .component-reference-preview-controls > div {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
 }
 
 .component-reference-preview-controls {
-  justify-content: space-between;
-  margin-block: 20px;
+  margin-left: auto;
   color: var(--vp-c-text-2);
-  font-size: 14px;
+  font-size: 12px;
 }
 
 .component-reference-preview-controls > div {
-  gap: 8px;
+  gap: 4px;
+}
+
+.component-reference-theme-label {
+  color: var(--vp-c-text-2);
+  font-size: 12px;
 }
 
 .component-reference-api-scroll {
@@ -205,15 +220,50 @@
 }
 
 .component-reference-scenario-nav {
-  margin-block: 16px;
+  flex: 1;
+  min-width: 0;
 }
 
 .component-reference-scenario-nav ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  gap: 4px;
   padding: 0;
   list-style: none;
+}
+
+.component-reference-scenario-link {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  color: var(--vp-c-text-2);
+  font-size: 12px;
+  line-height: 1.5;
+  text-decoration: none;
+}
+
+.component-reference-scenario-link:hover {
+  background: var(--muted);
+  color: var(--vp-c-text-1);
+}
+
+.component-reference-scenario-link:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 1px;
+}
+
+@media (max-width: 640px) {
+  .component-reference-preview-controls {
+    width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+  }
+
+  .component-reference-scenario-nav {
+    flex-basis: 100%;
+  }
 }
 
 .component-scenario {

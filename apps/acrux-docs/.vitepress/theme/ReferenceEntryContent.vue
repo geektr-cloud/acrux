@@ -72,36 +72,40 @@ const registryInstall = computed(() =>
   <section class="component-reference-section" aria-labelledby="reference-states">
     <h2 id="reference-states">State Matrix</h2>
     <p>每个场景独立初始化。使用主题按钮切换同一份 Demo，交互状态不会因主题切换而重置。</p>
-    <div class="component-reference-preview-controls">
-      <span :id="themeLabelId">预览主题</span>
-      <div role="group" :aria-labelledby="themeLabelId">
-        <Button
-          type="button"
-          size="sm"
-          :variant="previewTheme === 'dark' ? 'default' : 'outline'"
-          :aria-pressed="previewTheme === 'dark'"
-          @click="previewTheme = 'dark'"
-        >
-          Dark
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          :variant="previewTheme === 'light' ? 'default' : 'outline'"
-          :aria-pressed="previewTheme === 'light'"
-          @click="previewTheme = 'light'"
-        >
-          Light
-        </Button>
+    <div class="component-reference-preview-toolbar">
+      <nav aria-label="场景索引" class="component-reference-scenario-nav">
+        <ul>
+          <li v-for="scenario in entry.scenarios" :key="scenario.id">
+            <a class="component-reference-scenario-link" :href="`#reference-scenario-${scenario.id}`">
+              {{ scenario.title }}
+            </a>
+          </li>
+        </ul>
+      </nav>
+      <div class="component-reference-preview-controls">
+        <span :id="themeLabelId" class="component-reference-theme-label">主题</span>
+        <div role="group" :aria-labelledby="themeLabelId">
+          <Button
+            type="button"
+            size="xs"
+            :variant="previewTheme === 'dark' ? 'default' : 'outline'"
+            :aria-pressed="previewTheme === 'dark'"
+            @click="previewTheme = 'dark'"
+          >
+            Dark
+          </Button>
+          <Button
+            type="button"
+            size="xs"
+            :variant="previewTheme === 'light' ? 'default' : 'outline'"
+            :aria-pressed="previewTheme === 'light'"
+            @click="previewTheme = 'light'"
+          >
+            Light
+          </Button>
+        </div>
       </div>
     </div>
-    <nav aria-label="场景索引" class="component-reference-scenario-nav">
-      <ul>
-        <li v-for="scenario in entry.scenarios" :key="scenario.id">
-          <a :href="`#${previewTheme}-${scenario.id}`">{{ scenario.title }}</a>
-        </li>
-      </ul>
-    </nav>
     <ReferenceMatrix :entry="entry" :theme="previewTheme" />
   </section>
 

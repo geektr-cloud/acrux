@@ -28,9 +28,6 @@ const AsyncEntry = defineAsyncView(
 </script>
 
 <template>
-  <p class="component-reference-summary">
-    本页帮助你在 Vue 应用中使用 {{ descriptor.title }}：核对公共契约、选择安装方式，并验证组件的语义状态。
-  </p>
   <p class="component-reference-key">
     <code>{{ componentKey(descriptor.group, descriptor.id) }}</code>
     <span aria-hidden="true">·</span>
