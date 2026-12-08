@@ -10,11 +10,18 @@ for (const key of [
   "display/uuid",
   "display/pem",
   "fields/select",
+  "fields/entity-select",
+  "fields/multi-line-input",
   "actions/form-shell",
   "actions/stepper",
   "primitives/button",
   "primitives/field",
   "primitives/table",
+  "primitives/input",
+  "primitives/textarea",
+  "primitives/combobox",
+  "primitives/tags-input",
+  "primitives/switch",
 ]) {
   test(`${key} 关键可访问性`, async ({ page }) => {
     await page.goto(`/components/${key}`);

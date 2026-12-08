@@ -66,6 +66,9 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - 二维码 quiet zone 的固定白底是颜色规则的显式功能例外，见 9.5。
 - 代码语法 token 的 Shiki 明暗调色板是颜色规则的显式功能例外，见 9.7；组件结构、背景与边框仍只使用语义 token。
 - 状态不能只靠颜色表达；错误、成功、选中、禁用等必须同时有文字、图标语义、`aria` 或结构差异。
+- 输入控件以 `border-input` 和透明/浅 `input` 表面与静态正文区分；按钮使用明确的 variant 表面、hover 和焦点环，不能让原生 reset 把交互边界抹掉。
+- `TagsInput`、多行输入和复合选择器复用同一输入表面与单线焦点环；Switch 的 checked / unchecked 轨道在明暗主题都必须可见。
+- 文档预览的 VitePress normalize 与 Tailwind utilities 必须分层，不能在组件类上堆 `!important` 补偿宿主级层叠错误。
 
 ### 4.3 形状
 

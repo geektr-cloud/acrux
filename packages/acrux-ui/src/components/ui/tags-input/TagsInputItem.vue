@@ -16,9 +16,10 @@ const forwardedProps = useForwardProps(delegatedProps);
 <template>
   <TagsInputItem
     v-bind="forwardedProps"
+    data-slot="tags-input-item"
     :class="
       cn(
-        'flex h-5 items-center rounded-none bg-secondary data-[state=active]:ring-ring data-[state=active]:ring-2 data-[state=active]:ring-offset-2 ring-offset-background',
+        'flex h-5 items-center rounded-none bg-secondary data-[state=active]:ring-ring data-[state=active]:ring-2 data-[state=active]:ring-offset-2 ring-offset-background data-disabled:bg-muted',
         props.class,
       )
     "

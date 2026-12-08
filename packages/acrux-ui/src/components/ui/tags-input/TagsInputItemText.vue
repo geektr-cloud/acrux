@@ -13,5 +13,9 @@ const forwardedProps = useForwardProps(delegatedProps);
 </script>
 
 <template>
-  <TagsInputItemText v-bind="forwardedProps" :class="cn('py-0.5 px-2 text-xs bg-transparent', props.class)" />
+  <TagsInputItemText
+    v-bind="forwardedProps"
+    data-slot="tags-input-item-text"
+    :class="cn('py-0.5 px-2 text-xs bg-transparent', props.class)"
+  />
 </template>

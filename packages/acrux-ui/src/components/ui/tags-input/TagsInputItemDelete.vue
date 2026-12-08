@@ -15,7 +15,17 @@ const forwardedProps = useForwardProps(delegatedProps);
 </script>
 
 <template>
-  <TagsInputItemDelete type="button" v-bind="forwardedProps" :class="cn('flex bg-transparent mr-1', props.class)">
+  <TagsInputItemDelete
+    type="button"
+    v-bind="forwardedProps"
+    data-slot="tags-input-item-delete"
+    :class="
+      cn(
+        'flex bg-transparent mr-1 hover:text-destructive focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/50 data-disabled:text-muted-foreground',
+        props.class,
+      )
+    "
+  >
     <slot>
       <XIcon class="size-4" aria-hidden="true" />
     </slot>

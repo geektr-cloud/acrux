@@ -10,7 +10,8 @@ const vitepressDocLayer = {
   name: "acrux-vitepress-doc-layer",
   enforce: "pre",
   transform(code, id) {
-    if (id.includes("/vitepress/dist/client/theme-default/styles/components/vp-doc.css")) {
+    const styleRoot = "/vitepress/dist/client/theme-default/styles/";
+    if (id.includes(`${styleRoot}base.css`) || id.includes(`${styleRoot}components/vp-doc.css`)) {
       return { code: `@layer vitepress {\n${code}\n}`, map: null };
     }
   },

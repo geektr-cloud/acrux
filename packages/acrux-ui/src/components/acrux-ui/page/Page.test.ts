@@ -122,6 +122,7 @@ describe.each(shells)("$name", ({ component, slot, empty, content }) => {
 
     expectOnlyState(html, slot, "error");
     expect(html).toContain(message);
+    expect(html).toContain("text-destructive");
     expect(html).not.toContain("页面正文");
   });
 
