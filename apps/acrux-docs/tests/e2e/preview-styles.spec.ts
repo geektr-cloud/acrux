@@ -45,6 +45,16 @@ test("Switch 在两种预览主题均有可见轨道和明确位移", async ({ p
   }
 });
 
+test("Stepper 内部字体统一为紧凑排版", async ({ page }) => {
+  await page.goto("/components/actions/stepper");
+  const example = page.locator("[data-preview-theme=dark] [data-scenario=states]");
+  await expect(example.locator("[data-step=prepare] h2")).toHaveCSS("font-size", "12px");
+  await expect(example.getByText("准备输入", { exact: true })).toHaveCSS("font-size", "12px");
+  await expect(example.getByText("01", { exact: true })).toHaveCSS("font-size", "12px");
+  await expect(example.getByText("completed：可返回", { exact: true })).toHaveCSS("font-size", "12px");
+  await expect(example.getByText("当前", { exact: true })).toHaveCSS("font-size", "12px");
+});
+
 test("EntitySelect 触发器和搜索框保留输入表面", async ({ page }) => {
   await page.goto("/components/fields/entity-select");
   const example = page.locator("[data-preview-theme=dark] [data-scenario=search-empty]");

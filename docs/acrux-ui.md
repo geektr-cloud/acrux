@@ -248,6 +248,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - `FormShell` 拥有 `FieldSet` / `FieldGroup`、标题、保存失败 `Notice` 与底栏；根为自适应 `w-full max-w-md`，字段组合仍由页面决定。`useFormModel` 只负责模态生命周期。
 - `useFormModel` 的 `id` / `close` 显式类型化；模态不推断业务路由，也不在内部自动跳转；调用方可在 `onClosed` 中刷新详情与关联，避免二次编辑 seed 旧值。异步表单加载中显示 status，失败显示局部 alert 与重试；`loadingText` / `errorText` / `retryLabel` 可覆盖文案，重试只重跑 loader 和异步边界，不重置已打开的表单内容。
 - `Stepper` 的 `items` 按顺序提供 `{ id, title, summary?, disabled? }`；`v-model` 是 `{ current, furthest }`，分别表示唯一展开项与当前有效输入下最远已解锁项。调用方用 `createStepperState(initialStep)` 初始化，并在输入失效时重建状态；组件不推断业务输入是否失效。
+- Stepper 的标题、编号、摘要与“当前”标记统一使用项目的 12px 紧凑排版，标题只通过字重与颜色建立层级。
 - `Stepper` 的默认作用域 slot 只接收 `{ item, continue }` 并渲染当前步骤内容；`continue` 进入紧邻的下一可用步骤。组件拥有编号、`h2` 内原生 button、`aria-current` / `aria-expanded` / `aria-controls`、折叠摘要、四态 `data-state`、未来与调用方禁用项、互斥且非活动不挂载的 panel、已解锁返回与标题聚焦；不增加方向键或 roving tabindex，chevron 尊重 reduced motion。
 
 ## 12. 响应式与动效
