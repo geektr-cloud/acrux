@@ -1,0 +1,126 @@
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+
+const scenario = (page: Page, theme: "dark" | "light", id: string) =>
+  page.locator(`[data-preview-theme=${theme}] [data-scenario=${id}]`);
+
+const useRootTheme = async (page: Page, theme: "dark" | "light") => {
+  await page.evaluate((nextTheme) => {
+    document.documentElement.classList.remove("dark", "light");
+    document.documentElement.classList.add(nextTheme);
+  }, theme);
+};
+
+test("Select 清除、键盘焦点与选项更新", async ({ page }) => {
+  await page.goto("/components/fields/select");
+  const example = scenario(page, "dark", "clearable");
+  const trigger = example.getByRole("combobox");
+  await example.getByRole("button", { name: "清除框架选择" }).click();
+  await expect(example.locator("output")).toHaveText("model=null");
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await page.getByRole("option", { name: "Vite", exact: true }).click();
+  await expect(example.locator("output")).toHaveText("model=vite");
+});
+
+test("light Select portal 使用真实浅色根主题", async ({ page }) => {
+  await page.goto("/components/fields/select");
+  await useRootTheme(page, "light");
+  const example = scenario(page, "light", "selected");
+  await example.getByRole("combobox").click();
+  const content = page.locator("[data-slot=select-content]");
+  await expect(content).toBeVisible();
+  await expect(content).toHaveCSS("color-scheme", "light only");
+  await page.keyboard.press("Escape");
+  await expect(content).toBeHidden();
+  await expect(example.getByRole("combobox")).toBeFocused();
+});
+
+test("Select light 打开态截图 @visual", async ({ page }) => {
+  await page.goto("/components/fields/select");
+  await useRootTheme(page, "light");
+  await scenario(page, "light", "selected").getByRole("combobox").click();
+  const content = page.locator("[data-slot=select-content]");
+  await expect(content).toBeVisible();
+  await expect(content).toHaveScreenshot("fields-select-light-open.png", { animations: "disabled" });
+});
+
+test("Popover 打开、Escape 与焦点恢复", async ({ page }) => {
+  await page.goto("/components/primitives/popover");
+  const example = scenario(page, "dark", "composition");
+  const trigger = example.getByRole("button", { name: "查看发布说明" });
+  await trigger.click();
+  await expect(page.getByText("固定版本说明", { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByText("固定版本说明", { exact: true })).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
+test("AsyncView 失败后仅重跑 loader", async ({ page }) => {
+  await page.goto("/components/display/async-view");
+  const example = scenario(page, "dark", "retry");
+  await example.getByRole("button", { name: "重新执行 loader" }).click();
+  await expect(example.getByText("动态视图已加载", { exact: true })).toBeVisible();
+});
+
+test("useFormModel 打开、失败重试与关闭回调", async ({ page }) => {
+  await page.goto("/components/actions/form-model");
+  const retryExample = scenario(page, "dark", "error-retry");
+  await retryExample.getByRole("button", { name: "打开首次失败的表单" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "重新加载表单" }).click();
+  await expect(dialog.getByLabel("名称", { exact: true })).toBeVisible();
+  await dialog.getByRole("button", { name: "取消" }).click();
+  await expect(dialog).toBeHidden();
+
+  const closeExample = scenario(page, "dark", "close");
+  await closeExample.getByRole("button", { name: "打开并测试 close" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "取消" }).click();
+  await expect(closeExample.getByRole("status")).toContainText("onClosed 已执行");
+});
+
+test("Stepper 解锁后返回不会降低 furthest", async ({ page }) => {
+  await page.goto("/components/actions/stepper");
+  const example = scenario(page, "dark", "workflow");
+  await example.getByRole("button", { name: "slot continue" }).click();
+  await expect(example.getByRole("status")).toContainText("current=confirm，furthest=confirm");
+  await example.getByRole("button").filter({ hasText: "第一步：准备" }).click();
+  await expect(example.getByRole("status")).toContainText("current=prepare，furthest=confirm");
+});
+
+test("FormShell 校验失败聚焦首个无效字段", async ({ page }) => {
+  await page.goto("/components/actions/form-shell");
+  const example = scenario(page, "dark", "validation");
+  const input = example.getByLabel("标题", { exact: true });
+  await example.getByRole("button", { name: "保存" }).click();
+  await expect(input).toBeFocused();
+  await expect(example.getByText("标题不能为空", { exact: true })).toBeVisible();
+});
+
+test("CopyBtn 成功与拒绝反馈", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: async () => {} },
+    });
+  });
+  await page.goto("/components/base/copy-btn");
+  const example = scenario(page, "dark", "feedback");
+  await example.getByRole("button", { name: "复制真实文本" }).click();
+  await expect(example.getByText("真实文本已复制", { exact: true })).toBeVisible();
+  await example.getByRole("button", { name: "模拟复制失败" }).click();
+  await expect(example.getByText("本地模拟：剪贴板被拒绝", { exact: true })).toBeVisible();
+});
+
+test("DownloadBtn 创建预期文件名与内容", async ({ page }) => {
+  await page.goto("/components/base/download-btn");
+  const pendingDownload = page.waitForEvent("download");
+  await scenario(page, "dark", "modes").getByRole("button", { name: "下载本地文本" }).click();
+  const download = await pendingDownload;
+  expect(download.suggestedFilename()).toBe("note.txt");
+  const path = await download.path();
+  expect(path).not.toBeNull();
+  expect(await readFile(path!, "utf8")).toBe("Acrux 本地文本");
+});

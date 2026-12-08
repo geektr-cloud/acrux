@@ -88,7 +88,7 @@
   --info: oklch(0.5 0.1 250);
   --success: oklch(0.47 0.1 150);
   --warning: oklch(0.47 0.09 75);
-  --destructive: oklch(0.577 0.245 27.325);
+  --destructive: oklch(0.5 0.22 27.325);
   --border: oklch(0.925 0.005 214.3);
   --input: oklch(0.925 0.005 214.3);
   --ring: oklch(0.723 0.014 214.4);
@@ -171,10 +171,6 @@
     --tw-exit-translate-y: 0;
   }
 
-  /* 按钮按下不产生位移 */
-  [data-slot="button"]:active:not([aria-haspopup]) {
-    translate: none;
-  }
 }
 
 @layer base {

@@ -121,8 +121,8 @@ acrux-ui 的稳定分组：`base` 是跨组小型行为原语；`display` 负责
 _Avoid_: 把 display 限定为严格只读；按临时目录随意增减组
 
 **暗色优先 (Dark-first)**:
-以暗色作为默认与验收基准的设计取向。它不排斥浅色，但 acrux-ui 不主动提供主题切换，也不承诺浅色已经验收。
-_Avoid_: dark-only、浅色优先、主题可切换组件库
+以暗色作为默认与视觉基准的设计取向。公开文档中的浅色场景同样纳入验收，但 acrux-ui 不主动提供全局主题切换。
+_Avoid_: dark-only、浅色未验收、浅色优先、主题可切换组件库
 
 **语义 token (Semantic token)**:
 按用途命名的颜色与主题变量，例如 `background`、`foreground`、`muted`、`border`、`primary`、`destructive`。组件只依赖语义 token，不拥有具体色阶。
@@ -143,6 +143,14 @@ _Avoid_: comfortable/compact 密度矩阵、按页面自定义密度
 **方角 (Square corners)**:
 acrux-ui 的视觉签名：控件、卡片、popover、Badge/chip 与代码块使用直角；Switch、Loader 等功能性圆形除外；不启用闲置的 radius 档位体系。
 _Avoid_: 圆角主题、按组件选择 radius 档位
+
+**Component reference（组件参考页）**:
+acrux-docs 中面向一个公共 acrux-ui 组件或基础原语的参考单元，聚合用法、公共契约与 **State Matrix**；内部辅助实现不因此成为公共 API。
+_Avoid_: 把内部文件列为公共组件；只有单一交互示例的演示页
+
+**State Matrix（状态矩阵）**:
+组件参考页对公开语义状态及必要组合的显式覆盖清单；它不要求枚举任意输入值或全部 props 的笛卡尔积。
+_Avoid_: 所有可能的运行值、无限组合
 
 **Registry item**:
 registry 的安装单位，按 acrux-ui 的文件夹分组：`base`、`display`、`fields`、`page`、`actions`。一次安装得到该组的完整源码。

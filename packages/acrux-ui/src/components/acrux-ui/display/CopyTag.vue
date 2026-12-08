@@ -34,13 +34,17 @@ const badgeVariant = computed(() => (props.variant === "raw" ? undefined : props
 </script>
 
 <template>
-  <span v-bind="$attrs" data-slot="copy-tag" :class="cn('inline-flex min-w-0 items-center gap-1', props.class)">
-    <Badge v-if="!isRaw" as="span" :variant="badgeVariant" class="min-w-0">
-      <Text v-if="text" variant="inlineCode" class="truncate">{{ text }}</Text>
+  <span
+    v-bind="$attrs"
+    data-slot="copy-tag"
+    :class="cn('inline-flex min-w-0 max-w-full items-center gap-1', props.class)"
+  >
+    <Badge v-if="!isRaw" as="span" :variant="badgeVariant" class="min-w-0 w-auto shrink">
+      <Text v-if="text" variant="inlineCode" class="min-w-0 truncate bg-transparent">{{ text }}</Text>
       <EmptyValue v-else />
     </Badge>
     <template v-else>
-      <Text v-if="text" variant="inlineCode" class="truncate">{{ text }}</Text>
+      <Text v-if="text" variant="inlineCode" class="min-w-0 truncate">{{ text }}</Text>
       <EmptyValue v-else />
     </template>
     <template v-if="value">

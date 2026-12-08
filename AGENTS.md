@@ -17,6 +17,7 @@
 - `apps/kitchen-sink/worker-configuration.d.ts` ← `pnpm cf-typegen`
 - `apps/kitchen-sink/drizzle/**/migration.sql` ← `pnpm drizzle-kit generate`
 - `apps/acrux-docs/public/r/**` ← `pnpm --filter @geektr.cloud/acrux-ui registry:build`
+- `apps/acrux-docs/tests/e2e/**-snapshots/**` ← `pnpm --filter acrux-docs test:e2e:update`（审查差异后作为视觉基线提交）
 
 `@geektr.cloud/acrux-core`、`@geektr.cloud/acrux-server` 与 `@geektr.cloud/acrux-ui` 是 source-only 包（`exports` 指向 `src/`）。不要给它们加构建步骤或 `dist` 入口。
 
@@ -29,7 +30,8 @@
 - `pnpm type-check` — 所有包
 - `pnpm test` / `pnpm test:run` — Vitest（watch / 单次）；agent 用 `test:run`
 - `pnpm lint` — `eslint --fix` + `prettier --write`，会改写文件
-- `pnpm docs:dev` / `pnpm docs:build` / `pnpm docs:deploy` — acrux-docs；`dev` / `build` 会先构建 registry
+- `pnpm docs:dev` / `pnpm docs:build` / `pnpm docs:deploy` — acrux-docs；`dev` / `build` 会先构建 registry，`dev` 同时监听 UI 源码并重建 registry
+- `pnpm --filter acrux-docs test:e2e` — 对生产构建运行三浏览器交互与 Chromium 视觉基线；先执行 docs build 并安装 Playwright 浏览器
 
 公开发布五包、OIDC 与 GitHub Release 时按 [RELEASING.md](RELEASING.md) 执行；npm publish 必须先于依赖新包的 registry 上线。
 
@@ -117,7 +119,7 @@ SQLite 注意：`ALTER TABLE ADD COLUMN ... NOT NULL DEFAULT '<literal>'` 可用
 - **发布**：`acrux-docs` 把 `public/` 原样带入产物，同域托管在 `/r/acrux-ui/v0/{name}.json`（生产 `acrux.geektr.cloud`）。
 - **registry 消费**：在消费端 `components.json` 配 `style: "reka-lyra"`、`iconLibrary: "lucide"` 与 `registries`，再 `pnpx shadcn-vue add @acrux/<item>`。不要在消费端 `components.json` 写 `"font"`，它会在每次 add 时重复注入 Google Fonts `@import`。
 - **本地端到端验证**：构建后把 `apps/acrux-docs/public/r/` 用静态服务器（例如 `python3 -m http.server 8799`）起起来，临时把消费端 `registries` 指向 `http://127.0.0.1:8799/acrux-ui/v0/{name}.json`，验证完改回生产 URL。
-- **改组件**：改源与 barrel → 更新 manifest 全字段（`description` / `files` / `dependencies` / `registryDependencies`）→ 包内 `type-check` / `test:run` / 需要时 `lint` → `registry:build` 并抽查产物中的源文件与依赖 → 公共行为变化同步 `/ui` dogfood → 提醒 registry 消费者重新 add 并合并。包内跨组引用用 `../<group>`，组内到基础组件用 `../../ui/<primitive>`，`ui/` 内部跨原语用 `../<primitive>`。这些相对路径依赖标准兄弟物理布局，不能改回 `@/components/*`。
+- **改组件**：改源与 barrel → 更新 manifest 全字段（`description` / `files` / `dependencies` / `registryDependencies`）→ 包内 `type-check` / `test:run` / 需要时 `lint` → `registry:build` 并抽查产物中的源文件与依赖 → 公共行为变化同步 `/ui` dogfood 与 `apps/acrux-docs/.vitepress/catalog/entries/` 的 Component reference / State Matrix → 提醒 registry 消费者重新 add 并合并。新增公共组件或 primitive family 必须补参考条目；`acrux-docs catalog:check` 会比对真实公共导出。包内跨组引用用 `../<group>`，组内到基础组件用 `../../ui/<primitive>`，`ui/` 内部跨原语用 `../<primitive>`。这些相对路径依赖标准兄弟物理布局，不能改回 `@/components/*`。
 - **CLI 配置**：在 `packages/acrux-ui` 运行 shadcn-vue。其 `components.json` 的 `tailwind.css` 指向 `../../apps/kitchen-sink/src/assets/main.css`，只定位宿主唯一主题；不为 registry build 复制主题或新建第二份全局 CSS。
 - shadcn-vue 2.9.0：`shadcn-vue diff [component]` 是只读核对本地 ui 与 registry 差异的命令；列出的差异需人工分辨是否为格式差异。`add` 的帮助里虽列出 `--dry-run` / `--diff` / `--view`，但这些选项仍未实现，不要依赖。`shadcn-vue migrate cn` 可把直接使用 clsx/tailwind-merge 的代码迁到官方 `cn` 包。
 - 2.9 的 ui 源码直接从 `cn` 包导入 `{ cn }`。新加的 ui 组件不要从 `@/lib/utils` 引 `cn`。

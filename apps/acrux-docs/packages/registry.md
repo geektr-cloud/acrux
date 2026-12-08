@@ -1,30 +1,63 @@
-# UI Registry
+# 安装 Acrux UI
 
-shadcn-vue 组件 registry，以**源码分发**方式跨 app 复用 acrux-ui 组件。消费端落地后仍可改源码。
+本指南面向准备在自己的 Vue 项目中使用 Acrux UI 的开发者。完成后，你可以选择 npm 或 registry 分发方式，安装组件，配置 Tailwind 与应用运行时，并验证类型检查和生产构建。本页不逐项解释组件 props；公共入口见 [Acrux UI 包参考](/packages/ui)，具体契约见[组件参考](/components/)。
 
-> **文档状态**：本文描述已迁移到 v0 的当前源码与 manifest。组件层的目标规范见 [`docs/acrux-ui.md`](https://github.com/geektr-cloud/acrux/blob/main/docs/acrux-ui.md)；安装行为以当前源码与 manifest 为准，规范用于后续审计。
+## 准备工作
 
-## 源与构建
+开始之前，确认项目满足以下条件：
 
-唯一权威源是 public source-only npm 包 `@geektr.cloud/acrux-ui`：应用组件在 `packages/acrux-ui/src/components/acrux-ui/**`，基础原语在相邻的 `packages/acrux-ui/src/components/ui/**`，按 `base` / `display` / `fields` / `page` / `actions` 五组组织。清单是 `packages/acrux-ui/registries/acrux-ui.json`。kitchen-sink 通过 workspace 依赖真实使用同一个包并继续 dogfood，不再保存组件副本。
+- Node.js 版本为 `^22.12.0`、`^24.0.0` 或 `>=26.0.0`。
+- 已安装 pnpm。
+- 项目使用 Vue `^3.5.46`、Vite 和 TypeScript，能够编译 Vue SFC。
+- 项目使用 Tailwind CSS 4，并能扫描需要编译的组件源码。
+- 使用 registry 时，项目已经通过 shadcn-vue 初始化，并具有完整的 `components.json`。
 
-workspace 消费方可从 `@geektr.cloud/acrux-ui/<group>` 导入组 barrel，从 `@geektr.cloud/acrux-ui/ui/<primitive>` 导入基础原语；包根也 re-export 五组。外部消费方仍通过下方 registry 安装可编辑源码，两种分发不产生第二份权威源。
+本文的 registry 行为按 shadcn-vue `2.9.0` 验证。如果 TypeScript 对显式 `.ts` import 报错，在 `noEmit` 类型检查配置中启用 `allowImportingTsExtensions`。
 
-本站（acrux-docs）是 registry 的**宿主**。构建由 npm script 完成（不在 `.vitepress/config.ts` 里特殊处理）：`pnpm --filter acrux-docs build` 先跑 `registry:build`（委托 `@geektr.cloud/acrux-ui` 的 `shadcn-vue build -c . -o ../../apps/acrux-docs/public/r/acrux-ui/v0 registries/acrux-ui.json`，cwd=packages/acrux-ui），把产物落进本站静态目录 `public/r/acrux-ui/v0/`，再跑 `vitepress build`——VitePress 原样把 `public/` 拷进产物，于是同域托管在 `/r/acrux-ui/v0/*`。
+## 1. 选择分发方式
 
-包内跨组与跨层引用使用相对路径。registry 消费方必须保持标准的 `src/components/acrux-ui/<group>/` 与兄弟 `src/components/ui/<primitive>/` 物理布局；manifest 的 `registryDependencies` 会安装这些兄弟树，不能省略。
+下表比较两种安装方式：
 
-## Registry 端点
+| 需求                                         | 选择                                           | 升级方式                         |
+| -------------------------------------------- | ---------------------------------------------- | -------------------------------- |
+| 使用版本化依赖，不在自己的仓库维护组件副本。 | npm 包 `@geektr.cloud/acrux-ui`                | 升级包版本并重新构建。           |
+| 把组件作为可编辑源码放进自己的仓库。         | shadcn-vue registry 的 `@acrux/base` 等组 item | 重新安装对应组，并合并本地修改。 |
 
-本站同域托管 registry JSON（版本 `v0`）：
+`@geektr.cloud` 是 npm scope，`@acrux` 只是 registry namespace。registry 不分发 `@geektr.cloud/acrux-auth`，也不提供认证协议实现。
 
+## 2. 安装组件
+
+如果采用版本化依赖，使用 npm 路径；如果需要可编辑副本，使用 registry 路径。两条路径择一执行。
+
+### 安装 npm 包
+
+在项目根目录安装 UI 包及其应用级 peer dependencies：
+
+```bash
+pnpm add @geektr.cloud/acrux-ui vue-router vue-final-modal
 ```
-https://acrux.geektr.cloud/r/acrux-ui/v0/{name}.json
+
+如果项目尚未安装 shadcn-vue 的 Tailwind 样式和动画工具，运行以下命令：
+
+```bash
+pnpm add -D shadcn-vue tw-animate-css
 ```
 
-## 安装
+npm 包由宿主构建工具直接编译 TypeScript 与 Vue SFC。不要为包创建 `dist`，也不要把 import 改成 registry 的 `@/components` 路径。
 
-在消费端 `components.json` 配置命名空间：
+从组 barrel 或 primitive 入口导入组件：
+
+```ts
+import { Notice } from "@geektr.cloud/acrux-ui/display";
+import { PageEntry } from "@geektr.cloud/acrux-ui/page";
+import { Button } from "@geektr.cloud/acrux-ui/ui/button";
+```
+
+### 安装 registry 源码
+
+#### 配置命名空间
+
+把以下字段合并到现有 `components.json`。保留初始化为 `tailwind` 和 `aliases` 生成的必填字段，并继续使用宿主自己的 CSS 路径：
 
 ```jsonc
 {
@@ -36,128 +69,147 @@ https://acrux.geektr.cloud/r/acrux-ui/v0/{name}.json
 }
 ```
 
-然后按组安装：
+不要添加 `font` 字段；shadcn-vue 会在后续 `add` 时重复注入 Google Fonts import。URL 中的 `{name}` 是 registry item 占位符，不要替换为固定组名。
+
+#### 安装组件组
+
+安装所需的一个组，例如 Page：
 
 ```bash
-pnpx shadcn-vue add @acrux/base
-pnpx shadcn-vue add @acrux/display
-pnpx shadcn-vue add @acrux/fields
 pnpx shadcn-vue add @acrux/page
-pnpx shadcn-vue add @acrux/actions
 ```
 
-一组一个 item，安装某组会得到该组完整源码。跨组 `@acrux/*` 依赖与基础 shadcn 组件由 manifest 的 `registryDependencies` 自动解析，分别落到消费端的 `@/components/acrux-ui` 与 `@/components/ui` 标准兄弟目录。
+如果需要全部五组，运行以下命令：
 
-## 依赖
+```bash
+pnpx shadcn-vue add \
+  @acrux/base \
+  @acrux/display \
+  @acrux/fields \
+  @acrux/page \
+  @acrux/actions
+```
 
-以下是当前 manifest 声明的直接依赖。安装时由 shadcn-vue 写入消费端，源码不会在运行时从 registry 拉取。
+一次安装得到一个组的完整源码。manifest 声明的跨组 `@acrux/*` 依赖和基础 shadcn 组件会一并解析，npm 依赖由 shadcn-vue 写入项目。
 
-- `base`：npm `cn`、`reka-ui`、`class-variance-authority`、`@lucide/vue`；registry `button`、`separator`。
-- `display`：npm `cn`、`date-fns`、`qrcode`、`@types/qrcode`、`vue-final-modal`、`vue-router`、`@lucide/vue`、`@vueuse/core`、`reka-ui`、`shiki`；registry `@acrux/base`、`alert`、`badge`、`button`、`card`、`collapsible`、`spinner`。
-- `fields`：npm `cn`、`reka-ui`、`@geektr.cloud/acrux-core`、`@lucide/vue`；registry `@acrux/base`、`badge`、`button`、`input`、`popover`、`select`、`skeleton`、`textarea`。
-- `page`：npm `cn`、`vue-router`、`@lucide/vue`；registry `@acrux/base`、`button`、`empty`、`skeleton`。
-- `actions`：npm `cn`、`reka-ui`、`@geektr.cloud/acrux-core`、`vue-final-modal`、`@lucide/vue`；registry `@acrux/base`、`@acrux/display`、`button`、`card`、`field`、`popover`、`spinner`。
+安装结果采用标准兄弟目录。例如，Page 与 Button 分别位于：
 
-`fields` 与 `actions` 声明的 `@geektr.cloud/acrux-core` 是 npm 依赖，公开的干净消费端必须能从 npm 解析并安装该包。不要在 registry 中伪造版本，或改用 `workspace:` / `file:` 依赖。
+```text
+src/components/acrux-ui/page/
+src/components/ui/button/
+```
 
-## 主题与字体责任
+保持 `src/components/acrux-ui/` 与 `src/components/ui/` 的相对布局。包内跨组引用和基础原语引用使用相对路径，不要改写成宿主 alias，也不要省略 registry dependencies。
 
-- Registry 不携带 `cssVars`、字体文件或全局 CSS，不覆盖应用的 `:root` / `.dark`。
-- 应用负责提供语义 token：`background`、`foreground`、`muted`、`border`、`primary`、`info`、`success`、`warning`、`destructive` 等；组件按这些 token 取色。`Notice` 四种 tone 依赖后四个状态 token，宿主需同时提供明暗值及对应的 `--color-*` Tailwind 映射。
-- 应用负责字体、明暗策略与 Tailwind 扫描。直接消费 workspace 源码时，在宿主 CSS 中用 `@source` 纳入 `packages/acrux-ui/src`。
-- 使用路由组件时由宿主注册 vue-router；使用模态组件时由宿主注册 vue-final-modal 并引入 `vue-final-modal/style.css`。
-- registry 不绑定 Web Font，组件本身不提供主题切换。
-- 完整规则见目标规范第 4 节与第 16 节：[`docs/acrux-ui.md`](https://github.com/geektr-cloud/acrux/blob/main/docs/acrux-ui.md)。
-- 二维码 quiet zone 的固定白底是颜色规则的显式功能例外，见规范 9.5；代码语法 token 的 Shiki 明暗调色板是另一项功能例外，见规范 9.7。
+安装后从本地源码导入：
 
-## 五组与当前组件
+```ts
+import { PageEntry } from "@/components/acrux-ui/page";
+import { Button } from "@/components/ui/button";
+```
 
-以下为当前源码的实际归属，不含未导出的内部文件。
+## 3. 配置 Tailwind 与主题
 
-### base
+### 引入样式和源码扫描
 
-跨组小型行为原语。
+在宿主 Tailwind 入口 CSS 中保留以下 import 和 dark variant：
 
-- `Icon` — lucide 图标适配与尺寸，默认按装饰图标处理，提供 `aria-label` / `aria-labelledby` 时升级为有语义的图片。
-- `IconBtn` — 单图标按钮（Button + Icon 组合），可用 `icon` prop 或默认插槽提供图标。
-- `CopyBtn` — 图标复制按钮，复制成功切到 `Check` 并带辅助技术可读状态。
-- `DownloadBtn` — 文本 Blob 下载，支持 MIME、文件名、禁用与可覆盖的无障碍名称。
-- `VSeparator` — 竖分隔，包装基础 `separator`。
-- `EmptyValue` — 普通空值的统一 `—` 占位，不可选中且光标显示 `not-allowed`。
-- `Text` — 单一动态原生根的紧凑语义排版；完整变体为 `h1` / `h2` / `h3` / `h4` / `section` / `subsection` / `body` / `lead` / `large` / `small` / `muted` / `blockquote` / `list` / `inlineCode`，默认 `body` / `p`，`as` 可覆盖标签。`section` 默认 `h2`、使用 14px medium，负责卡片/区块标题；`subsection` 默认 `h3`、使用 12px medium，负责子区块/小型标题；更低一级的 14px 区块标题用 `section as="h3"`。既有 `h1`–`h4` 保持 24 / 20 / 18 / 16px semibold；正文与 muted 为 `text-xs leading-relaxed`，inline code 方角并使用 `bg-muted font-mono`，list 保留 `ul` / `li` 语义；不依赖 typography 插件。
-- `createAsyncLoaderRetry` — 为 `defineAsyncComponent` 提供错误后的 loader 重试与局部边界重建，配合 `AsyncError` 使用。
+```css
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn-vue/tailwind.css";
 
-### display
+@custom-variant dark (&:is(.dark *));
+```
 
-数据展示及复制、展开、下载、二维码等附属动作。该组不是严格只读。
+使用 npm 包时，把包源码加入扫描。以下路径假设 CSS 文件为 `src/assets/main.css`：
 
-- `DataView` / `DataItem` — 定义列表容器与条目。
-- `Card` — 带可选标题、描述、actions 的紧凑 `article` 内容卡片。
-- `CopyTag` — 可点击复制的标签 / Badge。
-- `Link` — 外链展示与复制。
-- `Route` — 路由链接展示。
-- `MultiLine` — 多行文本。
-- `DateFormatter` — 日期、时间与相对时间。
-- `Pem` — PEM 指纹、展开，以及可选的复制 / 下载。
-- `QrBtn` — 二维码按钮，内部懒加载 `QrModal`；白底规则见规范 9.5。动态模态或打开失败会显示可访问错误，可重试。
-- `Token` — 掩码 token、复制与可选轮换。
-- `UUID` — UUID 截短与复制。
-- `CodeBlock` — 只读代码块，可选复制、下载、折叠、换行与最大高度；指定 `language` 时懒加载 Shiki 高亮，内置 bash/json/yaml/markdown，失败或超过长度阈值时保留纯文本。
-- `registerCodeLanguage` — 注册下游动态 grammar loader 与可选别名；不需要修改组件副本，也不会公开 highlighter 实例。
-- `Disclosure` — 基于 Collapsible 的折叠内容，支持受控展开状态。
-- `Notice` — 基于 `ui/alert` 的状态提示，`info` / `success` / `warning` / `error` 四 tone；`filled` 默认 `false`，需要轻微区块强调时可开启对应状态色的 `/1` 淡背景。
-- `AsyncError` — 基于 error `Notice` 的异步错误与重试按钮，保留具体 loader 给调用方。
-- `defineAsyncView` — 动态视图的 loading / error / retry 边界，复用 `createAsyncLoaderRetry`，重试只重跑 loader。
+```css
+@source "../../node_modules/@geektr.cloud/acrux-ui/src";
+```
 
-`CopyBtn` 与 `VSeparator` 已移到 `base`，display 内部从兄弟 barrel `../base` 导入，不再属于本组文件。
+使用 registry 时，改为扫描项目中的组件副本：
 
-### fields
+```css
+@source "../components/acrux-ui";
+@source "../components/ui";
+```
 
-受控值编辑与选择。
+如果宿主 CSS 位于其他目录，按实际相对位置调整 `@source`。不要同时扫描不需要的 npm 包和 registry 副本。
 
-- `ChoiceGroup` / `ChoiceItem` — 原生 radio / checkbox 可见单选与多选，支持组/项禁用、关联 label、自定义 slot 与非颜色选中指示。
-- `MultiLineInput` — 字符串数组多行输入。
-- `JsonTextArea` — JSON 文本域与合法性标记。
-- `EntitySelect` — 实体多选 Popover；`cleanupEnabled` 控制是否显示 stale 清理入口。
-- `Select` — 单选下拉，支持清除与加载态。
+### 提供语义 token
 
-### page
+registry 不携带 `cssVars`、字体文件或全局 CSS，npm 包也不会覆盖应用的 `:root` 和 `.dark`。宿主需要提供明暗主题值及对应的 Tailwind `--color-*` 映射。
 
-布局及 loading / error / empty / content 外壳。
+除 shadcn 常用的 `background`、`foreground`、`card`、`popover`、`primary`、`secondary`、`muted`、`accent`、`border`、`input` 和 `ring` 外，还要提供 `info`、`success`、`warning` 和 `destructive`。为需要配色的区域提供对应的 `*-foreground` token。组件只引用语义 token，不拥有具体色阶。
 
-- `PageEntry` — 列表页外壳，`title` 必填；`items: []` 触发空态，`items: null` / `undefined` 不视为空。
-- `PageDetail` — 详情页外壳，`title` 必填；`empty?: boolean` 只作状态开关；`backTo` / `backLabel` 透传给 `BackButton`。
-- `BackButton` — 返回按钮。
+完整的已验证主题示例见 [`apps/kitchen-sink/src/assets/main.css`](https://github.com/geektr-cloud/acrux/blob/main/apps/kitchen-sink/src/assets/main.css)。字体由宿主选择，组件不绑定 Web Font。
 
-### actions
+## 4. 注册 router 与 modal
 
-确认、删除与模态表单等多步流程。
+使用 `Route`、`BackButton` 或 `PageDetail` 时注册 vue-router。使用二维码或表单模态时注册 vue-final-modal，并引入 `vue-final-modal/style.css`。
 
-- `FormShell` — 原生表单外壳，统一字段分组、标题、保存失败 Notice、保存 / 取消底栏与 `w-full max-w-md` 自适应宽度；校验或保存失败不关闭，成功与取消都 emit `close`。
-- `RemovalButton` — 删除确认按钮，`message` 必填，成功后 emit `removed`。
-- `ConfirmPopover` / `useConfirmPopover` — 行内锚定确认。
-- `useFormModel` — 接收异步表单 loader（`() => import("./XxxEditor.vue")`），返回 create / update；表单通过 `close` 事件交回关闭意图，模态不自行导航；可选 `onClosed` 在模态关闭后回调；异步 loading / error / retry 文案可覆盖。
-- `Stepper` / `createStepperState` — 有门禁的单面板分步流程；保留已解锁阶段返回、折叠摘要、原生 heading / button 语义与标题聚焦，调用方只提供当前步骤内容。
+同时采用两类组件时，应用入口可按以下方式配置：
 
-## 关键公共 API
+```ts
+import "./assets/main.css";
+import "vue-final-modal/style.css";
 
-- `IconBtn`：`icon?: Component` 直接传图标组件；不传时用默认插槽。`as` / `asChild` 只做渲染委托。
-- `Text`：`variant` 默认 `body`；`section` / `subsection` 默认标签分别为 `h2` / `h3`；`as` 完整覆盖变体默认标签；默认 slot 提供内容。调用方 class 在变体之后合并，attrs 保留到同一个原生根。
-- `CodeBlock`：`value` / `language` / `label` / `copy` / `download` / `downloadFilename` / `downloadShowFilename` / `collapsible` / `defaultExpanded` / `wrap` / `maxHeight` / `maxHighlightLength` / `copyLabel` / `downloadLabel` / `expandLabel` / `collapseLabel`；折叠时默认收起，`defaultExpanded` 只作初始值、之后由用户交互维护状态；空值展开仍有有效 `aria-controls` 目标且不显示复制按钮，`pre` 可聚焦滚动。高亮阈值默认 `262144` 个字符，超限只关闭高亮；`registerCodeLanguage(name, loader, aliases?)` 注册额外语言。
-- `Disclosure`：`summary: string` 必填，`v-model:open: boolean` 默认 `false`，默认 slot 为内容；`class` 与 attrs 落到 Collapsible Root，不增加标题或动画配置矩阵。
-- `Notice`：`tone` / `filled` / `title` / `role`，slots `default` / `actions`；`filled` 默认 `false`（透明背景），`true` 使用对应状态色的 `/1` 淡背景；`error` 默认 `role="alert"`，其余默认 `role="status"`；actions 走文档流网格行，窄容器不覆盖正文。
-- `AsyncError`：`error?: unknown` / `title?: string` / `retryLabel?: string`，emits `retry`；默认显示“加载失败”与“重试”，错误详情作为正文。
-- `defineAsyncView`：接收 `() => import("./View.vue")` 形式的 loader，以及可选 `loadingText` / `errorText` / `retryLabel`；返回保留调用方 attrs 与 slots 的动态组件，重试不刷新宿主页面。
-- `PageEntry`：emits `create`、`retry`；slots `actions`、`skeleton`、`error`、`empty`、默认内容。标题、描述与各状态文案均可通过 props 覆盖。
-- `PageDetail`：emits `retry`；slots `actions`、`skeleton`、`error`、`empty`、默认内容。`title` 必填，`empty` 控制空态；`backTo` / `backLabel` 传内部 `BackButton`。
-- `FormShell`：`title` / `status` / `submit` 必填，`validate` 可选；默认 slot 放字段，emits 只有 `close`。文案 props 为 `saveLabel` / `savingLabel` / `cancelLabel` / `errorTitle` / `unknownErrorText`；原生 submit 依次执行校验、提交和 `status.error` 检查，pending / loading 禁止重复操作。
-- `RemovalButton`：`message: string` 必填，`ctx: Removal<T>` 直接接 `useRemoval` 元组；成功后 emit `removed`，返回与刷新由调用方决定。
-- `useFormModel`：第一个参数是异步表单 loader，而非已加载组件；返回 `create` / `update`，表单通过 `close` 事件关闭；可选 `onClosed` 在关闭后回调，供调用方刷新数据。`loadingText` / `errorText` / `retryLabel` 覆盖异步状态文案；重试只重跑 loader 与异步边界。
-- `Stepper`：`items` 为 `{ id, title, summary?, disabled? }[]`，`v-model` 为 `{ current, furthest }`；默认 slot 接收 `{ item, continue }`。`createStepperState(initialStep)` 用于初始化及输入失效后的状态重建，组件不推断业务失效；未来步骤和 `disabled` 项不可打开，已解锁步骤可返回，非活动 panel 不挂载。
+import { createApp } from "vue";
+import { createVfm } from "vue-final-modal";
+import App from "./App.vue";
+import router from "./router";
 
-## 公共与内部边界
+const app = createApp(App);
 
-- 只从组 barrel 导入；barrel 显式导出的才是公共 API。
-- `QrModal` 是 `display` 内部组件，由 `QrBtn` 懒加载，不从 barrel 导出。
-- `pem.ts` 是 `Pem` 的内部纯函数实现，`code-highlight.ts` / `useHighlightedCode.ts` 是 CodeBlock 的内部实现；公共高亮扩展入口只有 `registerCodeLanguage`。
-- 内部 helper 没有兼容承诺；需要稳定能力时再显式导出。
+app.use(router);
+app.use(createVfm());
+app.mount("#app");
+```
+
+`./router` 是应用自己的 vue-router 配置。只使用不依赖路由或模态的组件时，不必注册对应插件。
+
+## 5. 验证安装
+
+在浏览器中渲染一个已安装组件，检查内容、图标、颜色和交互。随后运行项目已有的类型检查与生产构建。常见的脚本命令如下：
+
+```bash
+pnpm type-check
+pnpm build
+```
+
+两个命令都应以退出码 `0` 完成。若项目使用不同的脚本名，运行对应脚本。
+
+根据错误症状检查以下配置：
+
+- 无法处理 `.ts` 或 `.vue`：检查 source-only 构建链、Vue 插件和 `allowImportingTsExtensions`。
+- 样式或动画缺失：检查 CSS import、`@source`、语义 token 和 `--color-*` 映射。
+- registry 相对 import 失败：检查兄弟目录、registry dependencies 和被改写的相对路径。
+- Fields 或 Actions 类型解析失败：确认已从 npm 安装 `@geektr.cloud/acrux-core`。
+- 模态或路由异常：检查应用插件注册和 `vue-final-modal/style.css`。
+
+## 升级组件
+
+升级 npm 依赖时，安装目标版本并重新运行类型检查与生产构建。例如，升级到最新发布版本：
+
+```bash
+pnpm add @geektr.cloud/acrux-ui@latest
+```
+
+升级 registry 副本时，重新安装对应组并人工合并本地修改。例如，更新 Display：
+
+```bash
+pnpx shadcn-vue add @acrux/display
+```
+
+重新安装可能覆盖或改写已编辑源码，因此先提交或备份本地修改，再逐项审查差异。对基础 shadcn 组件，可以使用只读 diff 辅助核对：
+
+```bash
+pnpx shadcn-vue diff button
+```
+
+格式差异与行为差异需要人工区分。不要依赖 `add --help` 中列出但尚未实现的 `--dry-run`、`--diff` 或 `--view` 选项。
+
+## 下一步
+
+安装完成后，打开[组件参考](/components/)选择需要的组件，并核对 State Matrix。要查找公共 barrel、流程 helper 或 registry 依赖清单，参见 [Acrux UI 包参考](/packages/ui)。

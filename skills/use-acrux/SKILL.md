@@ -107,6 +107,7 @@ export default acruxEslintConfig();
 
 - **D1 主键与索引**：需要时间序或 cursor 的实体使用应用层生成的 `text` UUIDv7 主键，改善索引插入局部性，并让 `ORDER BY id` 近似创建顺序；不要把它理解为整表聚簇或固定幅度的提速。按真实 `WHERE` / `JOIN` / `ORDER BY` 建索引，覆盖反向关联与表达式查询。
 - **列表与集合**：列表富化使用批量 `serialize(rows)` + `inArray` / join，避免 N+1。按集合形态选择 cached / offset / cursor，小集合设置 TTL、搜索防抖，服务端钳制 `limit`。
+- **列表操作**：列表项的操作能力统一放在操作栏，以图标按钮呈现；图标含义不够直观时提供悬浮提示。会产生副作用的操作先通过 popover 二次确认，再执行。
 - **客户端边界**：共享实体 barrel 只导出 client-safe 内容，`AppType` 等使用 `import type`，路由经显式 server-only 入口挂载，避免数据库和 Worker 依赖进入 SPA。
 - **异步状态与导航**：请求统一经 `useHonoApi` / `useAsyncState` 管理 data/loading/error/retry。参数化详情路由监听 `id` 变化，并重载该记录及其关联请求。
 - **Worker 后台可靠性**：仅把允许失败的非关键工作放入 `executionCtx.waitUntil`，关键写入仍 `await`。并发或幂等写入使用唯一约束、条件更新和回读校验；Cron/批处理使用到期索引、稳定排序、小批量和逐项失败隔离。

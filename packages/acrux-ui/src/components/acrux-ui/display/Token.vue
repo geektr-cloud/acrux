@@ -77,8 +77,8 @@ const rotateAriaLabel = computed(() => {
 </script>
 
 <template>
-  <span v-bind="$attrs" data-slot="token" :class="cn('inline-flex min-w-0 items-center gap-1', props.class)">
-    <Text v-if="value" variant="inlineCode" class="truncate text-xs">{{ masked }}</Text>
+  <span v-bind="$attrs" data-slot="token" :class="cn('inline-flex min-w-0 max-w-full items-center gap-1', props.class)">
+    <Text v-if="value" variant="inlineCode" class="min-w-0 truncate text-xs">{{ masked }}</Text>
     <EmptyValue v-else />
     <template v-if="(copy && value) || onRotate">
       <VSeparator />
@@ -101,6 +101,6 @@ const rotateAriaLabel = computed(() => {
         <Icon v-else :icon="RotateCcw" />
       </IconBtn>
     </template>
-    <span v-if="rotateError" role="alert" class="text-destructive text-xs break-all">{{ rotateError }}</span>
+    <span v-if="rotateError" role="alert" class="text-destructive min-w-0 text-xs break-all">{{ rotateError }}</span>
   </span>
 </template>

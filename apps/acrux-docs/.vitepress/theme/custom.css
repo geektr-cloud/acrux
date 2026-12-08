@@ -1,5 +1,276 @@
-:root {
-  --vp-font-family-mono:
-    "Sarasa Term SC", "JetBrains Mono", "Fira Code", "Cascadia Code", "Source Code Pro", "Hack", "Cascadia Mono",
-    ui-monospace, "SFMono-Regular", "Menlo", "Monaco", "Consolas", "Liberation Mono", "Courier New", monospace;
+@layer vitepress, theme, base, components, utilities;
+
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn-vue/tailwind.css";
+
+@source "../../../../packages/acrux-ui/src";
+@source "../catalog/entries";
+@source "./";
+
+@custom-variant dark (&:is(.dark *):not(.light *));
+
+@theme inline {
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-info: var(--info);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+}
+
+:root,
+.acrux-preview.light {
+  color-scheme: only light;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.148 0.004 228.8);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.148 0.004 228.8);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.148 0.004 228.8);
+  --primary: oklch(0.218 0.008 223.9);
+  --primary-foreground: oklch(0.987 0.002 197.1);
+  --secondary: oklch(0.963 0.002 197.1);
+  --secondary-foreground: oklch(0.218 0.008 223.9);
+  --muted: oklch(0.963 0.002 197.1);
+  --muted-foreground: oklch(0.56 0.021 213.5);
+  --accent: oklch(0.963 0.002 197.1);
+  --accent-foreground: oklch(0.218 0.008 223.9);
+  --info: oklch(0.5 0.1 250);
+  --success: oklch(0.47 0.1 150);
+  --warning: oklch(0.47 0.09 75);
+  --destructive: oklch(0.5 0.22 27.325);
+  --border: oklch(0.925 0.005 214.3);
+  --input: oklch(0.925 0.005 214.3);
+  --ring: oklch(0.723 0.014 214.4);
+}
+
+.dark {
+  color-scheme: only dark;
+  --background: oklch(0.148 0.004 228.8);
+  --foreground: oklch(0.987 0.002 197.1);
+  --card: oklch(0.218 0.008 223.9);
+  --card-foreground: oklch(0.987 0.002 197.1);
+  --popover: oklch(0.218 0.008 223.9);
+  --popover-foreground: oklch(0.987 0.002 197.1);
+  --primary: oklch(0.925 0.005 214.3);
+  --primary-foreground: oklch(0.218 0.008 223.9);
+  --secondary: oklch(0.275 0.011 216.9);
+  --secondary-foreground: oklch(0.987 0.002 197.1);
+  --muted: oklch(0.275 0.011 216.9);
+  --muted-foreground: oklch(0.723 0.014 214.4);
+  --accent: oklch(0.275 0.011 216.9);
+  --accent-foreground: oklch(0.987 0.002 197.1);
+  --info: oklch(0.75 0.1 250);
+  --success: oklch(0.73 0.1 150);
+  --warning: oklch(0.75 0.09 75);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.56 0.021 213.5);
+}
+
+.acrux-preview {
+  container-type: inline-size;
+  margin-block: 24px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.acrux-preview.light {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.acrux-preview > h3 {
+  margin: 0 0 16px;
+  border: 0;
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.component-reference-summary {
+  color: var(--vp-c-text-2);
+  font-size: 18px;
+}
+
+.component-reference-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--vp-c-text-2);
+  font-size: 13px;
+}
+
+.component-reference-note {
+  color: var(--vp-c-text-2);
+  font-size: 14px;
+}
+
+.component-reference-install {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 12px;
+}
+
+.component-reference-api-scroll {
+  overflow-x: auto;
+}
+
+.component-reference-api-scroll:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 3px;
+}
+
+.component-reference-scenario-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.component-scenario {
+  min-width: 0;
+  padding-block: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.component-scenario-heading {
+  margin-block-end: 12px;
+}
+
+.acrux-preview .component-scenario h4 {
+  margin: 0;
+  border: 0;
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.component-scenario-heading p {
+  margin: 4px 0 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.component-scenario-content {
+  min-width: 0;
+}
+
+.component-scenario-content > * {
+  max-width: 100%;
+}
+
+@layer components {
+  .vp-doc .acrux-preview :where(h1, h2, h3, h4, h5, h6) {
+    margin: 0;
+    border: 0;
+    color: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    letter-spacing: inherit;
+  }
+
+  .vp-doc .acrux-preview :where(p, ul, ol, dl, dd, figure, pre) {
+    margin: 0;
+  }
+
+  .vp-doc .acrux-preview :where(ul, ol) {
+    padding: 0;
+    list-style: none;
+  }
+
+  .vp-doc .acrux-preview :where(a) {
+    color: inherit;
+    font-weight: inherit;
+    text-decoration: none;
+  }
+
+  .vp-doc .acrux-preview :where(a[href*="://"], a[target="_blank"])::after {
+    display: none;
+  }
+
+  .vp-doc .acrux-preview :where(table) {
+    margin: 0;
+  }
+
+  .vp-doc .acrux-preview :where(tr, tr:nth-child(2n)) {
+    border-top: 0;
+    background: transparent;
+  }
+
+  .vp-doc .acrux-preview :where(th, td) {
+    padding: 8px;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    background: transparent;
+    color: inherit;
+    font-size: inherit;
+  }
+
+  .vp-doc .acrux-preview :where(code) {
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font-size: inherit;
+  }
+
+  .vp-doc .acrux-preview :where(pre) {
+    border: 0;
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="spinner"] {
+    animation-duration: 4s;
+  }
+
+  [data-slot="skeleton"] {
+    animation: none;
+  }
+
+  [data-slot="popover-content"],
+  [data-slot="select-content"] {
+    --tw-enter-blur: 0;
+    --tw-enter-rotate: 0;
+    --tw-enter-scale: 1;
+    --tw-enter-translate-x: 0;
+    --tw-enter-translate-y: 0;
+    --tw-exit-blur: 0;
+    --tw-exit-rotate: 0;
+    --tw-exit-scale: 1;
+    --tw-exit-translate-x: 0;
+    --tw-exit-translate-y: 0;
+  }
 }

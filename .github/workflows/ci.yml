@@ -27,3 +27,5 @@ jobs:
       - run: pnpm test:run
       - run: pnpm build
       - run: pnpm --filter acrux-docs build
+      - run: pnpm --filter acrux-docs exec playwright install --with-deps chromium firefox webkit
+      - run: pnpm --filter acrux-docs test:e2e
