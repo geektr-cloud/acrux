@@ -3,7 +3,8 @@ import Demo from "./RemovalButtonDemo.vue";
 import source from "./RemovalButtonDemo.vue?raw";
 
 export default defineReferenceEntry({
-  summary: "把删除触发器与 ConfirmPopover 组合为完整流程；失败保留确认层，成功后由调用方接收 removed。",
+  summary:
+    "把删除触发器与 ConfirmPopover 组合为完整流程；确认层默认使用红色垃圾桶，失败保留确认层，成功后由调用方接收 removed。",
   demo: Demo,
   source,
   scenarios: [

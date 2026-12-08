@@ -90,6 +90,8 @@ import { Button } from "@geektr.cloud/acrux-ui/ui/button";
 
 `SerializedTextArea<T>` 用稳定的 `{ format, parse }` codec 在泛型 model 与文本之间转换；`parse` 失败时保留草稿和最后的有效 model。JSON 场景直接使用 `JsonTextArea` preset，不要为了序列化修改只处理字符串的 primitive `Textarea`。
 
+`RemovalButton` 的确认层默认使用 destructive 变体和红色 Trash2 图标。通用 `ConfirmPopover` 默认仍是 secondary + Check；只有危险操作才显式传 `confirmVariant="destructive"`。
+
 ### ESLint 与 Prettier
 
 ```js

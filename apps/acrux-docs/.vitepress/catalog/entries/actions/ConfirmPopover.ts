@@ -33,6 +33,11 @@ export default defineReferenceEntry({
     { name: "ctx", kind: "prop", description: "ConfirmAction：AsyncStatus 与 execute 元组，或完整 Removal 元组。" },
     { name: "anchor", kind: "prop", description: "可选 Reka ReferenceElement；提供时使用外部锚点而非 trigger slot。" },
     {
+      name: "confirmVariant",
+      kind: "prop",
+      description: "secondary 默认显示 Check；destructive 使用红色 Trash2，供删除流程表达危险操作。",
+    },
+    {
       name: "confirmLabel / cancelLabel / errorText",
       kind: "prop",
       description: "确认与取消图标的 aria-label，以及可选错误覆盖文案。",

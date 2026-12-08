@@ -45,6 +45,7 @@ const hasVisibleLabel = computed(() => Boolean(props.label));
     :confirm-label="confirmLabel"
     :cancel-label="cancelLabel"
     :error-text="errorText"
+    confirm-variant="destructive"
     @removed="emit('removed')"
   >
     <template #trigger>

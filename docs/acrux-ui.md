@@ -239,6 +239,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 ## 11. 操作流程
 
 - 列表与详情的删除共用同一确认流程。
+- `RemovalButton` 的确认层默认使用 destructive 变体与红色 Trash2 图标；通用 `ConfirmPopover` 仍默认 secondary + Check，只有显式 `confirmVariant="destructive"` 才切换。
 - 删除失败保持确认开放并显示错误；成功后才关闭。
 - 成功后的返回、刷新、移除由调用方决定；`RemovalButton` 不固定执行 `router.back()`。
 - `BackButton` 可接受显式 fallback；仅当没有历史且没有 fallback 时禁用。

@@ -128,6 +128,23 @@ test("SerializedTextArea 保留有效草稿并响应真实外部更新", async (
   await expect(external.getByRole("alert")).toHaveCount(0);
 });
 
+test("RemovalButton 确认层默认使用红色垃圾桶", async ({ page }) => {
+  await page.goto("/components/actions/removal-button");
+  const example = scenario(page, "dark", "open");
+  await example.getByRole("button", { name: "打开删除确认", exact: true }).click();
+  const confirm = page.locator("[data-slot=confirm-popover]").getByRole("button", { name: "确认删除", exact: true });
+  await expect(confirm).toHaveClass(/text-destructive/);
+  await expect(confirm.locator("[data-slot=icon]")).toHaveClass(/lucide-trash-2/);
+
+  await page.goto("/components/actions/confirm-popover");
+  const generic = page
+    .locator("[data-slot=confirm-popover]")
+    .filter({ hasText: "这个确认层初始为打开。" })
+    .getByRole("button", { name: "确认删除", exact: true });
+  await expect(generic).toHaveClass(/bg-secondary/);
+  await expect(generic.locator("[data-slot=icon]")).toHaveClass(/lucide-check/);
+});
+
 test("Stepper 解锁后返回不会降低 furthest", async ({ page }) => {
   await page.goto("/components/actions/stepper");
   const example = scenario(page, "dark", "workflow");

@@ -6,7 +6,7 @@ import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "../../ui
 import { Spinner } from "../../ui/spinner";
 import { Icon, IconBtn, Text } from "../base";
 import type { ReferenceElement } from "reka-ui";
-import { Check, X } from "@lucide/vue";
+import { Check, Trash2, X } from "@lucide/vue";
 import type { ConfirmAction } from "./index";
 
 defineOptions({ inheritAttrs: false });
@@ -19,6 +19,7 @@ const props = withDefaults(
     confirmLabel?: string;
     cancelLabel?: string;
     errorText?: string;
+    confirmVariant?: "secondary" | "destructive";
     class?: HTMLAttributes["class"];
   }>(),
   {
@@ -26,6 +27,7 @@ const props = withDefaults(
     confirmLabel: "确认删除",
     cancelLabel: "取消",
     errorText: undefined,
+    confirmVariant: "secondary",
     class: undefined,
   },
 );
@@ -89,13 +91,13 @@ const submit = async () => {
         <div>{{ message }}</div>
         <IconBtn
           type="button"
-          variant="secondary"
+          :variant="confirmVariant"
           :aria-label="confirmLabel"
           :disabled="status.loading"
           @click="void submit()"
         >
           <Spinner v-if="status.loading" />
-          <Icon v-else :icon="Check" />
+          <Icon v-else :icon="confirmVariant === 'destructive' ? Trash2 : Check" />
         </IconBtn>
         <IconBtn type="button" :aria-label="cancelLabel" :disabled="status.loading" @click="setOpen(false)">
           <Icon :icon="X" />
