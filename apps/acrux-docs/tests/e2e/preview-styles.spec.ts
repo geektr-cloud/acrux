@@ -50,6 +50,7 @@ test("EntitySelect 触发器和搜索框保留输入表面", async ({ page }) =>
   const example = page.locator("[data-preview-theme=dark] [data-scenario=search-empty]");
   const trigger = example.getByRole("button", { name: "可搜索实体", exact: true });
   await expect(trigger).toHaveCSS("border-top-width", "1px");
+  await expect(trigger).toHaveCSS("padding-left", "10px");
   await expectVisibleSurface(trigger);
   await trigger.click();
   const search = page.getByRole("textbox", { name: "搜索本地实体", exact: true });
@@ -63,6 +64,6 @@ test("TagsInput 使用一致的输入表面并暴露稳定 slot", async ({ page 
   const root = example.locator("[data-slot=tags-input]");
   await expect(root).toHaveCSS("border-top-width", "1px");
   await expectVisibleSurface(root);
-  await expect(example.locator("[data-slot=tags-input-input]")).toHaveCSS("padding-left", "4px");
+  await expect(example.locator("[data-slot=tags-input-input]")).toHaveCSS("padding-left", "6px");
   await expect(example.locator("[data-slot=tags-input-item-delete]").first()).toBeVisible();
 });
