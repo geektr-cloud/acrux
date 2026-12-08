@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
-import { PasskeyRequestError, registerPasskey, supportsPasskeys, type PasskeyRegistrationResult } from "@geektr.cloud/acrux-auth";
+import {
+  PasskeyRequestError,
+  registerPasskey,
+  supportsPasskeys,
+  type PasskeyRegistrationResult,
+} from "@geektr.cloud/acrux-auth";
 import { useAuthStore } from "@/stores/auth";
 import { CopyBtn, Text } from "@geektr.cloud/acrux-ui/base";
 import { Button } from "@geektr.cloud/acrux-ui/ui/button";
@@ -17,7 +22,7 @@ const result = ref<PasskeyRegistrationResult | null>(null);
 const credentialLine = computed(() => (result.value ? `PASSKEY_CREDENTIAL_ID=${result.value.id}` : ""));
 const publicKeyLine = computed(() => (result.value ? `PASSKEY_PUBLIC_KEY=${result.value.public_key}` : ""));
 
-const loginHref = computed(() => ({ name: "login", query: { next: "/ui" } }));
+const loginHref = computed(() => ({ name: "login", query: { next: "/auth" } }));
 
 // 只映射安全文案；不透传内部错误或服务端响应体。
 const registerErrorText = (caught: unknown): string => {

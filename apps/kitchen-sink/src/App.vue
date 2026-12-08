@@ -15,7 +15,7 @@ const navLinkClass = (active: boolean) =>
     active ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
   ].join(" ");
 const memosActive = computed(() => route.name === "home" || route.name === "memo-detail");
-const uiDemoActive = computed(() => route.name === "ui-demo");
+const authActive = computed(() => route.name === "auth");
 const showLogin = computed(() => auth.ready && !auth.authenticated && route.name !== "login");
 
 // 登出只切回只读，留在当前页。
@@ -28,7 +28,6 @@ const onLogout = async () => {
   <div class="min-h-screen bg-background text-foreground">
     <ModalsContainer />
     <header
-      v-if="!route.meta.standalone"
       class="sticky top-0 z-10 flex h-14 items-center gap-4 border-b border-border bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/80 sm:gap-6"
     >
       <RouterLink
@@ -55,8 +54,8 @@ const onLogout = async () => {
         >
           附件
         </RouterLink>
-        <RouterLink to="/ui" :class="navLinkClass(uiDemoActive)" :aria-current="uiDemoActive ? 'page' : undefined">
-          组件示例
+        <RouterLink to="/auth" :class="navLinkClass(authActive)" :aria-current="authActive ? 'page' : undefined">
+          认证验证
         </RouterLink>
       </nav>
       <div class="ml-auto shrink-0">

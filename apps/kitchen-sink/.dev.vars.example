@@ -18,7 +18,7 @@ PUBLIC_ORIGIN=http://localhost:5173
 # 生产改为：
 # PUBLIC_ORIGIN=https://memos.geektr.cloud
 
-# Passkey 单凭据。先在登录状态访问 /ui 注册，复制返回的两个值填到下面；
+# Passkey 单凭据。先在登录状态访问 /auth 注册，复制返回的两个值填到下面；
 # 两项都有值才启用 Passkey 登录，改动后需重启 Worker。
 # 本地必须用 http://localhost:5173，PUBLIC_ORIGIN 也必须是同一地址；
 # 127.0.0.1 不是有效 RP ID。

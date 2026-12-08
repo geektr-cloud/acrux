@@ -13,7 +13,7 @@ _Avoid_: 把仓库名与包品牌拆成两个拼写；用 Acrux 指单个包或�
 _Avoid_: 把它当作自动加载的全局配置、维护者操作手册或第二套完整文档
 
 **kitchen-sink**:
-参考应用的架构层身份：目录 `apps/kitchen-sink`、workspace 包名和 `pnpm --filter` 目标。它存在的目的是穷尽演示 Acrux 的能力，并充当 acrux-ui 的 dogfood 宿主。
+参考应用的架构层身份：目录 `apps/kitchen-sink`、workspace 包名和 `pnpm --filter` 目标。它存在的目的是验证 Acrux 的服务器与后端交互能力，并充当真实业务集成的 dogfood 宿主；纯 Web 组件展示由 acrux-docs 承担。
 _Avoid_: 把它当成真实业务应用
 
 **memos**:
@@ -157,7 +157,7 @@ registry 的安装单位，按 acrux-ui 的文件夹分组：`base`、`display`�
 _Avoid_: 单文件 item
 
 **Registry source**:
-`packages/acrux-ui` 中维护并被 kitchen-sink 真实使用的同一份组件源码，是组件内容的唯一权威来源。
+`packages/acrux-ui` 中维护并被 kitchen-sink 真实业务或 acrux-docs 可执行示例使用的同一份组件源码，是组件内容的唯一权威来源。
 _Avoid_: 把构建产物或 dogfood 宿主当 source
 
 **Registry host**:
@@ -173,5 +173,5 @@ _Avoid_: 用 manifest 指构建产物
 _Avoid_: 把 consumer 当成 workspace 包
 
 **Dogfood**:
-参考应用通过 `@geektr.cloud/acrux-ui` 真实使用组件并提供可执行示例；组件包的独立检查与 kitchen-sink 的集成验证共同覆盖权威源。不要求每个组件都进入主业务流程。
+kitchen-sink 通过 `@geektr.cloud/acrux-ui` 验证真实业务与后端集成，acrux-docs 提供纯 Web 可执行示例与交互测试；组件包的独立检查与两侧验证共同覆盖权威源。不要求每个组件都进入主业务流程。
 _Avoid_: 把 dogfood 理解成测试套件；要求所有组件都出现在主流程；在宿主复制组件源码

@@ -2,7 +2,7 @@
 
 Acrux（南十字座 α 星，Alpha Crucis）是一个 pnpm monorepo，沉淀一套 **Cloudflare Workers 上的全栈类型安全 CRUD 范式**：Vue 3 SPA 与 Hono JSON API 跑在同一个 Worker 里，D1（SQLite）+ Drizzle 负责持久化；前端的集合抽象、服务端路由工厂与展示层组件抽成 `@geektr.cloud/acrux-*` 包复用；展示层同时通过 shadcn-vue registry 以源码分发。
 
-仓库里同时包含一个穷尽演示这些能力的参考应用、一个托管文档与 registry 的 VitePress 站点，以及可复用的抽象包。
+仓库里同时包含一个验证服务器与后端交互的参考应用、一个托管组件展示、文档与 registry 的 VitePress 站点，以及可复用的抽象包。
 
 ## 仓库布局
 
@@ -10,7 +10,7 @@ Acrux（南十字座 α 星，Alpha Crucis）是一个 pnpm monorepo，沉淀一
 apps/
   kitchen-sink/   参考应用：Vue 3 SPA + Hono API + D1，现有 memo / type /
                   attachment 三类实体。部署为 `memos` Worker
-                  （memos.geektr.cloud），同时是 acrux-ui 的 dogfood 宿主。
+                  （memos.geektr.cloud），同时是真实后端集成的 dogfood 宿主。
   acrux-docs/     VitePress 文档站；同域托管 registry JSON
                   （acrux.geektr.cloud/r/acrux-ui/v0/）。
   acme-hub/       独立 checkout 的 registry 消费者，被 .gitignore 排除，
@@ -111,7 +111,7 @@ Passkey 用于验证 WebAuthn 登录流程，不是通用凭据管理。静态�
 
 1. `pnpm dev` 启动开发服务器，并在 `.dev.vars` 显式设置 `PUBLIC_ORIGIN=http://localhost:5173`，确认访问地址也是 `http://localhost:5173`。不要用 `127.0.0.1`，它不是有效的 WebAuthn RP ID；也不要依赖 Worker 自动推导 origin，Vite 下可能丢端口。
 2. 用 `INITIAL_USER` + `INITIAL_PASSWORD` 或 Cloudflare Access 登录。
-3. 打开 `/ui`，在“Passkey · 手动注册”区点击“注册 Passkey”，完成系统对话框。
+3. 打开 `/auth`，在“Passkey · 手动注册”区点击“注册 Passkey”，完成系统对话框。
 4. 分别复制页面给出的两行，写入 `apps/kitchen-sink/.dev.vars`：
 
    ```dotenv
@@ -149,7 +149,7 @@ keyserver 只接受 16 位 hex long ID（可带 `0x`）；完整 fingerprint 匹
 本地流程：
 
 1. 在 `.dev.vars` 设置 `INITIAL_PUBLIC_KEY=github:...`（或上表其它形式），并保持 `PUBLIC_ORIGIN=http://localhost:5173`；重启 `pnpm dev`。
-2. 打开 `/ui`。匿名即可，“PGP 授权 Passkey · 匿名注册”区会加载公钥列表；默认选中第一把，选择器用 Long Key ID（单把时不可切换），详情展示完整 fingerprint 与复制按钮、armored key 及签名命令。
+2. 打开 `/auth`。匿名即可，“PGP 授权 Passkey · 匿名注册”区会加载公钥列表；默认选中第一把，选择器用 Long Key ID（单把时不可切换），详情展示完整 fingerprint 与复制按钮、armored key 及签名命令。
 3. 填用户名（可点建议按钮；名字只进入签名消息，不落库），点“创建 Passkey”完成系统对话框。此步只拿匿名 attestation 的 `{ id, public_key }`，不写 session、不自动登录。
 4. 页面生成 `${uuidv7}:${username}:${credential.id}:${credential.public_key}` 消息和 gpg 命令。在本地终端执行（可加 `> proof.sig`），把 `-----BEGIN PGP SIGNATURE-----` 开头的 binary detached armor 文本粘贴回页面：
 
@@ -170,8 +170,6 @@ keyserver 只接受 16 位 hex long ID（可带 `0x`）；完整 fingerprint 匹
 - 验签只认 binary detached 签名；armor 里即使有多个签名 packet，只要所选 primary key 或其 signing subkey 至少一个有效即通过，其它 key 的 packet 不会导致失败。
 - `attestationType: "none"` 的匿名 attestation 不证明客户端持有 Passkey 私钥，也不是授权；唯一授权是 PGP 签名绑定 credential id 与 public key，验签成功后才把凭据加入 store。OpenPGP 只在 Worker 侧加载，SPA 不含 `openpgp`。
 - 想生成新的静态 `PASSKEY_*` 时，旧的“Passkey · 手动注册”流程仍可登录后使用。
-
-`/ui` 还有纯展示的“PubKeyClient · 双形态”示例：固定 mock 公钥，不请求 resolver、不调用注册接口；整页形态在 `/ui/pubkey-client/page`。
 
 **访问策略**
 
@@ -214,7 +212,7 @@ pnpm exec wrangler d1 execute main --local --file=drizzle/<migration>/migration.
 
 ## 组件包与 registry
 
-`packages/acrux-ui/src/components/acrux-ui/**` 与相邻的 `ui/**` 是唯一权威源，按 `base` / `display` / `fields` / `page` / `actions` 五组装载。workspace 应用从 `@geektr.cloud/acrux-ui/<group>` 和 `@geektr.cloud/acrux-ui/ui/<primitive>` 导入源码包；`apps/acrux-docs` 委托 `@geektr.cloud/acrux-ui` 生成并发布同一源码的 shadcn-vue registry。kitchen-sink 负责 dogfood，其 `src/assets/main.css` 通过 `@source` 扫描组件包，`/ui` 示例页覆盖 `Text` 全变体、`Disclosure` 受控折叠与 `CodeBlock` 状态。`Notice` 的 `filled` 默认 `false`，保持透明背景；需要轻微区块强调时才开启对应状态色的 `/1` 淡背景。完整 API 与紧凑排版规则见 [acrux-ui 规范](docs/acrux-ui.md) 和 [registry 文档](apps/acrux-docs/packages/registry.md)。
+`packages/acrux-ui/src/components/acrux-ui/**` 与相邻的 `ui/**` 是唯一权威源，按 `base` / `display` / `fields` / `page` / `actions` 五组装载。workspace 应用从 `@geektr.cloud/acrux-ui/<group>` 和 `@geektr.cloud/acrux-ui/ui/<primitive>` 导入源码包；`apps/acrux-docs` 委托 `@geektr.cloud/acrux-ui` 生成并发布同一源码的 shadcn-vue registry。kitchen-sink 负责真实业务与后端集成 dogfood，其 `src/assets/main.css` 通过 `@source` 扫描组件包；acrux-docs 的 Component reference / State Matrix 负责全部纯 Web 组件展示与交互验收。`Notice` 的 `filled` 默认 `false`，保持透明背景；需要轻微区块强调时才开启对应状态色的 `/1` 淡背景。完整 API 与紧凑排版规则见 [acrux-ui 规范](docs/acrux-ui.md) 和 [registry 文档](apps/acrux-docs/packages/registry.md)。
 
 外部消费端在 `components.json` 中配置命名空间：
 

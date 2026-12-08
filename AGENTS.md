@@ -4,7 +4,7 @@
 
 ## 工作区边界
 
-- `apps/kitchen-sink/` — 唯一应用与 acrux-ui dogfood 宿主。`server/`、`src/`、`drizzle/`、`wrangler.jsonc`、各 tsconfig 都可改。
+- `apps/kitchen-sink/` — 唯一应用与真实后端集成 dogfood 宿主，只验证服务器和后端交互；纯 Web 组件展示由 acrux-docs 承担。`server/`、`src/`、`drizzle/`、`wrangler.jsonc`、各 tsconfig 都可改。
 - `apps/acrux-docs/` — VitePress 文档站，同时是 registry 的发布宿主。
 - `packages/acrux/` — `@geektr.cloud/acrux-core`（前端集合 / 异步 / 校验抽象）。
 - `packages/acrux-server/` — `@geektr.cloud/acrux-server`（CRUD / 分页 / cursor 路由工厂与 HTTP 工具）。
@@ -112,14 +112,14 @@ SQLite 注意：`ALTER TABLE ADD COLUMN ... NOT NULL DEFAULT '<literal>'` 可用
 ## acrux-ui 与 registry
 
 - **规范**：唯一详细目标是 [`docs/acrux-ui.md`](docs/acrux-ui.md)。新增或修改组件必须遵守：只用语义 token（不写 zinc/red/cyan 等色阶）；保持方角与单一紧凑密度；图标按钮提供 `aria-label`；只从组 barrel 暴露公共 API；不引入规范外的依赖或抽象。该文是目标规范，当前源码未全部达标，审计按文逐项修正。
-- **权威源**：`packages/acrux-ui/src/components/acrux-ui/**`（五组）与相邻的 `src/components/ui/**`。包自身运行完整 type-check / test / lint；kitchen-sink 通过 `@geektr.cloud/acrux-ui` dogfood，不保留 re-export shim 或第二份源码。
+- **权威源**：`packages/acrux-ui/src/components/acrux-ui/**`（五组）与相邻的 `src/components/ui/**`。包自身运行完整 type-check / test / lint；kitchen-sink 通过 `@geektr.cloud/acrux-ui` 验证真实业务与后端集成，不保留 re-export shim 或第二份源码。
 - **包入口**：根入口 re-export 五组；组入口是 `@geektr.cloud/acrux-ui/<group>`；基础原语入口是 `@geektr.cloud/acrux-ui/ui/<primitive>`。包保持 public、source-only，不加 dist 或构建入口。
 - **清单**：`packages/acrux-ui/registries/acrux-ui.json`，按文件夹一项（`base`、`display`、`fields`、`page`、`actions`）。`files[].path` 保持 `src/components/acrux-ui/<group>/...`；跨组依赖写成 `@acrux/<item>`，基础 shadcn 依赖用裸名（`button`、`table`）；npm 直接依赖（含源码直接使用的类型包）放 `dependencies`。
 - **构建**：`pnpm --filter @geektr.cloud/acrux-ui registry:build`，`cwd` 固定在 `packages/acrux-ui`，产物写入 `apps/acrux-docs/public/r/acrux-ui/v0/`。`acrux-docs` 的 `dev` / `build` 会先跑它再跑 VitePress，顺序不能反。
 - **发布**：`acrux-docs` 把 `public/` 原样带入产物，同域托管在 `/r/acrux-ui/v0/{name}.json`（生产 `acrux.geektr.cloud`）。
 - **registry 消费**：在消费端 `components.json` 配 `style: "reka-lyra"`、`iconLibrary: "lucide"` 与 `registries`，再 `pnpx shadcn-vue add @acrux/<item>`。不要在消费端 `components.json` 写 `"font"`，它会在每次 add 时重复注入 Google Fonts `@import`。
 - **本地端到端验证**：构建后把 `apps/acrux-docs/public/r/` 用静态服务器（例如 `python3 -m http.server 8799`）起起来，临时把消费端 `registries` 指向 `http://127.0.0.1:8799/acrux-ui/v0/{name}.json`，验证完改回生产 URL。
-- **改组件**：改源与 barrel → 更新 manifest 全字段（`description` / `files` / `dependencies` / `registryDependencies`）→ 包内 `type-check` / `test:run` / 需要时 `lint` → `registry:build` 并抽查产物中的源文件与依赖 → 公共行为变化同步 `/ui` dogfood 与 `apps/acrux-docs/.vitepress/catalog/entries/` 的 Component reference / State Matrix → 提醒 registry 消费者重新 add 并合并。新增公共组件或 primitive family 必须补参考条目；`acrux-docs catalog:check` 会比对真实公共导出。包内跨组引用用 `../<group>`，组内到基础组件用 `../../ui/<primitive>`，`ui/` 内部跨原语用 `../<primitive>`。这些相对路径依赖标准兄弟物理布局，不能改回 `@/components/*`。
+- **改组件**：改源与 barrel → 更新 manifest 全字段（`description` / `files` / `dependencies` / `registryDependencies`）→ 包内 `type-check` / `test:run` / 需要时 `lint` → `registry:build` 并抽查产物中的源文件与依赖 → 公共行为变化同步 `apps/acrux-docs/.vitepress/catalog/entries/` 的 Component reference / State Matrix；影响真实后端集成时再更新 kitchen-sink 页面 → 提醒 registry 消费者重新 add 并合并。新增公共组件或 primitive family 必须补参考条目；`acrux-docs catalog:check` 会比对真实公共导出。包内跨组引用用 `../<group>`，组内到基础组件用 `../../ui/<primitive>`，`ui/` 内部跨原语用 `../<primitive>`。这些相对路径依赖标准兄弟物理布局，不能改回 `@/components/*`。
 - **CLI 配置**：在 `packages/acrux-ui` 运行 shadcn-vue。其 `components.json` 的 `tailwind.css` 指向 `../../apps/kitchen-sink/src/assets/main.css`，只定位宿主唯一主题；不为 registry build 复制主题或新建第二份全局 CSS。
 - shadcn-vue 2.9.0：`shadcn-vue diff [component]` 是只读核对本地 ui 与 registry 差异的命令；列出的差异需人工分辨是否为格式差异。`add` 的帮助里虽列出 `--dry-run` / `--diff` / `--view`，但这些选项仍未实现，不要依赖。`shadcn-vue migrate cn` 可把直接使用 clsx/tailwind-merge 的代码迁到官方 `cn` 包。
 - 2.9 的 ui 源码直接从 `cn` 包导入 `{ cn }`。新加的 ui 组件不要从 `@/lib/utils` 引 `cn`。
@@ -145,7 +145,7 @@ SQLite 注意：`ALTER TABLE ADD COLUMN ... NOT NULL DEFAULT '<literal>'` 可用
 - Passkey 凭据来自 per-isolate 内存 store：`server/core/auth/passkey.ts` 用 `createPasskeyCredentialStore` 把静态 `PASSKEY_CREDENTIAL_ID` / `PASSKEY_PUBLIC_KEY` 作为 seed，并把同一个 store 同时传给 `createPasskeyRoutes` 与 pubkey 路由。只有 `INITIAL_PUBLIC_KEY` 非空时 `allowAnonymousRegistration: true`。这几个名字只在 `wrangler.jsonc` 留空字符串占位，由 `pnpm cf-typegen` 生成类型；真实值走 `.dev.vars` 或 Worker vars，不要读或改本地 secret 文件。本地必须显式 `PUBLIC_ORIGIN=http://localhost:5173`，生产为 `https://memos.geektr.cloud`。
 - PGP 授权注册：`server/core/auth/pubkey.ts` 在 `INITIAL_PUBLIC_KEY` 非空时以 `createPubKeyResolver(source, { autoStart: false })` 构造 resolver，绝不在 module global 发 fetch；`/api/auth/pubkey/*` 前的 Hono middleware 在每个请求上下文调用 `ensureStarted()`，首个请求触发解析，之后幂等。未配置时挂载统一返回 JSON 404 的 disabled 路由（SPA 兜底会把未匹配的 GET 变成 HTML 200），前端以 404 区分“未配置”。匿名 attestation 只返回 `{ id, public_key }`，不写 session；只有 `POST /register` 验签通过才把凭据 `add` 进内存 store。凭据不保存 username、不落库，重启 / 部署 / isolate 漂移后失效；不要添加 refresh 鉴权或伪造成功。
 - `openpgp` 只在 `@geektr.cloud/acrux-auth/server` 值导入；`PubKeyClient` 只展示命令与收集签名，不执行也不验签。SPA 不得值导入 server 入口，避免把 OpenPGP 与 Worker 依赖打进前端。
-- 旧的“登录后手动注册、复制 `PASSKEY_*` 到 env”流程保留，登录成功写 `passkey:<username>` session。没有凭据管理、多用户绑定、conditional UI 或自动登录；`counter` 固定 0。手动注册与 PGP 授权入口都是 `/ui` 的 app-local 组件，不进入 acrux-ui registry。
+- 旧的“登录后手动注册、复制 `PASSKEY_*` 到 env”流程保留，登录成功写 `passkey:<username>` session。没有凭据管理、多用户绑定、conditional UI 或自动登录；`counter` 固定 0。手动注册与 PGP 授权入口都是 `/auth` 的 app-local 组件，不进入 acrux-ui registry。
 - 授权策略：`GET` / `HEAD` 匿名放行；其他方法必须 `session.get` 有效，否则 `HttpErr(401)`。前端隐藏写入口只是交互，不是安全边界。
 - Cloudflare 登录走 Access SaaS OIDC：`CLOUDFLARE_ACCESS_TEAM_DOMAIN` + `CLOUDFLARE_ACCESS_CLIENT_ID` / `CLOUDFLARE_ACCESS_CLIENT_SECRET` 三项齐备才注册；scope 为 `openid email profile`，身份取 ID token 的 `sub` 与 `email`，不走自托管 Access 的 `Cf-Access-Jwt-Assertion`。
 - session 只写 opaque identity（`userpass:<username>`、`cloudflare:<subject>`、`passkey:<username>`）；OIDC 只允许写死的 `geektheripper@gmail.com`（小写归一），其他身份跳 `/login?error=forbidden` 且不写 session。session、OIDC transaction 与 Passkey challenge 共用 secret，靠 signed value 的 `s1.` / `tx1.` / `pk1.` 用途前缀隔离，不能改名复用或假设使用不同 secret。

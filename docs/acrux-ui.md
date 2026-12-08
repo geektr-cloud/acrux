@@ -51,7 +51,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - 复用审查以删除后复杂度是否重新出现为准，而不是以代码行数为准。`CopyTag` 保留“可复制标签”的公共语义，内部统一委托私有 `ValueDisplay`，不维护第二份 raw/Badge、空态和复制布局。
 - `ui/alert` 只提供结构原语；`Notice` 额外提供四种 tone、图标、role 策略、filled 和文档流 actions，二者保留。`fields/Select` 提供泛型 items、异步状态、清除与字段无障碍，`ui/select` 保留自由组合原语，二者不合并。
 - 纯固定 props 的 preset 不单独占公共 API。原 `VSeparator` 已删除，调用点直接使用 `ui/separator` 的 `as="span" orientation="vertical" class="mx-1"`；`IconBtn` 等虽薄但统一交互策略的模块仍保留。
-- 文档 sidebar 用 `relatedGroup` 把 primitive 分流到五组应用职责；`group="primitives"` 仍决定技术层、路由与单项安装命令。分类元数据不改变 registry 依赖，也不要求合并具有不同职责的两层组件。
+- 文档 sidebar 与页首显示路径用 `relatedGroup` 把 primitive 分流到五组应用职责；`group="primitives"` 仍决定技术层、真实路由与单项安装命令。分类元数据不改变 npm `ui/<primitive>` 入口或 registry 依赖，也不要求合并具有不同职责的两层组件。
 
 ## 4. 视觉
 
@@ -224,7 +224,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - `collapsible` 时默认折叠，`defaultExpanded` 只设置初始展开状态，不响应后续 prop 回写；展开状态通过 `aria-expanded` / `aria-controls` 暴露。空值展开时 `aria-controls` 也必须指向实际存在的空值内容，空值不显示复制按钮。
 - `pre` / `code` 容器可键盘聚焦滚动；`wrap` 默认开启，长行换行而不是横向溢出，`maxHeight` 控制可视高度。
 - `Disclosure` 基于 `Collapsible` Root / Trigger / Content，不伪装原生 `details` / `summary`；`summary: string` 必填，`v-model:open: boolean` 默认 `false`，默认 slot 是内容，attrs 与 `class` 落到 Root。触发器使用方角边框、`text-xs` 与 `focus-visible`，label 旁 chevron 随状态旋转，旋转只在允许动效时启用，键盘交互交给 Collapsible。
-- `Notice` 基于 `ui/alert` 默认 variant；`info` / `success` / `warning` / `error` 分别使用 `info` / `success` / `warning` / `destructive` 语义 token。四种 tone 均使用低透明度状态色边框，状态色只落在图标与 title，description 保持 `muted-foreground`；无 title 时仍由不同图标与边框表达状态。`filled?: boolean` 默认 `false`，背景透明；仅在需要轻微区块强调时设 `filled`，使用对应状态色的 `/1` 背景，不恢复 error 特有的重背景。`/ui` 用单个 Switch 对四种 tone 提供 filled dogfood。
+- `Notice` 基于 `ui/alert` 默认 variant；`info` / `success` / `warning` / `error` 分别使用 `info` / `success` / `warning` / `destructive` 语义 token。四种 tone 均使用低透明度状态色边框，状态色只落在图标与 title，description 保持 `muted-foreground`；无 title 时仍由不同图标与边框表达状态。`filled?: boolean` 默认 `false`，背景透明；仅在需要轻微区块强调时设 `filled`，使用对应状态色的 `/1` 背景，不恢复 error 特有的重背景。acrux-docs 的 Notice State Matrix 用单个 Switch 对四种 tone 提供 filled dogfood。
 - `Notice` 的默认 `role`：`error` 为 `alert`，其余为 `status`，调用方可显式覆盖。
 - `Notice` 的 actions 在组件内以文档流网格行展示（不使用 AlertAction 的绝对定位），窄容器下与标题、描述不重叠，多按钮允许换行。
 - `AsyncError` 使用轻量局部错误行：destructive 左边框、标题、可选错误详情和 retry，不再硬套完整 Notice；接收 `error` / `title` / `retryLabel` 并 emit `retry`，不接管具体 loader。`defineAsyncView` 的 loading 使用 Spinner + 文案并保留 status。
@@ -291,9 +291,9 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 其他约定：
 
 - 保留 `Pem`、`Token`、`UUID`；不为了凑数强塞 Memo 专用组件。
-- Dogfood 采用 kitchen-sink 内一个可执行组件示例页，通过 `@geektr.cloud/acrux-ui` 使用权威源：覆盖五组，包含 `Pem`、`Token`、`UUID` 与 loading / error / empty 等关键状态。
-- 该示例页即可验收，不新增组件测试框架；dogfood 指真实使用或可执行示例，不要求全部进入主业务流程。
-- `FormShell` 由 `MemoEditor`、`TypeEditor`、`AttachmentEditor` 与 `/ui` 的 `DemoForm` dogfood；四处只保留字段、store 接线和提交命令，不另建静态示例。
+- 纯 Web dogfood 采用 acrux-docs 的 Component reference / State Matrix，通过 `@geektr.cloud/acrux-ui` 使用权威源：覆盖五组与 primitive，包含 `Pem`、`Token`、`UUID` 和 loading / error / empty 等关键状态，并配套浏览器交互与可访问性测试。
+- kitchen-sink 只保留真实业务与后端集成 dogfood，不再维护静态组件展示页；dogfood 不要求全部组件进入主业务流程。
+- `FormShell` 由 `MemoEditor`、`TypeEditor`、`AttachmentEditor` 验证真实提交集成，由 acrux-docs 的 FormShell / useFormModel 示例覆盖纯 Web 状态。
 - 不无验证地增加预备组件。
 
 ## 15. 公共边界

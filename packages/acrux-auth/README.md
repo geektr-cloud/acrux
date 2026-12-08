@@ -615,7 +615,7 @@ const result = await registerPubKeyPasskey({
 - keys / refresh 返回规范化的 `{ status?, keys }`。服务端当前契约仍是 `{ status, keys }`；为保持 demo 已有兼容性，也接受顶层 `ResolvedPubKey[]`，此时没有 `status`。数组中的 malformed key 条目会被过滤，malformed 顶层数据或未知 `status` 会被拒绝。
 - register 的成功响应必须同时满足 `registered === true` 与非空字符串 `id`，否则按无效响应处理，不在客户端伪造成功或回退 id。
 - 非 2xx 与 2xx 的 malformed JSON / 数据统一抛 `PubKeyPasskeyRequestError`，通过只读 `status` 保留 HTTP 状态；网络失败原样抛出，不伪装成 HTTP 错误。调用方据此区分 404 disabled、503 not ready、403 origin、502 refresh 失败、409 conflict 与 410 expired。
-- 传输层不含 UI 文案，不操作 Pinia / auth store，也不调用 `auth.loadPasskeyStatus()`。视图状态、中文文案、失败时旧缓存保留、成功后的 `registeredId` 与 Passkey 状态刷新都由 app 负责。完整动态 PGP 授权流程仍只由 kitchen-sink `/ui` demo 组合，不进入 acme-hub。
+- 传输层不含 UI 文案，不操作 Pinia / auth store，也不调用 `auth.loadPasskeyStatus()`。视图状态、中文文案、失败时旧缓存保留、成功后的 `registeredId` 与 Passkey 状态刷新都由 app 负责。完整动态 PGP 授权流程仍只由 kitchen-sink `/auth` 页面组合，不进入 acme-hub。
 
 ### 消息、时效与重放
 

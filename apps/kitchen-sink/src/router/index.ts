@@ -4,7 +4,7 @@ import MemoPage from "../views/memo/MemoPage.vue";
 import MemoDetailPage from "../views/memo/MemoDetailPage.vue";
 import TypePage from "../views/type/TypePage.vue";
 import AttachmentPage from "../views/attachment/AttachmentPage.vue";
-import UiDemoPage from "../views/ui/UiDemoPage.vue";
+import AuthPage from "../views/auth/AuthPage.vue";
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -40,16 +40,10 @@ const router = createRouter({
       meta: { title: "附件" },
     },
     {
-      path: "/ui",
-      name: "ui-demo",
-      component: UiDemoPage,
-      meta: { title: "组件示例" },
-    },
-    {
-      path: "/ui/pubkey-client/page",
-      name: "ui-pubkey-client-page",
-      component: () => import("../views/ui/PubKeyClientPage.vue"),
-      meta: { standalone: true, title: "PubKeyClient 整页示例" },
+      path: "/auth",
+      name: "auth",
+      component: AuthPage,
+      meta: { title: "认证验证" },
     },
   ],
 });
