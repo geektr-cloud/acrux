@@ -216,15 +216,16 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - `CodeBlock` 只读展示文本，复制统一走 `CopyBtn`，文本下载统一走 `DownloadBtn`。默认不加载高亮运行时；可选 `language` 通过动态 import 启用 Shiki，内置 `bash` / `json` / `yaml` / `markdown` 及常见别名，`registerCodeLanguage` 允许消费方注册额外懒加载 grammar，不公开 highlighter 实例或渲染 adapter。
 - 高亮是渐进增强：SSR、未知语言、加载或解析失败时保留当前纯文本，源码只按文本插值渲染。`maxHighlightLength` 默认 `262144` 个字符，超过阈值或阈值非正数时只关闭高亮，复制与下载仍使用完整原文。
 - 无 `label` 且非折叠模式时，复制动作覆盖在代码右上角，不单独占一行；代码容器保留右侧 padding，避免遮挡换行文本。带 `label` 或折叠动作时保留头部行。
-- `CodeBlock` 的复制、展开、收起 accessible name 默认由 `label` 生成；`copyLabel` / `expandLabel` / `collapseLabel` 可分别完整覆盖。
+- `CodeBlock` 复制、展开、收起的 accessible name 默认由 `label` 生成；`copyLabel` / `expandLabel` / `collapseLabel` 可分别完整覆盖。折叠时 chevron 与 label 合并为占满左侧可用宽度的原生 button，复制/下载保持独立兄弟操作，避免嵌套按钮。
 - `collapsible` 时默认折叠，`defaultExpanded` 只设置初始展开状态，不响应后续 prop 回写；展开状态通过 `aria-expanded` / `aria-controls` 暴露。空值展开时 `aria-controls` 也必须指向实际存在的空值内容，空值不显示复制按钮。
 - `pre` / `code` 容器可键盘聚焦滚动；`wrap` 默认开启，长行换行而不是横向溢出，`maxHeight` 控制可视高度。
 - `Disclosure` 基于 `Collapsible` Root / Trigger / Content，不伪装原生 `details` / `summary`；`summary: string` 必填，`v-model:open: boolean` 默认 `false`，默认 slot 是内容，attrs 与 `class` 落到 Root。触发器使用方角边框、`text-xs` 与 `focus-visible`，label 旁 chevron 随状态旋转，旋转只在允许动效时启用，键盘交互交给 Collapsible。
 - `Notice` 基于 `ui/alert` 默认 variant；`info` / `success` / `warning` / `error` 分别使用 `info` / `success` / `warning` / `destructive` 语义 token。四种 tone 均使用低透明度状态色边框，状态色只落在图标与 title，description 保持 `muted-foreground`；无 title 时仍由不同图标与边框表达状态。`filled?: boolean` 默认 `false`，背景透明；仅在需要轻微区块强调时设 `filled`，使用对应状态色的 `/1` 背景，不恢复 error 特有的重背景。`/ui` 用单个 Switch 对四种 tone 提供 filled dogfood。
 - `Notice` 的默认 `role`：`error` 为 `alert`，其余为 `status`，调用方可显式覆盖。
 - `Notice` 的 actions 在组件内以文档流网格行展示（不使用 AlertAction 的绝对定位），窄容器下与标题、描述不重叠，多按钮允许换行。
-- `AsyncError` 复用 `Notice` 的 error tone 与 `role="alert"`，接收 `error` / `title` / `retryLabel` 并 emit `retry`；用于异步加载失败，不接管具体 loader。
+- `AsyncError` 使用轻量局部错误行：destructive 左边框、标题、可选错误详情和 retry，不再硬套完整 Notice；接收 `error` / `title` / `retryLabel` 并 emit `retry`，不接管具体 loader。`defineAsyncView` 的 loading 使用 Spinner + 文案并保留 status。
 - `defineAsyncView(loader, options)` 收敛动态视图的 loading / error / retry；`options` 只有 `loadingText` / `errorText` / `retryLabel`，默认文案为中文。内部复用 `createAsyncLoaderRetry`，重试只重跑 loader，不刷新页面或接管调用方布局。
+- `useFormModel` 的模态与 FormShell 共用 `max-w-md` 宽度约束，Card 填满内容区，避免简单表单右侧出现大块空白。
 
 ## 10. 页面外壳
 

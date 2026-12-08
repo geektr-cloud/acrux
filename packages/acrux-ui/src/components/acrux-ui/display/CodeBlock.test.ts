@@ -74,6 +74,9 @@ describe("CodeBlock", () => {
     });
 
     expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('data-slot="code-block-toggle"');
+    expect(html).toContain('type="button"');
+    expect(html).toContain(">源码</span>");
     expect(html).not.toContain("aria-controls=");
     expect(html).not.toContain("<pre");
     expect(html).toContain('aria-label="展开指定源码"');

@@ -3,7 +3,7 @@ import Demo from "./AsyncViewDemo.vue";
 import source from "./AsyncViewDemo.vue?raw";
 
 export default defineReferenceEntry({
-  summary: "defineAsyncView 为动态组件提供统一加载文案、局部错误与只重跑 loader 的重试边界。",
+  summary: "defineAsyncView 为动态组件提供 Spinner 加载状态、轻量局部错误与只重跑 loader 的重试边界。",
   demo: Demo,
   source,
   scenarios: [
@@ -23,7 +23,7 @@ export default defineReferenceEntry({
     {
       id: "loading",
       title: "持续加载",
-      description: "永久 pending 的 loader 保持 loadingText 与 role=status。",
+      description: "永久 pending 的 loader 保持 Spinner、loadingText 与 role=status。",
       clientOnly: true,
     },
   ],

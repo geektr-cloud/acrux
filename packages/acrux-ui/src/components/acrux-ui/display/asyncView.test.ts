@@ -25,6 +25,16 @@ vi.mock("../base", async () => {
   };
 });
 
+vi.mock("../../ui/spinner", async () => {
+  const { defineComponent, h } = await import("vue");
+  return {
+    Spinner: defineComponent({
+      name: "TestSpinnerMock",
+      setup: () => () => h("svg", { "data-slot": "spinner", "aria-hidden": "true" }),
+    }),
+  };
+});
+
 vi.mock("./AsyncError.vue", async () => {
   const { defineComponent, h } = await import("vue");
   return {
@@ -69,6 +79,7 @@ describe("defineAsyncView", () => {
     await flushTestRender();
     const statuses = findTestNodes(mounted.root, (node) => node.props.role === "status");
     expect(statuses.some((node) => testText(node).includes("编辑器载入中"))).toBe(true);
+    expect(findTestNodes(mounted.root, (node) => node.props["data-slot"] === "spinner")).toHaveLength(1);
 
     resolveLoader(module);
     await flushTestRender();

@@ -3,7 +3,7 @@ import Demo from "./AsyncErrorDemo.vue";
 import source from "./AsyncErrorDemo.vue?raw";
 
 export default defineReferenceEntry({
-  summary: "把异步 rejection 呈现为局部 alert，并始终提供明确的重试动作。",
+  summary: "把异步 rejection 呈现为带 destructive 左边框的轻量错误行，并始终提供明确的重试动作。",
   demo: Demo,
   source,
   scenarios: [
@@ -16,6 +16,6 @@ export default defineReferenceEntry({
     { name: "title", kind: "prop", description: "错误标题，默认“加载失败”。" },
     { name: "retryLabel", kind: "prop", description: "重试按钮文本，默认“重试”。" },
     { name: "retry", kind: "event", description: "点击重试按钮时触发，无事件参数。" },
-    { name: "class / attrs", kind: "prop", description: "class 合并到 Notice，其他 attrs 透传。" },
+    { name: "class / attrs", kind: "prop", description: "class 合并到 async-error 根元素，其他 attrs 透传。" },
   ],
 });

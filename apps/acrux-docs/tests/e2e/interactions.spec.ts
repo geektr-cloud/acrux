@@ -67,6 +67,24 @@ test("Popover 打开、Escape 与焦点恢复", async ({ page }) => {
   await expect(trigger).toBeFocused();
 });
 
+test("CodeBlock 标题区域可展开且复制不会误触折叠", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: async () => {} },
+    });
+  });
+  await page.goto("/components/display/code-block");
+  const example = scenario(page, "dark", "collapsible");
+  await example.getByText("默认折叠", { exact: true }).click();
+  const toggle = example.locator("[data-slot=code-block-toggle]").first();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(example.locator("pre").first()).toBeVisible();
+  await example.getByRole("button", { name: "复制 默认折叠", exact: true }).click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(example.locator("pre").first()).toBeVisible();
+});
+
 test("AsyncView 失败后仅重跑 loader", async ({ page }) => {
   await page.goto("/components/display/async-view");
   const example = scenario(page, "dark", "retry");
@@ -74,14 +92,31 @@ test("AsyncView 失败后仅重跑 loader", async ({ page }) => {
   await expect(example.getByText("动态视图已加载", { exact: true })).toBeVisible();
 });
 
-test("useFormModel 打开、失败重试与关闭回调", async ({ page }) => {
+test("useFormModel 宽度、加载、失败重试与关闭回调", async ({ page }) => {
   await page.goto("/components/actions/form-model");
+  const loadingExample = scenario(page, "dark", "loading");
+  await loadingExample.getByRole("button", { name: "打开永不 settle 的表单" }).click();
+  const loadingDialog = page.getByRole("dialog");
+  await expect(loadingDialog.getByRole("status")).toContainText("本地异步表单加载中");
+  await expect(loadingDialog.locator("[data-slot=spinner]")).toBeVisible();
+  await page.keyboard.press("Escape");
+
   const retryExample = scenario(page, "dark", "error-retry");
   await retryExample.getByRole("button", { name: "打开首次失败的表单" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
+  await expect(dialog.locator("[data-slot=async-error]")).toBeVisible();
+  await expect(dialog.locator("[data-slot=alert]")).toHaveCount(0);
   await dialog.getByRole("button", { name: "重新加载表单" }).click();
   await expect(dialog.getByLabel("名称", { exact: true })).toBeVisible();
+  const [cardBox, formBox] = await Promise.all([
+    dialog.locator("[data-slot=card]").boundingBox(),
+    dialog.locator("form").boundingBox(),
+  ]);
+  expect(cardBox).not.toBeNull();
+  expect(formBox).not.toBeNull();
+  expect(cardBox!.width).toBeLessThanOrEqual(448);
+  expect(cardBox!.width - formBox!.width).toBeLessThanOrEqual(40);
   await dialog.getByRole("button", { name: "取消" }).click();
   await expect(dialog).toBeHidden();
 
@@ -89,6 +124,23 @@ test("useFormModel 打开、失败重试与关闭回调", async ({ page }) => {
   await closeExample.getByRole("button", { name: "打开并测试 close" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "取消" }).click();
   await expect(closeExample.getByRole("status")).toContainText("onClosed 已执行");
+});
+
+test("useFormModel 打开态布局 @visual", async ({ page }) => {
+  await page.goto("/components/actions/form-model");
+  await scenario(page, "dark", "loading").getByRole("button", { name: "打开永不 settle 的表单" }).click();
+  let dialog = page.getByRole("dialog");
+  await expect(dialog.locator("[data-slot=spinner]")).toBeVisible();
+  await expect(dialog).toHaveScreenshot("form-model-loading.png", { animations: "disabled" });
+  await page.keyboard.press("Escape");
+
+  await scenario(page, "dark", "error-retry").getByRole("button", { name: "打开首次失败的表单" }).click();
+  dialog = page.getByRole("dialog");
+  await expect(dialog.locator("[data-slot=async-error]")).toBeVisible();
+  await expect(dialog).toHaveScreenshot("form-model-error.png", { animations: "disabled" });
+  await dialog.getByRole("button", { name: "重新加载表单" }).click();
+  await expect(dialog.getByLabel("名称", { exact: true })).toBeVisible();
+  await expect(dialog).toHaveScreenshot("form-model-editor.png", { animations: "disabled" });
 });
 
 test("MultiLineInput 输入与删除按钮形成等高共享边界行", async ({ page }) => {
