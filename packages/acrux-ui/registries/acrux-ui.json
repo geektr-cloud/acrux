@@ -26,7 +26,7 @@
       "name": "display",
       "type": "registry:component",
       "title": "Display",
-      "description": "数据展示及附属动作：DataView/DataItem 容器、Card 紧凑内容卡片、CopyTag 复制、Link/Route 链接、MultiLine 多行、DateFormatter 时间、Pem 指纹/展开/下载、QrBtn（内部 QrModal）二维码、Token 掩码复制/轮换、UUID 截短复制、CodeBlock 只读代码块（下载、折叠与可扩展的按需高亮）、Disclosure 折叠内容、Notice 状态提示、AsyncError 异步错误与重试、defineAsyncView 异步视图加载边界。",
+      "description": "数据展示及附属动作：DataView/DataItem 容器、Card 紧凑内容卡片、CopyTag 复制、Link/Route 链接、MultiLine 多行、DateFormatter 时间、Pem 指纹/展开/下载、QrBtn（内部 QrModal）二维码、Token 掩码复制/轮换、UUID 截短复制（三者共享 ValueDisplay 的 raw/Badge 变体）、CodeBlock 只读代码块（下载、折叠与可扩展的按需高亮）、Disclosure 折叠内容、Notice 状态提示、AsyncError 异步错误与重试、defineAsyncView 异步视图加载边界。",
       "dependencies": [
         "cn",
         "date-fns",
@@ -42,6 +42,7 @@
       "registryDependencies": ["@acrux/base", "alert", "badge", "button", "card", "collapsible", "spinner"],
       "files": [
         { "path": "src/components/acrux-ui/display/index.ts", "type": "registry:component" },
+        { "path": "src/components/acrux-ui/display/ValueDisplay.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/display/Card.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/display/CodeBlock.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/display/code-languages.ts", "type": "registry:component" },

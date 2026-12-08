@@ -14,11 +14,15 @@ const encodings = [
   { value: "hex", label: "Hex" },
   { value: "hex16", label: "Hex16 · 末 16 位" },
 ] as const;
+const variants = ["raw", "default", "secondary", "destructive", "outline", "ghost", "link"] as const;
 </script>
 
 <template>
   <Pem v-if="props.scenario === 'empty'" value="" />
   <Pem v-else-if="props.scenario === 'collapsed'" :value="PEM" />
+  <div v-else-if="props.scenario === 'variants'" class="grid justify-items-start gap-2">
+    <Pem v-for="variant in variants" :key="variant" :value="PEM" :variant="variant" />
+  </div>
   <Pem v-else-if="props.scenario === 'expanded'" :value="PEM" expand />
   <Pem
     v-else-if="props.scenario === 'actions'"

@@ -204,13 +204,13 @@ const { create: openCreate, update: openUpdate } = useFormModel(() => import("./
       <AcruxCard title="display · 数据呈现" description="应用级 Card 提供紧凑标题、描述、操作区与内容间距。">
         <DataView>
           <DataItem label="PEM">
-            <Pem :value="PEM" copy download="acrux-demo.pem" />
+            <Pem :value="PEM" variant="outline" copy download="acrux-demo.pem" />
           </DataItem>
           <DataItem label="Token">
-            <Token :value="tokenValue" :on-rotate="rotateToken" />
+            <Token :value="tokenValue" variant="secondary" :on-rotate="rotateToken" />
           </DataItem>
           <DataItem label="UUID">
-            <UUID :value="UUID_VALUE" />
+            <UUID :value="UUID_VALUE" variant="ghost" />
           </DataItem>
           <DataItem label="标签">
             <CopyTag value="acrux-ui" variant="secondary" />

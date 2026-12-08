@@ -181,6 +181,8 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 
 - `UUID` 显示末尾 `short` 位（默认 12），不默认展示完整 UUID。
 - 主键使用 UUIDv7 时，末尾 short 段足以快速区分不同记录；完整值通过复制获取。
+- `Pem`、`Token`、`UUID` 共享内部 `ValueDisplay` 展示壳，统一 `raw` 与 Badge 变体、空态、复制和扩展动作布局；该壳不从公共 barrel 导出。
+- 三者只保留各自领域行为：UUID 截短、Token 掩码与轮换、PEM 指纹与展开，不把下载、展开、轮换组合成通用 boolean props。
 
 ### 9.4 敏感值掩码
 
@@ -284,6 +286,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - 消费方只从组 barrel 导入，不从其他组的内部文件路径导入。
 - 只有显式导出的才是公共 API。
 - `QrModal` 是 `display` 内部组件，由 `QrBtn` 懒加载。
+- `ValueDisplay` 是 `Pem`、`Token`、`UUID` 的内部展示壳，不作为独立公共组件。
 - `pem.ts` 的纯函数暂为内部实现，不承诺兼容。
 - 内部 helper 没有兼容承诺；需要稳定能力时再显式导出。
 

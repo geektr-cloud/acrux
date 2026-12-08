@@ -6,6 +6,7 @@ import { Switch } from "@geektr.cloud/acrux-ui/ui/switch";
 
 const props = defineProps<{ scenario: string }>();
 const token = "sk_live_0123456789abcdefghijklmnopqrstuvwxyz";
+const variants = ["raw", "default", "secondary", "destructive", "outline", "ghost", "link"] as const;
 const delay = (milliseconds: number) => new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 const pendingRotate = () => new Promise<void>(() => {});
 const failingRotate = async () => {
@@ -49,6 +50,9 @@ const rotatePlayground = async () => {
     <span class="text-muted-foreground text-xs">原值长度 6 ≤ prefix 4 + suffix 4</span>
   </div>
   <Token v-else-if="props.scenario === 'normal'" :value="token" :prefix="4" :suffix="4" />
+  <div v-else-if="props.scenario === 'variants'" class="flex flex-wrap items-center gap-2">
+    <Token v-for="variant in variants" :key="variant" :value="token" :variant="variant" :prefix="4" :suffix="4" />
+  </div>
   <div v-else-if="props.scenario === 'copy'" class="grid justify-items-start gap-3">
     <Token :value="token" copy />
     <Token :value="token" :copy="false" />

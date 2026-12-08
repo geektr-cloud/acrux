@@ -7,6 +7,8 @@ for (const key of [
   "display/copy-tag",
   "display/link",
   "display/token",
+  "display/uuid",
+  "display/pem",
   "fields/select",
   "actions/form-shell",
   "actions/stepper",

@@ -9,6 +9,7 @@ export default defineReferenceEntry({
   scenarios: [
     { id: "empty", title: "空值", description: "没有 PEM 时显示统一空值占位。" },
     { id: "collapsed", title: "默认折叠", description: "只显示指纹与展开按钮，正文保持隐藏。" },
+    { id: "variants", title: "统一展示变体", description: "raw 与六种 Badge 变体保留多行指纹和展开动作。" },
     { id: "expanded", title: "初始展开", description: "expand 控制初始正文可见性，仍可手动收起。" },
     { id: "actions", title: "复制与下载", description: "copy 与 download 同时启用；下载文件名为 acrux-demo.pem。" },
     {
@@ -24,6 +25,11 @@ export default defineReferenceEntry({
   ],
   api: [
     { name: "value", kind: "prop", description: "PEM 文本；空值或 null 显示 EmptyValue。" },
+    {
+      name: "variant",
+      kind: "prop",
+      description: "raw、default、secondary、destructive、outline、ghost、link；默认 raw。",
+    },
     { name: "expand", kind: "prop", description: "初始及受控更新时的展开状态，默认 false。" },
     { name: "copy", kind: "prop", description: "是否显示复制按钮，默认 false。" },
     { name: "download", kind: "prop", description: "非空时显示下载按钮，并作为下载文件名。" },

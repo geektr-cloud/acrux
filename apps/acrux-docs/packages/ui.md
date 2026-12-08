@@ -81,6 +81,7 @@ Acrux UI 使用语义 token、方角和单一紧凑密度，不提供多套密�
 组 barrel 显式导出的组件、函数和类型构成公共 API。以下文件属于内部实现，不应从消费方直接导入：
 
 - `QrModal.vue` 与 `qr.ts` 由 QrBtn 懒加载。
+- `ValueDisplay.vue` 统一 Pem、Token、UUID 的变体与动作布局，但不是独立公共入口。
 - `PageState.vue` 与 `pageState.ts` 统一页面四态，但没有独立公共入口。
 - `FieldError.vue` 与 `fieldAccessibility.ts` 是 Fields 的内部共享实现。
 - `form.ts`、`stepper.ts` 和 `utils.ts` 中的名称只有经 Actions barrel 显式导出后才可消费。
