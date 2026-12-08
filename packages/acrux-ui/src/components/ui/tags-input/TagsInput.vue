@@ -20,7 +20,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits);
     data-slot="tags-input"
     :class="
       cn(
-        'flex flex-wrap gap-2 items-center rounded-none border border-input bg-transparent dark:bg-input/30 px-2 py-2 text-xs transition-[color,box-shadow] outline-none data-disabled:cursor-not-allowed data-disabled:bg-muted/30',
+        'flex flex-wrap gap-2 items-center rounded-none border border-input bg-transparent dark:bg-input/30 px-2 py-1.5 text-xs transition-[color,box-shadow] outline-none data-disabled:cursor-not-allowed data-disabled:bg-muted/30',
         'focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-1',
         'aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive',
         props.class,

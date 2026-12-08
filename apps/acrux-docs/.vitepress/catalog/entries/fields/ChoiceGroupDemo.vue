@@ -12,8 +12,13 @@ const disabledValue = ref<string | null>("locked");
 </script>
 
 <template>
-  <div v-if="props.scenario === 'single'" class="flex flex-col gap-3">
-    <ChoiceGroup v-model="singleValue" :name="groupName('single')" aria-label="发布范围">
+  <div v-if="props.scenario === 'single' || props.scenario === 'single-framed'" class="flex flex-col gap-3">
+    <ChoiceGroup
+      v-model="singleValue"
+      :framed="props.scenario === 'single-framed'"
+      :name="groupName('single')"
+      aria-label="发布范围"
+    >
       <ChoiceItem value="private" label="私有" description="仅自己可见" />
       <ChoiceItem value="standard" label="标准" description="团队可见" />
       <ChoiceItem value="public" label="公开" description="所有人可见" />
@@ -22,7 +27,7 @@ const disabledValue = ref<string | null>("locked");
   </div>
 
   <div v-else-if="props.scenario === 'multiple'" class="flex flex-col gap-3">
-    <ChoiceGroup v-model="multipleValue" multiple :name="groupName('multiple')" aria-label="订阅内容">
+    <ChoiceGroup v-model="multipleValue" multiple framed :name="groupName('multiple')" aria-label="订阅内容">
       <ChoiceItem value="reading" label="阅读" />
       <ChoiceItem value="review" label="评审" />
       <ChoiceItem value="release" label="发布" />

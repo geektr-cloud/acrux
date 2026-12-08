@@ -17,6 +17,35 @@ test("预览保留输入边框、内边距和删除按钮边界", async ({ page 
   await expect(remove).toHaveCSS("border-top-width", "1px");
   await expectVisibleSurface(input);
   await expectVisibleSurface(remove);
+  const restingBackground = await input.evaluate((element) => getComputedStyle(element).backgroundColor);
+  await input.focus();
+  const focusedShadow = await input.evaluate((element) => getComputedStyle(element).boxShadow);
+  expect(focusedShadow).not.toMatch(/[1-9]\d*px/);
+  expect(await input.evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe(restingBackground);
+});
+
+test("IconBtn 的默认图标随按钮尺寸缩放", async ({ page }) => {
+  await page.goto("/components/base/icon-btn");
+  const example = page.locator("[data-preview-theme=dark] [data-scenario=sizes]");
+  for (const [size, height] of [
+    ["icon-xs", "12px"],
+    ["icon-sm", "14px"],
+    ["icon", "16px"],
+    ["icon-lg", "20px"],
+  ] as const) {
+    const icon = example.getByRole("button", { name: `${size} 信息`, exact: true }).locator("[data-slot=icon]");
+    await expect(icon).toHaveCSS("height", height);
+  }
+});
+
+test("ChoiceGroup 的边框与选择模式独立", async ({ page }) => {
+  await page.goto("/components/fields/choice-group");
+  const single = page.locator("[data-preview-theme=dark] [data-scenario=single-framed] [data-slot=choice-group]");
+  await expect(single).toHaveCSS("padding-top", "6px");
+  await expect(single.locator("[data-slot=icon]")).toHaveCount(0);
+  const multiple = page.locator("[data-preview-theme=dark] [data-scenario=multiple] [data-slot=choice-group]");
+  await expect(multiple).toHaveCSS("padding-top", "6px");
+  await expect(multiple.locator("[data-slot=icon]")).toHaveCount(1);
 });
 
 test("Switch 在两种预览主题均有可见轨道和明确位移", async ({ page }) => {
@@ -93,6 +122,7 @@ test("TagsInput 使用一致的输入表面并暴露稳定 slot", async ({ page 
   const example = page.locator("[data-preview-theme=dark] [data-scenario=composition]");
   const root = example.locator("[data-slot=tags-input]");
   await expect(root).toHaveCSS("border-top-width", "1px");
+  await expect(root).toHaveCSS("padding-top", "6px");
   await expectVisibleSurface(root);
   await expect(example.locator("[data-slot=tags-input-input]")).toHaveCSS("padding-left", "6px");
   await expect(example.locator("[data-slot=tags-input-item-delete]").first()).toBeVisible();

@@ -125,7 +125,7 @@ const onKeydown = (index: number, event: KeyboardEvent) => {
         :placeholder="placeholder"
         :disabled="disabled"
         :aria-label="props.rowLabel(index)"
-        class="min-w-0 flex-1 focus-visible:relative focus-visible:z-10"
+        class="min-w-0 flex-1 focus-visible:relative focus-visible:z-10 focus-visible:border-ring focus-visible:bg-accent/60 focus-visible:ring-0 dark:focus-visible:bg-accent/40"
         @update:model-value="(value) => setLine(index, value)"
         @keydown="onKeydown(index, $event)"
       />

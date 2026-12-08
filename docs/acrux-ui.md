@@ -67,8 +67,8 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - 代码语法 token 的 Shiki 明暗调色板是颜色规则的显式功能例外，见 9.7；组件结构、背景与边框仍只使用语义 token。
 - 状态不能只靠颜色表达；错误、成功、选中、禁用等必须同时有文字、图标语义、`aria` 或结构差异。
 - 输入控件以 `border-input` 和透明/浅 `input` 表面与静态正文区分；按钮使用明确的 variant 表面、hover 和焦点环，不能让原生 reset 把交互边界抹掉。
-- `TagsInput`、多行输入和复合选择器复用同一输入表面与单线焦点环；Switch 的 checked / unchecked 轨道在明暗主题都必须可见。
-- Input、Textarea、Select 与 EntitySelect 触发器使用 10px 左内边距；TagsInput 的内嵌文本输入保留 6px，避免文字贴着边框或标签，同时维持单一紧凑密度。
+- `TagsInput` 和复合选择器复用同一输入表面与单线焦点环；MultiLineInput 聚焦时改用轻微 accent 背景与 ring 边框，不叠加厚重高亮框；Switch 的 checked / unchecked 轨道在明暗主题都必须可见。
+- Input、Textarea、Select 与 EntitySelect 触发器使用 10px 左内边距；TagsInput 的内嵌文本输入保留 6px，根垂直内边距同样为 6px，避免文字贴着边框或标签，同时维持单一紧凑密度。
 - Switch Thumb 自身用 flex 在两个轴居中自定义图标，不用文本裁剪或绝对定位偏移；装饰图标保持 `aria-hidden`。
 - 文档预览的 VitePress normalize 与 Tailwind utilities 必须分层，不能在组件类上堆 `!important` 补偿宿主级层叠错误。
 
@@ -85,6 +85,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - 正文、表格、控件、辅助信息：`text-xs`（12px）。
 - 卡片/区块标题、页面描述：`text-sm`（14px）。
 - 页面标题：`text-2xl font-semibold`（24px）。
+- `IconBtn` 的默认 Icon 随 `icon-xs` / `icon-sm` / `icon` / `icon-lg` 分别使用 12 / 14 / 16 / 20px，不让按钮尺寸与图标视觉重量脱节。
 - 控件高度只有 24 / 28 / 32px 三档。acrux 应用 module（含 `@geektr.cloud/acrux-auth` 认证组件与 app-local 组合）只可使用这三档；shadcn 基础原语可能保留额外 `lg` 等尺寸以维持原语契约，但不代表获准在应用 module 中使用。
 - 间距以 4px 为步进。
 - 页面内容默认 `max-w-5xl`。
@@ -203,7 +204,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 ### 9.6 实体选择
 
 - `Card` 是 display 的紧凑内容卡片，默认 `article` 根，支持 title / description / actions 与默认内容；`DataView` 仍负责键值定义列表。
-- `ChoiceGroup` / `ChoiceItem` 用原生 radio / checkbox、显式 label 关联与可见焦点支持少量可见选项；选中图标绝对定位且不占内容流，选中态不只依赖颜色，组与单项均可禁用。
+- `ChoiceGroup` / `ChoiceItem` 用原生 radio / checkbox、显式 label 关联与可见焦点支持少量可见选项；`framed` 独立控制 6px 内边距的背景框，不再由单选/多选决定。单选只靠选中背景与边框表达，多选才显示右上角对勾；选中图标绝对定位且不占内容流，组与单项均可禁用。
 - `EntitySelect` 的“全选”把当前筛选结果追加为增量选择，不清除已选中的其他项。
 - stale 判断基于未过滤的完整 items，而不是筛选后的可见集合。
 - items 为空时显示空态，不渲染空下拉。
