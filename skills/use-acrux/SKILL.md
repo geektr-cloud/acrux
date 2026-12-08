@@ -92,6 +92,8 @@ import { Button } from "@geektr.cloud/acrux-ui/ui/button";
 
 `RemovalBtn` 的确认层默认使用 destructive 变体和红色 Trash2 图标。通用 `ConfirmPopover` 默认仍是 secondary + Check；只有危险操作才显式传 `confirmVariant="destructive"`。需要文字确认/取消按钮时，两者都使用 `actionLayout="buttons"`。
 
+组件复用按职责选择：`CopyTag` 保留可复制标签语义并共享内部 ValueDisplay；`Notice` 在 Alert 之上提供 tone、图标、role 和 actions 策略；fields `Select` 在 primitive Select 之上提供泛型 items、异步状态、清除与字段无障碍。原 `VSeparator` 已删除，直接使用 `ui/separator` 的 `as="span" orientation="vertical" class="mx-1"`，不要继续从 base 导入它。
+
 ### ESLint 与 Prettier
 
 ```js

@@ -22,7 +22,6 @@ export const componentManifest: ComponentManifestEntry[] = [
   entry("base", "icon-btn", "IconBtn", "具有明确可访问名称的图标按钮。"),
   entry("base", "copy-btn", "CopyBtn", "带成功、失败反馈的剪贴板操作。"),
   entry("base", "download-btn", "DownloadBtn", "把文本包装为 Blob，通过对象 URL 触发本地下载。"),
-  entry("base", "v-separator", "VSeparator", "紧凑内容之间的竖向分隔。"),
   entry("base", "empty-value", "EmptyValue", "统一且不可选择的空值占位。"),
   entry("base", "text", "Text", "保留 HTML 语义的紧凑排版变体。"),
 

@@ -2,7 +2,8 @@
 import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { PageDetail } from "@geektr.cloud/acrux-ui/page";
-import { EmptyValue, IconBtn, Text, VSeparator } from "@geektr.cloud/acrux-ui/base";
+import { EmptyValue, IconBtn, Text } from "@geektr.cloud/acrux-ui/base";
+import { Separator } from "@geektr.cloud/acrux-ui/ui/separator";
 import { RemovalBtn, useFormModel } from "@geektr.cloud/acrux-ui/actions";
 import {
   CopyTag,
@@ -195,7 +196,7 @@ const transformAttachment = (a: attachment.Attachment) => ({
             <DataItem label="链接">
               <Link :href="item.link || null" />
               <template v-if="item.link">
-                <VSeparator />
+                <Separator as="span" orientation="vertical" data-slot="v-separator" class="mx-1" />
                 <QrBtn :value="item.link" small label="查看链接二维码" />
               </template>
             </DataItem>

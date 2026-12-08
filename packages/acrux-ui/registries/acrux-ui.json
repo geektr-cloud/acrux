@@ -7,9 +7,9 @@
       "name": "base",
       "type": "registry:component",
       "title": "Base",
-      "description": "跨组小型行为原语：Text 紧凑语义排版，Icon 提供 lucide 图标适配与默认尺寸，IconBtn 组合 Button + Icon 的单图标按钮，CopyBtn 复制按钮，DownloadBtn 文本下载，VSeparator 竖分隔，EmptyValue 普通空值占位，createAsyncLoaderRetry 异步加载重试边界。",
+      "description": "跨组小型行为原语：Text 紧凑语义排版，Icon 提供 lucide 图标适配与默认尺寸，IconBtn 组合 Button + Icon 的单图标按钮，CopyBtn 复制按钮，DownloadBtn 文本下载，EmptyValue 普通空值占位，createAsyncLoaderRetry 异步加载重试边界。",
       "dependencies": ["cn", "reka-ui", "class-variance-authority", "@lucide/vue"],
-      "registryDependencies": ["button", "separator"],
+      "registryDependencies": ["button"],
       "files": [
         { "path": "src/components/acrux-ui/base/index.ts", "type": "registry:component" },
         { "path": "src/components/acrux-ui/base/async.ts", "type": "registry:component" },
@@ -18,7 +18,6 @@
         { "path": "src/components/acrux-ui/base/Text.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/base/CopyBtn.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/base/DownloadBtn.vue", "type": "registry:component" },
-        { "path": "src/components/acrux-ui/base/VSeparator.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/base/EmptyValue.vue", "type": "registry:component" }
       ]
     },
@@ -26,7 +25,7 @@
       "name": "display",
       "type": "registry:component",
       "title": "Display",
-      "description": "数据展示及附属动作：DataView/DataItem 容器、Card 紧凑内容卡片、CopyTag 复制、Link/Route 链接、MultiLine 多行、DateFormatter 时间、Pem 指纹/展开/下载、QrBtn（内部 QrModal）二维码、Token 掩码复制/轮换、UUID 截短复制（三者共享 ValueDisplay 的 raw/Badge 变体）、CodeBlock 只读代码块（下载、折叠与可扩展的按需高亮）、Disclosure 折叠内容、Notice 状态提示、AsyncError 异步错误与重试、defineAsyncView 异步视图加载边界。",
+      "description": "数据展示及附属动作：DataView/DataItem 容器、Card 紧凑内容卡片、CopyTag（与 Pem/Token/UUID 共享 ValueDisplay 的 raw/Badge 变体与复制布局）、Link/Route 链接、MultiLine 多行、DateFormatter 时间、Pem 指纹/展开/下载、QrBtn（内部 QrModal）二维码、Token 掩码复制/轮换、UUID 截短复制、CodeBlock 只读代码块（下载、折叠与可扩展的按需高亮）、Disclosure 折叠内容、Notice 状态提示、AsyncError 异步错误与重试、defineAsyncView 异步视图加载边界。",
       "dependencies": [
         "cn",
         "date-fns",
@@ -39,7 +38,7 @@
         "reka-ui",
         "shiki"
       ],
-      "registryDependencies": ["@acrux/base", "alert", "badge", "button", "card", "collapsible", "spinner"],
+      "registryDependencies": ["@acrux/base", "alert", "badge", "button", "card", "collapsible", "separator", "spinner"],
       "files": [
         { "path": "src/components/acrux-ui/display/index.ts", "type": "registry:component" },
         { "path": "src/components/acrux-ui/display/ValueDisplay.vue", "type": "registry:component" },

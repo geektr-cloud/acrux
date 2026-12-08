@@ -17,7 +17,6 @@ const loaders: Record<string, () => Promise<{ default: ReferenceEntry }>> = {
   "base/icon-btn": () => import("./entries/base/IconBtn"),
   "base/copy-btn": () => import("./entries/base/CopyBtn"),
   "base/download-btn": () => import("./entries/base/DownloadBtn"),
-  "base/v-separator": () => import("./entries/base/VSeparator"),
   "base/empty-value": () => import("./entries/base/EmptyValue"),
   "base/text": () => import("./entries/base/Text"),
   "display/data-view": () => import("./entries/display/DataView"),

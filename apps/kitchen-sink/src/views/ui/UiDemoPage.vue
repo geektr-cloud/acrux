@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from "vue";
 import { PageEntry, BackBtn } from "@geektr.cloud/acrux-ui/page";
-import { CopyBtn, DownloadBtn, Icon, IconBtn, Text, VSeparator } from "@geektr.cloud/acrux-ui/base";
+import { CopyBtn, DownloadBtn, Icon, IconBtn, Text } from "@geektr.cloud/acrux-ui/base";
+import { Separator } from "@geektr.cloud/acrux-ui/ui/separator";
 import { RemovalBtn, useFormModel } from "@geektr.cloud/acrux-ui/actions";
 import {
   AsyncError,
@@ -160,8 +161,8 @@ const { create: openCreate, update: openUpdate } = useFormModel(() => import("./
               <Icon :icon="Pencil" aria-label="示例铅笔图标" />
               <span>可访问图标</span>
             </span>
-            <VSeparator />
-            <span>VSeparator</span>
+            <Separator as="span" orientation="vertical" data-slot="v-separator" class="mx-1" />
+            <span>Separator（上游原语）</span>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <IconBtn :icon="SquarePen" aria-label="编辑示例" title="编辑示例" />
@@ -216,7 +217,7 @@ const { create: openCreate, update: openUpdate } = useFormModel(() => import("./
           </DataItem>
           <DataItem label="链接">
             <Link href="https://example.com/acrux-ui" label="示例链接" />
-            <VSeparator />
+            <Separator as="span" orientation="vertical" data-slot="v-separator" class="mx-1" />
             <QrBtn value="https://example.com/acrux-ui" small label="查看示例链接二维码" />
           </DataItem>
           <DataItem label="路由">

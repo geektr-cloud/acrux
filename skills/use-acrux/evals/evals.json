@@ -70,6 +70,19 @@
         "说明等值父级更新保留草稿排版，真正外部值更新会重新格式化并清除无效状态。",
         "JSON 场景在同一个 TextArea 上传 codec=json，不使用 SerializedTextArea 或 JsonTextArea 别名，也不另写一套 JSON textarea。"
       ]
+    },
+    {
+      "id": 6,
+      "prompt": "我在评估 Acrux 的 CopyTag、Notice、fields Select 和 VSeparator。它们看起来都只是对上游组件的包装，应该全部改成内联组合吗？请给出组件边界建议。",
+      "expected_output": "按删除后复杂度是否重现来判断：CopyTag 保留语义但共享 ValueDisplay，Notice 与 fields Select 保留应用职责，VSeparator 已删除并直接使用 ui/separator。",
+      "files": [],
+      "expectations": [
+        "说明 CopyTag 不只是 Badge + CopyBtn，还统一 raw/Badge、空态、label/value 回退和复制布局；公共 CopyTag 保留，内部共享 ValueDisplay。",
+        "说明 Notice 相比 Alert 增加 tone、图标、role、filled 与文档流 actions，因此不合并。",
+        "说明 fields Select 相比 primitive Select 增加泛型 items、异步状态、清除与字段无障碍，因此不合并。",
+        "不再从 @geektr.cloud/acrux-ui/base 导入 VSeparator，改用 @geektr.cloud/acrux-ui/ui/separator 的 as=span、orientation=vertical 与 mx-1。",
+        "评价依据是删除后状态、默认策略、可访问性或领域语义是否在调用点重现，而不是单纯按代码行数删除组件。"
+      ]
     }
   ]
 }

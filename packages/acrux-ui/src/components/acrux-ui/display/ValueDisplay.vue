@@ -9,7 +9,8 @@ import type { HTMLAttributes } from "vue";
 import { computed, useSlots } from "vue";
 import { cn } from "cn";
 import { Badge } from "../../ui/badge";
-import { CopyBtn, EmptyValue, Text, VSeparator } from "../base";
+import { CopyBtn, EmptyValue, Text } from "../base";
+import { Separator } from "../../ui/separator";
 
 defineOptions({ name: "ValueDisplay", inheritAttrs: false });
 
@@ -75,7 +76,7 @@ const showActions = computed(() => hasValue.value && (showCopy.value || Boolean(
     </template>
 
     <template v-if="showActions">
-      <VSeparator />
+      <Separator as="span" orientation="vertical" data-slot="v-separator" class="mx-1" />
       <CopyBtn
         v-if="showCopy"
         :value="value ?? ''"

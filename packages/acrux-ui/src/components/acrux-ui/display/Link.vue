@@ -4,7 +4,8 @@ import type { HTMLAttributes } from "vue";
 import { computed } from "vue";
 import { cn } from "cn";
 import { Badge, type BadgeVariants } from "../../ui/badge";
-import { CopyBtn, EmptyValue, Icon, Text, VSeparator } from "../base";
+import { CopyBtn, EmptyValue, Icon, Text } from "../base";
+import { Separator } from "../../ui/separator";
 import { ExternalLink } from "@lucide/vue";
 
 defineOptions({ name: "Link", inheritAttrs: false });
@@ -73,7 +74,7 @@ const safeHref = computed(() => {
         <Text variant="inlineCode" class="min-w-0 truncate">{{ label ?? href }}</Text>
         <span v-if="safeHref" class="sr-only">{{ newWindowHint }}</span>
       </component>
-      <VSeparator />
+      <Separator as="span" orientation="vertical" data-slot="v-separator" class="mx-1" />
       <CopyBtn :value="href" :label="copyLabel" :copied-text="copiedText" :failed-text="copyFailedText" />
     </template>
     <EmptyValue v-else />

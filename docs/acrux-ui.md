@@ -38,7 +38,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 
 | 组        | 目标职责                                                         | 目标归属示例                                                                                                         |
 | --------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `base`    | 跨组使用的小型行为原语。                                         | `Text`、`Icon`、`IconBtn`、`CopyBtn`、`VSeparator`                                                                   |
+| `base`    | 跨组使用的小型行为原语。                                         | `Text`、`Icon`、`IconBtn`、`CopyBtn`                                                                                |
 | `display` | 数据呈现，以及复制、展开、下载、二维码等附属动作；不是严格只读。 | `DataView`、`Card`、`CopyTag`、`Link`、`Route`、`Pem`、`Token`、`UUID`、`QrBtn`、`CodeBlock`、`Disclosure`、`Notice` |
 | `fields`  | 受控值的编辑与选择。                                             | `ChoiceGroup`、`ChoiceItem`、`MultiLineInput`、`TextArea`、`EntitySelect`、`Select`                              |
 | `page`    | 页面布局，以及 loading / error / empty / content 表达。          | `PageEntry`、`PageDetail`、`BackBtn`                                                                              |
@@ -48,6 +48,9 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 
 - `Link` / `Route` 的非 `raw` 形态是 Badge 展示组件，Badge 高度与 Button 尺寸无关；不要把它们当作操作按钮使用。
 - 与按钮并列的动作导航统一使用 `Button as-child` 包 `RouterLink`，并显式使用同一 `size` / `variant`，避免一个动作走 Button 尺寸、另一个走 Badge 尺寸。
+- 复用审查以删除后复杂度是否重新出现为准，而不是以代码行数为准。`CopyTag` 保留“可复制标签”的公共语义，内部统一委托私有 `ValueDisplay`，不维护第二份 raw/Badge、空态和复制布局。
+- `ui/alert` 只提供结构原语；`Notice` 额外提供四种 tone、图标、role 策略、filled 和文档流 actions，二者保留。`fields/Select` 提供泛型 items、异步状态、清除与字段无障碍，`ui/select` 保留自由组合原语，二者不合并。
+- 纯固定 props 的 preset 不单独占公共 API。原 `VSeparator` 已删除，调用点直接使用 `ui/separator` 的 `as="span" orientation="vertical" class="mx-1"`；`IconBtn` 等虽薄但统一交互策略的模块仍保留。
 
 ## 4. 视觉
 
@@ -187,7 +190,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 
 - `UUID` 显示末尾 `short` 位（默认 12），不默认展示完整 UUID。
 - 主键使用 UUIDv7 时，末尾 short 段足以快速区分不同记录；完整值通过复制获取。
-- `Pem`、`Token`、`UUID` 共享内部 `ValueDisplay` 展示壳，统一 `raw` 与 Badge 变体、空态、复制和扩展动作布局；该壳不从公共 barrel 导出。
+- `CopyTag`、`Pem`、`Token`、`UUID` 共享内部 `ValueDisplay` 展示壳，统一 `raw` 与 Badge 变体、空态、复制和扩展动作布局；该壳不从公共 barrel 导出。
 - 三者只保留各自领域行为：UUID 截短、Token 掩码与轮换、PEM 指纹与展开，不把下载、展开、轮换组合成通用 boolean props。
 
 ### 9.4 敏感值掩码
