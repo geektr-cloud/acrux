@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { defineComponent, h } from "vue";
 import { defineAsyncView } from "@geektr.cloud/acrux-ui/display";
-import { acruxUiReleaseLine, componentKey, getComponentDescriptor } from "../catalog";
+import { getComponentDescriptor } from "../catalog";
 import type { ComponentGroup } from "../catalog";
 import ReferenceEntryContent from "./ReferenceEntryContent.vue";
 
@@ -28,10 +28,5 @@ const AsyncEntry = defineAsyncView(
 </script>
 
 <template>
-  <p class="component-reference-key">
-    <code>{{ componentKey(descriptor.group, descriptor.id) }}</code>
-    <span aria-hidden="true">·</span>
-    发布线 {{ acruxUiReleaseLine }}
-  </p>
   <AsyncEntry />
 </template>

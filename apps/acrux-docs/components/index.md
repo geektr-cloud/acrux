@@ -2,7 +2,7 @@
 
 本参考面向要在 Vue 应用中安装、使用或审核 Acrux UI 的开发者。你可以查找全部公共组件，核对 props、events、slots 与流程 helper，并在 dark/light 两种主题下验证语义状态。本参考不介绍认证协议或业务实体集成；安装与宿主配置见 [UI Registry 指南](/packages/registry)。
 
-示例直接渲染 `@geektr.cloud/acrux-ui` 的公共源码入口。每页提供 npm source-only 包与 shadcn-vue registry 两种安装方式、公共契约、State Matrix 和实际运行源码。
+示例直接渲染 `@geektr.cloud/acrux-ui` 的公共源码入口。每页提供组件展示、npm 与 registry 两种分发代码和公共契约。
 
 ## 查找组件
 
@@ -16,7 +16,7 @@
 | [Page](/components/page/page-entry)       | 页面布局及 loading、error、empty、content 状态。 |
 | [Actions](/components/actions/form-shell) | 确认、删除、模态表单与多步流程。                 |
 
-primitive 仍以 `/components/primitives/...` 路由和单项 registry 命令分发，例如 `pnpx shadcn-vue add button`。sidebar 只负责按职责查找，不改变 registry manifest 的跨组依赖，也不要求把 fields/Select 与 Select（primitive）、Notice 与 Alert 合并。
+primitive 仍以 `/components/primitives/...` 路由和单项 registry 命令分发，例如 `pnpx shadcn-vue add button`。sidebar 与页首显示路径按应用职责归类；真实路由、registry manifest 依赖和 npm 的 `ui/<primitive>` 入口不变。fields/Select 与基础 Select、Notice 与 Alert 仍是不同层的组件。
 
 内部 `QrModal`、`PageState` 等实现文件没有独立参考页，也不属于公共 API。公共 barrel 与 `ui/` 目录决定参考库存；库存检查会阻止新增公共组件遗漏文档。
 
@@ -24,10 +24,9 @@ primitive 仍以 `/components/primitives/...` 路由和单项 registry 命令分
 
 每个组件页按相同顺序组织以下内容：
 
-- **安装**：npm 包、registry 应用组或单个 primitive 的安装命令。
+- **组件展示**：公开变体、加载、错误、空态、选中、禁用、关键 slots 与必要组合。
+- **代码**：切换 npm 或 registry，同时查看对应安装命令与默认展开的实际运行源码。
 - **公共契约**：组件公开的 props、events、slots、models 或流程函数。
-- **State Matrix**：公开变体、加载、错误、空态、选中、禁用、关键 slots 与必要组合。
-- **实际运行源码**：当前示例的 Vue SFC，以及转换 import 后的 registry 版本。
 
 契约表的“类型”列区分声明 prop（`prop`）、透传属性（`attr`）、helper 选项（`option`）、事件（`event`）、插槽（`slot`）、v-model（`model`）和流程函数（`function`）。
 

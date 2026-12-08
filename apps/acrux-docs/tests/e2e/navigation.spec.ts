@@ -14,6 +14,13 @@ test("首页、组件总览与参考页导航", async ({ page }) => {
   await sidebar.getByRole("link", { name: "Icon", exact: true }).click();
   await expect(page).toHaveURL(/\/components\/base\/icon\/?$/);
   await expect(page.locator("#params-title")).toContainText("Icon");
+  await expect(page.locator("#params-title")).toHaveCSS("font-size", "40px");
+  await expect(page.locator(".component-reference-summary")).toHaveCSS("padding-left", "16px");
+  await expect(page.locator(".component-reference-summary")).toHaveCSS("padding-right", "16px");
+  await expect(page.locator(".component-reference-section").first()).toHaveAttribute(
+    "aria-labelledby",
+    "reference-states",
+  );
   await expect(page).toHaveTitle("Icon · Acrux UI | Acrux");
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     "content",
@@ -24,19 +31,20 @@ test("首页、组件总览与参考页导航", async ({ page }) => {
 
 test("Primitive 按应用职责分流到五组 sidebar", async ({ page }) => {
   await page.goto("/components/primitives/button");
+  await expect(page.locator(".component-reference-key code")).toHaveText("base/button");
   const sidebar = page.getByRole("navigation", { name: "Sidebar Navigation" });
   await expect(sidebar.getByText("Primitives · 基础原语", { exact: true })).toHaveCount(0);
   for (const [group, title, href] of [
     ["Base · 行为原语", "Button", "/components/primitives/button"],
     ["Display · 数据呈现", "Alert", "/components/primitives/alert"],
-    ["Fields · 值编辑与选择", "Select（primitive）", "/components/primitives/select"],
+    ["Fields · 值编辑与选择", "Select", "/components/primitives/select"],
     ["Page · 页面布局与四态", "Empty", "/components/primitives/empty"],
     ["Actions · 多步流程", "Field", "/components/primitives/field"],
   ] as const) {
-    const link = sidebar.getByRole("link", { name: title, exact: true });
+    const link = sidebar.locator(`a[href="${href}"]`);
     if (!(await link.isVisible())) await sidebar.getByText(group, { exact: true }).click();
     await expect(link).toBeVisible();
-    await expect(link).toHaveAttribute("href", href);
+    await expect(link).toHaveText(title);
   }
 });
 
@@ -58,10 +66,17 @@ test("指南与包参考不再包含占位页", async ({ page }) => {
 
   await page.goto("/guide/getting-started");
   await expect(page.getByRole("heading", { name: "1. 安装 core" })).toBeVisible();
+  await page.goto("/guide/");
+  await expect(page.getByRole("heading", { name: "选择公共包与分发方式" })).toBeVisible();
   await page.goto("/packages/core");
   await expect(page.getByRole("heading", { name: "useCursorCollection(options)" })).toBeVisible();
   await page.goto("/packages/server");
+  await expect(page.getByRole("heading", { name: "共享基础选项与端点" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "crudBase(options)" })).toBeVisible();
+  await page.goto("/packages/ui");
+  await expect(page.getByRole("heading", { name: /^Display/ })).toBeVisible();
+  await page.goto("/packages/registry");
+  await expect(page.getByRole("heading", { name: "合并 registry 更新" })).toBeVisible();
 });
 
 test("State Matrix 使用单实例主题切换", async ({ page }) => {
@@ -85,6 +100,10 @@ test("State Matrix 使用单实例主题切换", async ({ page }) => {
 test("参考页使用紧凑工具栏、稳定锚点和收紧的源码间距", async ({ page }) => {
   await page.goto("/components/fields/choice-group");
   await expect(page.getByText("本页帮助你在 Vue 应用中使用", { exact: false })).toHaveCount(0);
+  await expect(page.getByText("每个场景独立初始化", { exact: false })).toHaveCount(0);
+  await expect(page.getByText("选择版本化 npm 依赖", { exact: false })).toHaveCount(0);
+  await expect(page.getByText("下表列出本页组件", { exact: false })).toHaveCount(0);
+  await expect(page.getByText("以下代码直接读取本页", { exact: false })).toHaveCount(0);
   const link = page.getByRole("link", { name: "带背景框单选", exact: true });
   await expect(link).toHaveCSS("font-size", "12px");
   await expect(link).toHaveCSS("height", "24px");
@@ -106,18 +125,45 @@ test("参考页工具栏视觉 @visual", async ({ page }) => {
   await expect(toolbar).toHaveScreenshot("reference-preview-toolbar.png", { animations: "disabled" });
 });
 
-test("参考页所有代码均高亮且不显示下载动作", async ({ page }) => {
+test("参考页代码切换联动安装命令并默认展开", async ({ page }) => {
   await page.goto("/components/base/icon");
-  const install = page.locator("section[aria-labelledby=reference-install]");
-  for (const codeBlock of await install.locator("[data-slot=code-block]").all()) {
-    await expect(codeBlock.locator('code span[style*="--shiki-light"]').first()).toBeAttached();
-  }
-
   const source = page.locator("section[aria-labelledby=reference-source]");
-  for (const label of ["npm 包入口", "registry 安装后的 import"]) {
-    const codeBlock = source.locator("[data-slot=code-block]").filter({ hasText: label });
-    await codeBlock.getByRole("button", { name: `展开 ${label}`, exact: true }).click();
-    await expect(codeBlock.locator('code span[style*="--shiki-light"]').first()).toBeVisible();
-  }
+  const npm = source.getByRole("button", { name: "npm", exact: true });
+  const registry = source.getByRole("button", { name: "registry", exact: true });
+
+  await expect(npm).toHaveAttribute("aria-pressed", "true");
+  await expect(source.locator("[data-slot=code-block]").filter({ hasText: "npm 安装" })).toContainText(
+    "pnpm add @geektr.cloud/acrux-ui",
+  );
+  const npmSource = source.locator("[data-slot=code-block]").filter({ hasText: "npm 源码" });
+  await expect(npmSource.getByRole("button", { name: "收起 npm 源码", exact: true })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await expect(npmSource.locator("pre")).toBeVisible();
+  await expect(npmSource.locator('code span[style*="--shiki-light"]').first()).toBeAttached();
+
+  await registry.click();
+  await expect(registry).toHaveAttribute("aria-pressed", "true");
+  await expect(npm).toHaveAttribute("aria-pressed", "false");
+  await expect(source.locator("[data-slot=code-block]").filter({ hasText: "registry 安装" })).toContainText(
+    "pnpx shadcn-vue add @acrux/base",
+  );
+  const registrySource = source.locator("[data-slot=code-block]").filter({ hasText: "registry 源码" });
+  await expect(registrySource.getByRole("button", { name: "收起 registry 源码", exact: true })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await expect(registrySource.locator("pre")).toContainText("@/components/acrux-ui/base");
+  await expect(registrySource.locator('code span[style*="--shiki-light"]').first()).toBeAttached();
   await expect(source.getByRole("button", { name: /下载/ })).toHaveCount(0);
+
+  await page.goto("/components/primitives/select");
+  await expect(page.locator("#params-title")).toHaveText("Select");
+  await expect(page.locator(".component-reference-key code")).toHaveText("fields/select");
+  const primitiveSource = page.locator("section[aria-labelledby=reference-source]");
+  await primitiveSource.getByRole("button", { name: "registry", exact: true }).click();
+  await expect(primitiveSource.locator("[data-slot=code-block]").filter({ hasText: "registry 安装" })).toContainText(
+    "pnpx shadcn-vue add select",
+  );
 });

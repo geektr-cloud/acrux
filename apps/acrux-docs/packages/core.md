@@ -4,6 +4,13 @@
 
 `@geektr.cloud/acrux-core` 提供异步状态、Hono 响应适配、Standard Schema 校验，以及 cached、paginated、cursor 三种集合。集合工厂返回一组 hook；具体列表、详情和写操作 hook 使用元组返回状态与命令。
 
+按任务跳转：
+
+- [管理异步状态](#管理异步状态)或[处理 Hono 响应](#处理-hono-响应)。
+- [校验表单](#校验表单)。
+- [使用集合抽象](#使用集合抽象)或[读取与修改集合条目](#读取与修改集合条目)。
+- [查找类型导出](#类型导出)。
+
 ## 安装 core
 
 在 Vue 项目中运行以下命令：
@@ -40,7 +47,12 @@ const [state, status, execute] = useAsyncState(fetchData, initialData, options);
 | `status`  | `AsyncStatus`         | 响应式 `{ loading, error }` 状态。 |
 | `execute` | `() => Promise<void>` | 执行请求的命令。                   |
 
-包装层设置 `shallow: true` 和 `immediate: false`。裸调用不会自动执行请求；传入 `{ immediate: true }` 或调用 `execute`。默认情况下，请求失败写入 `status.error`，`execute` 不会以该错误拒绝 Promise。其他选项继承 VueUse 的 `UseAsyncStateOptions`。
+包装层的默认行为如下：
+
+- 使用 `shallow: true` 和 `immediate: false`，裸调用不会自动执行请求。
+- 传入 `{ immediate: true }` 或调用 `execute` 开始请求。
+- 请求失败写入 `status.error`，`execute` 不会以该错误拒绝 Promise。
+- 其他选项继承 VueUse 的 `UseAsyncStateOptions`。
 
 以下示例在组件创建时加载数据：
 
@@ -51,7 +63,7 @@ const fetchProfile = async () => ({ name: "Acrux" });
 const [profile, status, reload] = useAsyncState(fetchProfile, { name: "" }, { immediate: true });
 ```
 
-## 适配 Hono 响应
+## 处理 Hono 响应
 
 ### `useHonoApi(api, transform?)`
 
@@ -148,7 +160,7 @@ issues.ingore("name");
 | `upsertSchema` | `StandardSchemaV1`           | 校验 upsert 表单。                    |
 | `fetchFn`      | 因集合形态而异               | 获取全集、offset 页面或 cursor 页面。 |
 
-所有工厂都返回 `useAll`、`useItem`、`useRemoval` 和 `useUpsert`，并额外暴露对应集合的刷新命令与状态。
+所有工厂都返回 `useAll`、`useItem`、`useRemoval` 和 `useUpsert`，并额外暴露对应集合的刷新命令与状态。条目 hook 的元组形状见[读取与修改集合条目](#读取与修改集合条目)。
 
 ### `useCachedCollection(options)`
 
@@ -158,7 +170,11 @@ issues.ingore("name");
 - `sortFn`：可选排序函数，默认按 `id.localeCompare` 排序。
 - `resolveFn`：可选异步转换函数，在 upsert 成功后转换返回实体。
 
-`useAll()` 返回 `[items, status, reload]`。每次调用集合的 `use*` hook 都会执行一次过期检查；缓存超过 `maxAge` 且没有请求进行中时触发 `reload`。传 `Infinity` 可关闭基于时间的自动重拉。
+`useAll()` 返回 `[items, status, reload]`。缓存按以下规则刷新：
+
+- 每次调用集合的 `use*` hook 都执行一次过期检查。
+- 缓存超过 `maxAge` 且没有请求进行中时触发 `reload`。
+- 传入 `Infinity` 关闭基于时间的自动重拉。
 
 upsert 和删除成功后直接更新内存，不重新请求全集。`refreshIfStale(maxAge?)` 可手动执行同一过期检查。
 
@@ -179,7 +195,11 @@ type PaginatedPage<T> = {
 };
 ```
 
-默认查询状态为 `page = 1`、`limit = 20`、`filter = ""`。可通过同名选项注入外部 `Ref`。修改页码或每页条数会自动重拉；`debounce > 0` 时，筛选字符串变化会在指定毫秒数后回到第一页并重拉，默认 `0` 表示只手动刷新。
+默认查询状态为 `page = 1`、`limit = 20`、`filter = ""`，可通过同名选项注入外部 `Ref`。列表按以下规则刷新：
+
+- 修改页码或每页条数会自动重拉。
+- `debounce > 0` 时，筛选字符串变化会在指定毫秒数后回到第一页并重拉。
+- 默认 `debounce = 0`，筛选变化只保留在状态中，需要手动刷新。
 
 `useAll()` 返回 `[items, status, reload, page]`。`page` 提供 `pages`、`hasPrev`、`hasNext` 和 `go(page)`；`go` 把目标页码限制在有效范围内。集合还暴露 `reload`、`page`、`filter` 和 `seed(item)`。`seed` 只给详情和表单提供页外实体副本，不向当前列表插入条目。
 
@@ -200,13 +220,17 @@ type CursorPage<T> = {
 };
 ```
 
-默认状态为 `cursor = null`、`limit = 20`、`filter = ""`。`useAll()` 返回 `[items, status, refresh, cursor]`。`cursor.next()` 追加下一页；没有后续游标或请求进行中时不执行。`refresh()` 替换为首屏结果，修改 `limit` 也会从头重拉。
+默认状态为 `cursor = null`、`limit = 20`、`filter = ""`。`useAll()` 返回 `[items, status, refresh, cursor]`：
+
+- `cursor.next()` 追加下一页；没有后续游标或请求进行中时不执行。
+- `refresh()` 替换为首屏结果。
+- 修改 `limit` 也会从头重拉。
 
 `debounce > 0` 时，筛选字符串变化会按指定毫秒数防抖并从头重拉；默认 `0` 表示只手动调用 `refresh`。集合还暴露 `refresh`、`cursor` 和 `filter`。
 
 ### 读取与修改集合条目
 
-三种集合使用相同的条目 hook 形状：
+三种集合使用相同的条目 hook。以下代码展示元组形状，省略 import：
 
 ```ts
 const [item, itemStatus, reloadItem] = useItem(idRef);
@@ -261,6 +285,7 @@ export const useTypeStore = defineStore("types", () =>
 | 校验        | `UseValidation`              | `useValidation` 的返回类型。                     |
 | 实体        | `BaseId`                     | 实体主键类型，别名为 `string`。                  |
 | 实体        | `BaseData`                   | 含 `id: BaseId` 的基础实体。                     |
+| cached 集合 | `CachedCollectionOptions`    | cached 集合选项。                                |
 | offset 分页 | `Pagination`                 | 页码、总数、派生页信息与 `go()`。                |
 | offset 分页 | `AsyncPaginatedList<T>`      | 带 `Pagination` 的异步列表元组。                 |
 | offset 分页 | `PaginatedQuery`             | `page`、`limit` 与 `filter` 查询。               |
@@ -271,7 +296,6 @@ export const useTypeStore = defineStore("types", () =>
 | cursor 分页 | `CursorQuery`                | `cursor`、`limit` 与 `filter` 查询。             |
 | cursor 分页 | `CursorPage<T>`              | `items` 与 `nextCursor` 响应。                   |
 | cursor 分页 | `CursorCollectionOptions`    | cursor 集合选项。                                |
-| cached 集合 | `CachedCollectionOptions`    | cached 集合选项。                                |
 | 删除        | `Removal<T>`                 | `[status, remove, source]` 元组。                |
 | 删除        | `UseRemoval<T>`              | 从实体 ID ref 创建删除元组的函数类型。           |
 | upsert      | `Upsert<T>`                  | `[form, issues, status, execute, source]` 元组。 |

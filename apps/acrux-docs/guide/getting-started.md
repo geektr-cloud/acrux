@@ -23,7 +23,7 @@ pnpm add @geektr.cloud/acrux-core @vueuse/core @standard-schema/spec
 
 该命令安装 core 及其必需的 peer dependencies。现有 Vue 项目已经提供另一个必需的 peer dependency `vue`。
 
-如果还要通过 `useHonoApi` 调用 Hono RPC，安装 Hono：
+可选：如果还要通过 `useHonoApi` 调用 Hono RPC，安装 Hono：
 
 ```bash
 pnpm add hono
@@ -82,7 +82,7 @@ pnpm dev
 
 ## 5. 验证结果
 
-打开终端输出的本地地址。页面显示“你好，Acrux”和“重新加载”按钮；选择“重新加载”会再次执行 `fetchProfile`。
+打开终端输出的本地地址。页面显示“你好，Acrux”和 **重新加载** 按钮；选择 **重新加载** 会再次执行 `fetchProfile`。
 
 如果构建工具报告无法处理依赖中的 `.ts` 文件，检查 Vite 是否直接解析包的 `exports` 入口，以及 TypeScript 配置是否允许源码入口。不要为 core 添加构建步骤或补建 `dist`。
 

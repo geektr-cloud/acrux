@@ -147,7 +147,12 @@ registry 不携带 `cssVars`、字体文件或全局 CSS，npm 包也不会覆�
 
 ## 4. 注册 router 与 modal
 
-使用 `Route`、`BackBtn` 或 `PageDetail` 时注册 vue-router。使用二维码或表单模态时注册 vue-final-modal，并引入 `vue-final-modal/style.css`。
+按实际使用的组件注册运行时：
+
+| 组件                             | 应用需要提供的运行时                   |
+| -------------------------------- | -------------------------------------- |
+| `Route`、`BackBtn`、`PageDetail` | 注册 vue-router。                      |
+| `QrBtn`、`useFormModel`          | 注册 vue-final-modal，并引入对应样式。 |
 
 同时采用两类组件时，应用入口可按以下方式配置：
 
@@ -182,21 +187,27 @@ pnpm build
 
 根据错误症状检查以下配置：
 
-- 无法处理 `.ts` 或 `.vue`：检查 source-only 构建链、Vue 插件和 `allowImportingTsExtensions`。
-- 样式或动画缺失：检查 CSS import、`@source`、语义 token 和 `--color-*` 映射。
-- registry 相对 import 失败：检查兄弟目录、registry dependencies 和被改写的相对路径。
-- Fields 或 Actions 类型解析失败：确认已从 npm 安装 `@geektr.cloud/acrux-core`。
-- 模态或路由异常：检查应用插件注册和 `vue-final-modal/style.css`。
+| 症状                           | 检查项                                                        |
+| ------------------------------ | ------------------------------------------------------------- |
+| 无法处理 `.ts` 或 `.vue`       | source-only 构建链、Vue 插件和 `allowImportingTsExtensions`。 |
+| 样式或动画缺失                 | CSS import、`@source`、语义 token 和 `--color-*` 映射。       |
+| registry 相对 import 失败      | 兄弟目录、registry dependencies 和被改写的相对路径。          |
+| Fields 或 Actions 类型解析失败 | 已从 npm 安装 `@geektr.cloud/acrux-core`。                    |
+| 模态或路由异常                 | 应用插件注册和 `vue-final-modal/style.css`。                  |
 
 ## 升级组件
 
-升级 npm 依赖时，安装目标版本并重新运行类型检查与生产构建。例如，升级到最新发布版本：
+### 升级 npm 包
+
+安装目标版本并重新运行类型检查与生产构建。例如，升级到最新发布版本：
 
 ```bash
 pnpm add @geektr.cloud/acrux-ui@latest
 ```
 
-升级 registry 副本时，重新安装对应组并人工合并本地修改。例如，更新 Display：
+### 合并 registry 更新
+
+重新安装对应组并人工合并本地修改。例如，更新 Display：
 
 ```bash
 pnpx shadcn-vue add @acrux/display

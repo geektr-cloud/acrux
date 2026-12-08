@@ -4,6 +4,13 @@
 
 `@geektr.cloud/acrux-server` 提供 cached、offset 分页和 cursor 分页三种路由工厂。应用注入数据库、Drizzle 表和 Zod schema；包不会创建数据库、实体、鉴权中间件或 Hono 应用实例。
 
+按任务跳转：
+
+- [选择路由工厂](#选择路由工厂)或[创建 CRUD 路由](#创建-crud-路由)。
+- 创建 [offset](#创建-offset-分页路由)或 [cursor](#创建-cursor-分页路由)分页路由。
+- [配置生命周期 hook](#配置生命周期-hook)或[序列化列表行](#序列化列表行)。
+- [组合自定义路由与列表查询](#组合自定义路由与列表查询)或[校验请求与处理错误](#校验请求与处理错误)。
+
 ## 安装 server
 
 在服务端项目中运行以下命令：
@@ -32,11 +39,11 @@ server 是 source-only 包，`exports` 直接指向 TypeScript 源码。宿主�
 
 `Out` 默认等于数据库行类型 `Row`；配置 `serialize` 后，列表响应可以是批量转换后的类型。
 
-## 创建 CRUD 路由
+## 共享基础选项与端点
 
 ### 基础选项
 
-`createCrudRoutes(options)` 接收以下共享选项：
+三个路由工厂共享以下基础选项：
 
 | 选项        | 类型                                | 说明                                         |
 | ----------- | ----------------------------------- | -------------------------------------------- |
@@ -45,7 +52,6 @@ server 是 source-only 包，`exports` 直接指向 TypeScript 源码。宿主�
 | `create`    | `ZodType<TCreate>`                  | `POST /` 与 `PUT /:id` 的 JSON body schema。 |
 | `upsert`    | `ZodType<TUpsert>`                  | `PUT /` 的 JSON body schema，包含可选 `id`。 |
 | `notFound`  | `string`                            | 可选 404 文案，默认 `Not found`。            |
-| `orderBy`   | `(table) => SQL \| SQL[]`           | 可选列表排序，默认 `desc(id)`。              |
 | `serialize` | `(rows) => Out[] \| Promise<Out[]>` | 可选列表批量转换，默认原样返回。             |
 
 生命周期 hook 也属于基础选项，见[配置生命周期 hook](#配置生命周期-hook)。
@@ -64,9 +70,18 @@ server 是 source-only 包，`exports` 直接指向 TypeScript 源码。宿主�
 
 所有写端点成功时都返回 `200`，不返回 `201` 或 `204`。
 
-`PUT /` 根据 body 中的 `id` 分派：有真值 `id` 时只更新已存在行，不为未知 ID 插入；没有 `id` 或 `id` 为空字符串时走创建分支。`PUT /:id` 使用 `create` schema，而 `PUT /` 使用 `upsert` schema。工厂没有独立的 PATCH 端点或 partial update schema。
+`PUT /` 根据 body 中的 `id` 分派：
+
+- 有真值 `id` 时只更新已存在行，不为未知 ID 插入。
+- 没有 `id` 或 `id` 为空字符串时走创建分支。
+
+`PUT /:id` 使用 `create` schema，而 `PUT /` 使用 `upsert` schema。工厂没有独立的 PATCH 端点或 partial update schema。
 
 表必须提供 `id` 列，路径中的 ID 必须是 UUID。工厂不生成主键；应用应通过数据库 default、Drizzle `$defaultFn` 或写入数据提供 ID。非 UUID 主键不能直接用于这些共享端点。
+
+## 创建 CRUD 路由
+
+`createCrudRoutes(options)` 在共享选项上增加可选 `orderBy: (table) => SQL | SQL[]`，用于全集列表排序，默认 `desc(id)`。
 
 ### 完整示例
 
@@ -153,6 +168,8 @@ before hook 返回的 patch 在 Zod 校验之后合并，不会再次经过 sche
 以下示例在创建前注入 token，返回的是 patch，不需要展开原 `data`：
 
 ```ts
+import { createCrudRoutes } from "@geektr.cloud/acrux-server";
+
 const clientRoutes = createCrudRoutes({
   db,
   table: schema.clients,
@@ -172,7 +189,7 @@ const clientRoutes = createCrudRoutes({
 
 完整的已编译实现见 [`apps/kitchen-sink/server/core/memos/routes.ts`](https://github.com/geektr-cloud/acrux/blob/main/apps/kitchen-sink/server/core/memos/routes.ts)：其中 `withAttachments` 是 `serialize`，`filterWhere` 展示空筛选与 JSON 筛选的处理。
 
-## 组合自定义路由
+## 组合自定义路由与列表查询
 
 ### `crudBase(options)`
 
@@ -255,4 +272,4 @@ app.onError(ErrorHandler);
 
 ## 下一步
 
-要在 Vue 中调用这些端点并管理对应集合，参见 [core 集合参考](/packages/core#使用集合抽象)。要处理 Hono 非 2xx 响应和 `401` 拦截，参见 [core Hono 响应适配](/packages/core#适配-hono-响应)。
+要在 Vue 中调用这些端点并管理对应集合，参见 [core 集合参考](/packages/core#使用集合抽象)。要处理 Hono 非 2xx 响应和 `401` 拦截，参见 [core Hono 响应处理](/packages/core#处理-hono-响应)。

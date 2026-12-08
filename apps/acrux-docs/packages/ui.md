@@ -33,17 +33,42 @@ import { Button } from "@geektr.cloud/acrux-ui/ui/button";
 
 ## 应用组件组
 
-下表汇总五组公共组件和流程 helper。每个链接都指向实际运行的 State Matrix 与公共契约：
+以下清单按职责列出公共组件和流程 helper。每个组件链接都指向实际运行的组件展示与公共契约。
 
-| 分组    | 公共组件与 helper                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Base    | [Icon](/components/base/icon)、[IconBtn](/components/base/icon-btn)、[CopyBtn](/components/base/copy-btn)、[DownloadBtn](/components/base/download-btn)、[EmptyValue](/components/base/empty-value)、[Text](/components/base/text)、`createAsyncLoaderRetry`。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Display | [DataView](/components/display/data-view)、[DataItem](/components/display/data-item)、[Card](/components/display/card)、[CopyTag](/components/display/copy-tag)、[Link](/components/display/link)、[Route](/components/display/route)、[MultiLine](/components/display/multi-line)、[DateFormatter](/components/display/date-formatter)、[Pem](/components/display/pem)、[QrBtn](/components/display/qr-btn)、[Token](/components/display/token)、[UUID](/components/display/uuid)、[CodeBlock](/components/display/code-block)、[Disclosure](/components/display/disclosure)、[Notice](/components/display/notice)、[AsyncError](/components/display/async-error)、[defineAsyncView](/components/display/async-view)、`registerCodeLanguage`。 |
-| Fields  | [ChoiceGroup](/components/fields/choice-group)、[ChoiceItem](/components/fields/choice-item)、[MultiLineInput](/components/fields/multi-line-input)、[TextArea](/components/fields/text-area)、[EntitySelect](/components/fields/entity-select)、[Select](/components/fields/select)。                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| Page    | [PageEntry](/components/page/page-entry)、[PageDetail](/components/page/page-detail)、[BackBtn](/components/page/back-btn)。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Actions | [FormShell](/components/actions/form-shell)、[RemovalBtn](/components/actions/removal-btn)、[ConfirmPopover](/components/actions/confirm-popover)、[useFormModel](/components/actions/form-model)、[Stepper](/components/actions/stepper)、`useConfirmPopover`、`createStepperState`。                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+### Base
 
-`createAsyncLoaderRetry` 是 `defineAsyncView` 的底层重试机制。需要自定义异步边界时使用它；一般动态视图优先使用 `defineAsyncView`。`registerCodeLanguage` 为 CodeBlock 注册下游语法 loader 和可选别名，不暴露 highlighter 实例。
+- 图标与排版：[Icon](/components/base/icon)、[IconBtn](/components/base/icon-btn)、[Text](/components/base/text)。
+- 附属动作：[CopyBtn](/components/base/copy-btn)、[DownloadBtn](/components/base/download-btn)。
+- 空值与异步：[EmptyValue](/components/base/empty-value)、`createAsyncLoaderRetry`。
+
+`createAsyncLoaderRetry` 是 `defineAsyncView` 的底层重试机制。需要自定义异步边界时使用它；一般动态视图优先使用 `defineAsyncView`。
+
+### Display
+
+- 结构化数据：[DataView](/components/display/data-view)、[DataItem](/components/display/data-item)、[Card](/components/display/card)。
+- 文本与标识：[CopyTag](/components/display/copy-tag)、[Link](/components/display/link)、[Route](/components/display/route)、[MultiLine](/components/display/multi-line)、[DateFormatter](/components/display/date-formatter)。
+- 凭据与编码：[Pem](/components/display/pem)、[QrBtn](/components/display/qr-btn)、[Token](/components/display/token)、[UUID](/components/display/uuid)。
+- 内容与状态：[CodeBlock](/components/display/code-block)、[Disclosure](/components/display/disclosure)、[Notice](/components/display/notice)、[AsyncError](/components/display/async-error)。
+- 异步流程：[defineAsyncView](/components/display/async-view)、`registerCodeLanguage`。
+
+`registerCodeLanguage` 为 CodeBlock 注册下游语法 loader 和可选别名，不暴露 highlighter 实例。
+
+### Fields
+
+- 选项：[ChoiceGroup](/components/fields/choice-group)、[ChoiceItem](/components/fields/choice-item)、[Select](/components/fields/select)。
+- 文本：[MultiLineInput](/components/fields/multi-line-input)、[TextArea](/components/fields/text-area)。
+- 实体：[EntitySelect](/components/fields/entity-select)。
+
+### Page
+
+- 页面外壳：[PageEntry](/components/page/page-entry)、[PageDetail](/components/page/page-detail)。
+- 导航：[BackBtn](/components/page/back-btn)。
+
+### Actions
+
+- 表单：[FormShell](/components/actions/form-shell)、[useFormModel](/components/actions/form-model)。
+- 确认与删除：[RemovalBtn](/components/actions/removal-btn)、[ConfirmPopover](/components/actions/confirm-popover)、`useConfirmPopover`。
+- 多步流程：[Stepper](/components/actions/stepper)、`createStepperState`。
 
 ## 公共流程类型
 
