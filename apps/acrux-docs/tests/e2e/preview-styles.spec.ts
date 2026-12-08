@@ -45,6 +45,26 @@ test("Switch 在两种预览主题均有可见轨道和明确位移", async ({ p
   }
 });
 
+test("Switch 自定义 Thumb 图标在选中前后均居中", async ({ page }) => {
+  await page.goto("/components/primitives/switch");
+  const example = page.locator("[data-preview-theme=dark] [data-scenario=sizes]");
+  const control = example.getByRole("switch", { name: "自定义 Thumb 图标", exact: true });
+  const thumb = control.locator("[data-slot=switch-thumb]");
+  const icon = thumb.locator("svg");
+
+  const expectCentered = async () => {
+    const [thumbBox, iconBox] = await Promise.all([thumb.boundingBox(), icon.boundingBox()]);
+    expect(thumbBox).not.toBeNull();
+    expect(iconBox).not.toBeNull();
+    expect(iconBox!.x + iconBox!.width / 2).toBeCloseTo(thumbBox!.x + thumbBox!.width / 2, 1);
+    expect(iconBox!.y + iconBox!.height / 2).toBeCloseTo(thumbBox!.y + thumbBox!.height / 2, 1);
+  };
+
+  await expectCentered();
+  await control.click();
+  await expectCentered();
+});
+
 test("Stepper 内部字体统一为紧凑排版", async ({ page }) => {
   await page.goto("/components/actions/stepper");
   const example = page.locator("[data-preview-theme=dark] [data-scenario=states]");

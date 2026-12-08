@@ -69,6 +69,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - 输入控件以 `border-input` 和透明/浅 `input` 表面与静态正文区分；按钮使用明确的 variant 表面、hover 和焦点环，不能让原生 reset 把交互边界抹掉。
 - `TagsInput`、多行输入和复合选择器复用同一输入表面与单线焦点环；Switch 的 checked / unchecked 轨道在明暗主题都必须可见。
 - Input、Textarea、Select 与 EntitySelect 触发器使用 10px 左内边距；TagsInput 的内嵌文本输入保留 6px，避免文字贴着边框或标签，同时维持单一紧凑密度。
+- Switch Thumb 自身用 flex 在两个轴居中自定义图标，不用文本裁剪或绝对定位偏移；装饰图标保持 `aria-hidden`。
 - 文档预览的 VitePress normalize 与 Tailwind utilities 必须分层，不能在组件类上堆 `!important` 补偿宿主级层叠错误。
 
 ### 4.3 形状
