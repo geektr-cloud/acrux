@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { componentCatalog, componentKey } from ".";
+import { applicationGroups, componentCatalog, componentKey } from ".";
 import { acruxUiReleaseLine } from "./version";
 
 const uiSource = fileURLToPath(new URL("../../../../packages/acrux-ui/src", import.meta.url));
@@ -48,6 +48,18 @@ describe("component catalog", () => {
       expect(entry.id).toMatch(/^[a-z0-9-]+$/);
       expect(entry.title).not.toHaveLength(0);
       expect(entry.summary).not.toHaveLength(0);
+    }
+  });
+
+  it("maps every primitive to an application sidebar group without changing its technical group", () => {
+    const primitives = componentCatalog.filter((entry) => entry.group === "primitives");
+    expect(primitives.length).toBeGreaterThan(0);
+    for (const entry of primitives) {
+      expect(applicationGroups).toContain(entry.relatedGroup);
+    }
+    expect(new Set(primitives.map((entry) => entry.relatedGroup))).toEqual(new Set(applicationGroups));
+    for (const entry of componentCatalog.filter((item) => item.group !== "primitives")) {
+      expect(entry.relatedGroup).toBeUndefined();
     }
   });
 

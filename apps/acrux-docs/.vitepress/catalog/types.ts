@@ -1,8 +1,9 @@
 import type { Component } from "vue";
 
-export const componentGroups = ["base", "display", "fields", "page", "actions", "primitives"] as const;
+export const applicationGroups = ["base", "display", "fields", "page", "actions"] as const;
+export type ApplicationGroup = (typeof applicationGroups)[number];
+export const componentGroups = [...applicationGroups, "primitives"] as const;
 export type ComponentGroup = (typeof componentGroups)[number];
-export type ApplicationGroup = Exclude<ComponentGroup, "primitives">;
 export type PreviewTheme = "dark" | "light";
 
 export interface ScenarioDefinition {
@@ -29,6 +30,8 @@ export interface ReferenceEntry {
 
 export interface ComponentManifestEntry {
   group: ComponentGroup;
+  /** 文档 sidebar 的应用职责分类；不改变 primitive 的真实路由或安装方式。 */
+  relatedGroup?: ApplicationGroup;
   id: string;
   title: string;
   summary: string;

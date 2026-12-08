@@ -1,7 +1,7 @@
-import type { ComponentGroup, ComponentManifestEntry } from "./types";
+import type { ApplicationGroup, ComponentGroup, ComponentManifestEntry } from "./types";
 
-export { componentGroups } from "./types";
-export type { ComponentGroup, ComponentManifestEntry } from "./types";
+export { applicationGroups, componentGroups } from "./types";
+export type { ApplicationGroup, ComponentGroup, ComponentManifestEntry } from "./types";
 
 const entry = (
   group: ComponentGroup,
@@ -9,13 +9,18 @@ const entry = (
   title: string,
   summary: string,
   expectedConsoleErrors?: readonly string[],
+  relatedGroup?: ApplicationGroup,
 ): ComponentManifestEntry => ({
   group,
+  relatedGroup,
   id,
   title,
   summary,
   expectedConsoleErrors,
 });
+
+const primitiveEntry = (id: string, title: string, summary: string, relatedGroup: ApplicationGroup) =>
+  entry("primitives", id, title, summary, undefined, relatedGroup);
 
 export const componentManifest: ComponentManifestEntry[] = [
   entry("base", "icon", "Icon", "Lucide 图标适配、尺寸与可访问语义。"),
@@ -63,26 +68,26 @@ export const componentManifest: ComponentManifestEntry[] = [
   entry("actions", "form-model", "useFormModel", "异步表单模态的创建、编辑与重试。"),
   entry("actions", "stepper", "Stepper", "有门禁、可返回且焦点明确的多步流程。"),
 
-  entry("primitives", "alert", "Alert", "基础提示及标题、正文和操作布局。"),
-  entry("primitives", "badge", "Badge", "标签的全部语义变体。"),
-  entry("primitives", "button", "Button", "按钮变体、尺寸、禁用与 asChild。"),
-  entry("primitives", "card", "Card（primitive）", "基础卡片结构、尺寸与各区域。"),
-  entry("primitives", "collapsible", "Collapsible", "基础受控折叠及内容区域。"),
-  entry("primitives", "combobox", "Combobox", "可搜索选择、空结果与禁用项。"),
-  entry("primitives", "empty", "Empty", "空态的图标、文案与操作组合。"),
-  entry("primitives", "field", "Field", "字段方向、标签、说明、错误与分组。"),
-  entry("primitives", "input", "Input", "受控输入、占位、禁用与无效状态。"),
-  entry("primitives", "input-group", "InputGroup", "输入与前后缀、按钮和多行区域组合。"),
-  entry("primitives", "label", "Label", "与控件显式关联的基础标签。"),
-  entry("primitives", "popover", "Popover", "基础弹出层、锚点与结构化内容。"),
-  entry("primitives", "select", "Select（primitive）", "基础下拉结构、分组、滚动与尺寸。"),
-  entry("primitives", "separator", "Separator", "水平、垂直与语义分隔。"),
-  entry("primitives", "skeleton", "Skeleton", "加载占位的尺寸与组合。"),
-  entry("primitives", "spinner", "Spinner", "加载指示与 reduced-motion 行为。"),
-  entry("primitives", "switch", "Switch", "开关选中、未选、禁用与尺寸。"),
-  entry("primitives", "table", "Table", "语义表格、空态、页脚与横向溢出。"),
-  entry("primitives", "tags-input", "TagsInput", "标签输入、删除、禁用与受控值。"),
-  entry("primitives", "textarea", "Textarea", "多行输入、禁用、无效与长文本。"),
+  primitiveEntry("alert", "Alert", "基础提示及标题、正文和操作布局。", "display"),
+  primitiveEntry("badge", "Badge", "标签的全部语义变体。", "display"),
+  primitiveEntry("button", "Button", "按钮变体、尺寸、禁用与 asChild。", "base"),
+  primitiveEntry("card", "Card（primitive）", "基础卡片结构、尺寸与各区域。", "display"),
+  primitiveEntry("collapsible", "Collapsible", "基础受控折叠及内容区域。", "display"),
+  primitiveEntry("combobox", "Combobox", "可搜索选择、空结果与禁用项。", "fields"),
+  primitiveEntry("empty", "Empty", "空态的图标、文案与操作组合。", "page"),
+  primitiveEntry("field", "Field", "字段方向、标签、说明、错误与分组。", "actions"),
+  primitiveEntry("input", "Input", "受控输入、占位、禁用与无效状态。", "fields"),
+  primitiveEntry("input-group", "InputGroup", "输入与前后缀、按钮和多行区域组合。", "fields"),
+  primitiveEntry("label", "Label", "与控件显式关联的基础标签。", "fields"),
+  primitiveEntry("popover", "Popover", "基础弹出层、锚点与结构化内容。", "actions"),
+  primitiveEntry("select", "Select（primitive）", "基础下拉结构、分组、滚动与尺寸。", "fields"),
+  primitiveEntry("separator", "Separator", "水平、垂直与语义分隔。", "base"),
+  primitiveEntry("skeleton", "Skeleton", "加载占位的尺寸与组合。", "page"),
+  primitiveEntry("spinner", "Spinner", "加载指示与 reduced-motion 行为。", "base"),
+  primitiveEntry("switch", "Switch", "开关选中、未选、禁用与尺寸。", "fields"),
+  primitiveEntry("table", "Table", "语义表格、空态、页脚与横向溢出。", "display"),
+  primitiveEntry("tags-input", "TagsInput", "标签输入、删除、禁用与受控值。", "fields"),
+  primitiveEntry("textarea", "Textarea", "多行输入、禁用、无效与长文本。", "fields"),
 ];
 
 export const componentKey = (group: ComponentGroup, id: string) => `${group}/${id}`;

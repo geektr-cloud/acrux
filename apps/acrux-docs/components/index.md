@@ -6,16 +6,17 @@
 
 ## 查找组件
 
-组件按职责分为五组应用模式和一组基础原语。下表列出各组入口：
+组件在 sidebar 按五组应用职责分流；每个 primitive 额外声明 `relatedGroup`，但技术层、URL 和安装方式保持不变。下表列出各组入口：
 
-| 分组                                        | 职责                                             |
-| ------------------------------------------- | ------------------------------------------------ |
-| [Base](/components/base/icon)               | 跨组小型行为原语与附属动作。                     |
-| [Display](/components/display/data-view)    | 数据呈现、复制、展开、下载、二维码与异步边界。   |
-| [Fields](/components/fields/select)         | 受控值编辑与选择。                               |
-| [Page](/components/page/page-entry)         | 页面布局及 loading、error、empty、content 状态。 |
-| [Actions](/components/actions/form-shell)   | 确认、删除、模态表单与多步流程。                 |
-| [Primitives](/components/primitives/button) | shadcn-vue 基础控件及结构原语。                  |
+| 分组                                      | 职责                                             |
+| ----------------------------------------- | ------------------------------------------------ |
+| [Base](/components/base/icon)             | 跨组小型行为原语与附属动作。                     |
+| [Display](/components/display/data-view)  | 数据呈现、复制、展开、下载、二维码与异步边界。   |
+| [Fields](/components/fields/select)       | 受控值编辑与选择。                               |
+| [Page](/components/page/page-entry)       | 页面布局及 loading、error、empty、content 状态。 |
+| [Actions](/components/actions/form-shell) | 确认、删除、模态表单与多步流程。                 |
+
+primitive 仍以 `/components/primitives/...` 路由和单项 registry 命令分发，例如 `pnpx shadcn-vue add button`。sidebar 只负责按职责查找，不改变 registry manifest 的跨组依赖，也不要求把 fields/Select 与 Select（primitive）、Notice 与 Alert 合并。
 
 内部 `QrModal`、`PageState` 等实现文件没有独立参考页，也不属于公共 API。公共 barrel 与 `ui/` 目录决定参考库存；库存检查会阻止新增公共组件遗漏文档。
 

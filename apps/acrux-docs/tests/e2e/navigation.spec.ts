@@ -22,6 +22,24 @@ test("首页、组件总览与参考页导航", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("Primitive 按应用职责分流到五组 sidebar", async ({ page }) => {
+  await page.goto("/components/primitives/button");
+  const sidebar = page.getByRole("navigation", { name: "Sidebar Navigation" });
+  await expect(sidebar.getByText("Primitives · 基础原语", { exact: true })).toHaveCount(0);
+  for (const [group, title, href] of [
+    ["Base · 行为原语", "Button", "/components/primitives/button"],
+    ["Display · 数据呈现", "Alert", "/components/primitives/alert"],
+    ["Fields · 值编辑与选择", "Select（primitive）", "/components/primitives/select"],
+    ["Page · 页面布局与四态", "Empty", "/components/primitives/empty"],
+    ["Actions · 多步流程", "Field", "/components/primitives/field"],
+  ] as const) {
+    const link = sidebar.getByRole("link", { name: title, exact: true });
+    if (!(await link.isVisible())) await sidebar.getByText(group, { exact: true }).click();
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute("href", href);
+  }
+});
+
 test("指南与包参考不再包含占位页", async ({ page }) => {
   for (const path of [
     "/guide/",

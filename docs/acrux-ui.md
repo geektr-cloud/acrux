@@ -51,6 +51,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - 复用审查以删除后复杂度是否重新出现为准，而不是以代码行数为准。`CopyTag` 保留“可复制标签”的公共语义，内部统一委托私有 `ValueDisplay`，不维护第二份 raw/Badge、空态和复制布局。
 - `ui/alert` 只提供结构原语；`Notice` 额外提供四种 tone、图标、role 策略、filled 和文档流 actions，二者保留。`fields/Select` 提供泛型 items、异步状态、清除与字段无障碍，`ui/select` 保留自由组合原语，二者不合并。
 - 纯固定 props 的 preset 不单独占公共 API。原 `VSeparator` 已删除，调用点直接使用 `ui/separator` 的 `as="span" orientation="vertical" class="mx-1"`；`IconBtn` 等虽薄但统一交互策略的模块仍保留。
+- 文档 sidebar 用 `relatedGroup` 把 primitive 分流到五组应用职责；`group="primitives"` 仍决定技术层、路由与单项安装命令。分类元数据不改变 registry 依赖，也不要求合并具有不同职责的两层组件。
 
 ## 4. 视觉
 

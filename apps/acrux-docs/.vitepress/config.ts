@@ -1,6 +1,6 @@
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vitepress";
-import { componentGroups, componentManifest, groupLabels } from "./catalog/manifest";
+import { applicationGroups, componentManifest, groupLabels } from "./catalog/manifest";
 
 type VitePressPluginOption = NonNullable<NonNullable<Parameters<typeof defineConfig>[0]["vite"]>["plugins"]>[number];
 
@@ -71,12 +71,12 @@ export default defineConfig({
       ],
       "/components/": [
         { text: "组件参考", items: [{ text: "总览与覆盖约定", link: "/components/" }] },
-        ...componentGroups.map((group) => ({
+        ...applicationGroups.map((group) => ({
           text: groupLabels[group],
           collapsed: group !== "base",
           items: componentManifest
-            .filter((entry) => entry.group === group)
-            .map((entry) => ({ text: entry.title, link: `/components/${group}/${entry.id}` })),
+            .filter((entry) => entry.group === group || entry.relatedGroup === group)
+            .map((entry) => ({ text: entry.title, link: `/components/${entry.group}/${entry.id}` })),
         })),
       ],
       "/packages/": [
