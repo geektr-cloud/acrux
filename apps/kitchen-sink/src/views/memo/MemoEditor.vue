@@ -7,7 +7,7 @@ import { Switch } from "@geektr.cloud/acrux-ui/ui/switch";
 import { useMemoStore } from "@/stores/memos";
 import { useTypeStore } from "@/stores/types";
 import { Textarea } from "@geektr.cloud/acrux-ui/ui/textarea";
-import { MultiLineInput, JsonTextArea, Select } from "@geektr.cloud/acrux-ui/fields";
+import { MultiLineInput, TextArea, Select } from "@geektr.cloud/acrux-ui/fields";
 import { Link as LinkIcon } from "@lucide/vue";
 
 const props = defineProps<{ id: string | undefined }>();
@@ -89,9 +89,10 @@ const [types, typesStatus] = useAllTypes();
     </Field>
     <Field :data-invalid="issues.errors('metadata').length > 0">
       <FieldLabel for="metadata">元数据 (JSON)</FieldLabel>
-      <JsonTextArea
+      <TextArea
         id="metadata"
         v-model="form.metadata"
+        codec="json"
         @input="issues.ingore('metadata')"
         @update:invalid="issues.set('metadata', $event ? ['JSON 格式无效'] : [])"
       />

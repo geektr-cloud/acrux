@@ -3,8 +3,8 @@ import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { describe, expect, it } from "vitest";
 import * as fieldsExports from "./index";
-import { EntitySelect, JsonTextArea, Select, SerializedTextArea } from "./index";
-import type { SerializedTextCodec } from "./index";
+import { EntitySelect, Select, TextArea } from "./index";
+import type { TextAreaCodec } from "./index";
 
 const renderField = (component: Component, props: Record<string, unknown>) =>
   renderToString(
@@ -116,18 +116,28 @@ describe.each(compositeFields)("$name accessibility", (field) => {
   });
 });
 
-describe("JsonTextArea accessibility", () => {
-  it("renders the model JSON as the textarea value", async () => {
-    const html = await renderField(JsonTextArea, { modelValue: { enabled: true } });
+describe("TextArea accessibility", () => {
+  it("edits plain text by default", async () => {
+    const html = await renderField(TextArea, { modelValue: "plain text" });
+    const content = html.match(/<textarea[^>]*>([\s\S]*?)<\/textarea>/)?.[1];
+
+    expect(content).toBe("plain text");
+    expect(html).not.toContain("font-mono");
+  });
+
+  it("uses the built-in JSON codec", async () => {
+    const html = await renderField(TextArea, { modelValue: { enabled: true }, codec: "json" });
     const content = html.match(/<textarea[^>]*>([\s\S]*?)<\/textarea>/)?.[1];
 
     expect(content).toContain("&quot;enabled&quot;: true");
+    expect(html).toContain("font-mono");
   });
 
   it("keeps native attrs on the textarea and only describes existing errors", async () => {
-    const html = await renderField(JsonTextArea, {
+    const html = await renderField(TextArea, {
       id: "payload",
       modelValue: { enabled: true },
+      codec: "json",
       class: "consumer-json",
       "data-probe": "json-control",
       "aria-label": "JSON 配置",
@@ -135,7 +145,7 @@ describe("JsonTextArea accessibility", () => {
       "aria-invalid": "grammar",
       "aria-describedby": "json-help",
     });
-    const root = tagForSlot(html, "json-textarea");
+    const root = tagForSlot(html, "text-area");
     const control = tagForSlot(html, "textarea");
 
     expect(root).toContain("consumer-json");
@@ -145,12 +155,12 @@ describe("JsonTextArea accessibility", () => {
     expect(attribute(control, "aria-labelledby")).toBe("json-label");
     expect(attribute(control, "aria-invalid")).toBe("grammar");
     expect(attribute(control, "aria-describedby")).toBe("json-help");
-    expect(html).not.toContain('data-slot="json-textarea-error"');
+    expect(html).not.toContain('data-slot="text-area-error"');
     expect(html).not.toContain("payload-error");
   });
 });
 
-const numberListCodec: SerializedTextCodec<number[]> = {
+const numberListCodec: TextAreaCodec<number[]> = {
   format: (value) => value.join(", "),
   parse: (text) => {
     const values = text.split(",").map((part) => Number(part.trim()));
@@ -159,9 +169,9 @@ const numberListCodec: SerializedTextCodec<number[]> = {
   },
 };
 
-describe("SerializedTextArea accessibility", () => {
+describe("TextArea custom codec", () => {
   it("formats a typed model and forwards native attrs to the textarea", async () => {
-    const html = await renderField(SerializedTextArea as Component, {
+    const html = await renderField(TextArea as Component, {
       id: "numbers",
       modelValue: [1, 2, 3],
       codec: numberListCodec,
@@ -170,7 +180,7 @@ describe("SerializedTextArea accessibility", () => {
       "aria-label": "数字列表",
       "aria-describedby": "numbers-help",
     });
-    const root = tagForSlot(html, "serialized-textarea");
+    const root = tagForSlot(html, "text-area");
     const control = tagForSlot(html, "textarea");
     const content = html.match(/<textarea[^>]*>([\s\S]*?)<\/textarea>/)?.[1];
 
@@ -180,6 +190,6 @@ describe("SerializedTextArea accessibility", () => {
     expect(attribute(control, "data-probe")).toBe("serialized-control");
     expect(attribute(control, "aria-label")).toBe("数字列表");
     expect(attribute(control, "aria-describedby")).toBe("numbers-help");
-    expect(html).not.toContain('data-slot="serialized-textarea-error"');
+    expect(html).not.toContain('data-slot="text-area-error"');
   });
 });

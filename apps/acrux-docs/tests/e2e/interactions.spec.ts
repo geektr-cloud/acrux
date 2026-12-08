@@ -104,8 +104,23 @@ test("MultiLineInput 输入与删除按钮形成等高共享边界行", async ({
   expect(removeBox!.x).toBeCloseTo(inputBox!.x + inputBox!.width - 1, 0);
 });
 
-test("SerializedTextArea 保留有效草稿并响应真实外部更新", async ({ page }) => {
-  await page.goto("/components/fields/serialized-text-area");
+test("TextArea 支持纯文本、内置 JSON 和自定义 codec", async ({ page }) => {
+  await page.goto("/components/fields/text-area");
+
+  const plain = scenario(page, "dark", "plain");
+  const plainInput = plain.getByRole("textbox", { name: "纯文本内容", exact: true });
+  await expect(plainInput).toHaveValue("这是一段普通文本");
+  await plainInput.fill("直接写回纯文本");
+  await expect(plain.locator("output")).toHaveText("invalid=false；model=直接写回纯文本");
+
+  const json = scenario(page, "dark", "json");
+  const jsonInput = json.getByRole("textbox", { name: "JSON 配置", exact: true });
+  await jsonInput.fill("{");
+  await expect(json.locator("output")).toHaveText('invalid=true；model={"enabled":true,"retries":2}');
+  await expect(json.getByRole("alert")).toHaveText("JSON 格式无效");
+  await json.getByRole("button", { name: "载入外部 JSON" }).click();
+  await expect(jsonInput).toHaveValue('{\n  "enabled": false,\n  "retries": 3,\n  "regions": [\n    "local-a"\n  ]\n}');
+  await expect(json.getByRole("alert")).toHaveCount(0);
 
   const valid = scenario(page, "dark", "valid");
   const input = valid.getByRole("textbox", { name: "逗号分隔的数字", exact: true });

@@ -21,14 +21,7 @@ import {
   Token,
   UUID,
 } from "@geektr.cloud/acrux-ui/display";
-import {
-  ChoiceGroup,
-  ChoiceItem,
-  EntitySelect,
-  JsonTextArea,
-  MultiLineInput,
-  Select,
-} from "@geektr.cloud/acrux-ui/fields";
+import { ChoiceGroup, ChoiceItem, EntitySelect, MultiLineInput, Select, TextArea } from "@geektr.cloud/acrux-ui/fields";
 import { Button } from "@geektr.cloud/acrux-ui/ui/button";
 import { Card, CardContent } from "@geektr.cloud/acrux-ui/ui/card";
 import { Switch } from "@geektr.cloud/acrux-ui/ui/switch";
@@ -336,7 +329,7 @@ const { create: openCreate, update: openUpdate } = useFormModel(() => import("./
             </Field>
             <Field>
               <FieldLabel for="demo-json">JSON 编辑</FieldLabel>
-              <JsonTextArea id="demo-json" v-model="jsonValue" :disabled="fieldsDisabled" />
+              <TextArea id="demo-json" v-model="jsonValue" codec="json" :disabled="fieldsDisabled" />
             </Field>
           </div>
           <div class="grid gap-3 sm:grid-cols-2">

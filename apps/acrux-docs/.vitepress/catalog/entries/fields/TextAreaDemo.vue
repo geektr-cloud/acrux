@@ -1,14 +1,19 @@
 <script setup lang="ts">
 import { onMounted, ref, useId } from "vue";
-import { SerializedTextArea } from "@geektr.cloud/acrux-ui/fields";
-import type { SerializedTextCodec } from "@geektr.cloud/acrux-ui/fields";
+import { TextArea } from "@geektr.cloud/acrux-ui/fields";
+import type { TextAreaCodec } from "@geektr.cloud/acrux-ui/fields";
 import { Button } from "@geektr.cloud/acrux-ui/ui/button";
 
 const props = defineProps<{ scenario: string }>();
 const idPrefix = useId();
 const fieldId = (name: string) => `${idPrefix}-${name}`;
 
-const numberListCodec: SerializedTextCodec<number[]> = {
+const plainValue = ref("这是一段普通文本");
+const plainInvalid = ref(false);
+const jsonValue = ref<unknown>({ enabled: true, retries: 2 });
+const jsonInvalid = ref(false);
+
+const numberListCodec: TextAreaCodec<number[]> = {
   format: (value) => value.join(", "),
   parse: (text) => {
     if (!text.trim()) return [];
@@ -42,9 +47,34 @@ onMounted(() => {
 </script>
 
 <template>
-  <div v-if="props.scenario === 'valid'" class="flex flex-col gap-2">
+  <div v-if="props.scenario === 'plain'" class="flex flex-col gap-2">
+    <label :for="fieldId('plain')" class="text-xs font-medium">纯文本内容</label>
+    <TextArea :id="fieldId('plain')" v-model="plainValue" @update:invalid="plainInvalid = $event" />
+    <output aria-live="polite" class="text-xs text-muted-foreground">
+      invalid={{ plainInvalid }}；model={{ plainValue }}
+    </output>
+  </div>
+
+  <div v-else-if="props.scenario === 'json'" class="flex flex-col gap-2">
+    <label :for="fieldId('json')" class="text-xs font-medium">JSON 配置</label>
+    <TextArea :id="fieldId('json')" v-model="jsonValue" codec="json" @update:invalid="jsonInvalid = $event" />
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      class="w-fit"
+      @click="jsonValue = { enabled: false, retries: 3, regions: ['local-a'] }"
+    >
+      载入外部 JSON
+    </Button>
+    <output aria-live="polite" class="text-xs text-muted-foreground">
+      invalid={{ jsonInvalid }}；model={{ JSON.stringify(jsonValue) }}
+    </output>
+  </div>
+
+  <div v-else-if="props.scenario === 'valid'" class="flex flex-col gap-2">
     <label :for="fieldId('valid')" class="text-xs font-medium">逗号分隔的数字</label>
-    <SerializedTextArea
+    <TextArea
       :id="fieldId('valid')"
       v-model="validValue"
       :codec="numberListCodec"
@@ -61,7 +91,7 @@ onMounted(() => {
 
   <div v-else-if="props.scenario === 'invalid'" ref="invalidHost" class="flex flex-col gap-2">
     <label :for="fieldId('invalid')" class="text-xs font-medium">保留无效数字草稿</label>
-    <SerializedTextArea
+    <TextArea
       :id="fieldId('invalid')"
       v-model="invalidValue"
       :codec="numberListCodec"
@@ -75,7 +105,7 @@ onMounted(() => {
 
   <div v-else-if="props.scenario === 'external-update'" ref="externalHost" class="flex flex-col gap-2">
     <label :for="fieldId('external')" class="text-xs font-medium">外部值覆盖无效草稿</label>
-    <SerializedTextArea
+    <TextArea
       :id="fieldId('external')"
       v-model="externalValue"
       :codec="numberListCodec"
@@ -92,6 +122,6 @@ onMounted(() => {
 
   <div v-else-if="props.scenario === 'disabled'" class="flex flex-col gap-2">
     <label :for="fieldId('disabled')" class="text-xs font-medium">禁用数字列表</label>
-    <SerializedTextArea :id="fieldId('disabled')" v-model="disabledValue" :codec="numberListCodec" disabled />
+    <TextArea :id="fieldId('disabled')" v-model="disabledValue" :codec="numberListCodec" disabled />
   </div>
 </template>

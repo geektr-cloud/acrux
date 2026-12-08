@@ -50,8 +50,7 @@ export const componentManifest: ComponentManifestEntry[] = [
   entry("fields", "choice-group", "ChoiceGroup", "单选或多选组的受控值与组禁用。"),
   entry("fields", "choice-item", "ChoiceItem", "选项标签、描述、选中与独立禁用。"),
   entry("fields", "multi-line-input", "MultiLineInput", "可增删行并保持焦点的字符串数组输入。"),
-  entry("fields", "serialized-text-area", "SerializedTextArea", "注入 codec 的泛型序列化文本编辑。"),
-  entry("fields", "json-text-area", "JsonTextArea", "保留草稿并报告 JSON 合法性。"),
+  entry("fields", "text-area", "TextArea", "默认纯文本，支持内置 JSON 与自定义 codec。"),
   entry("fields", "entity-select", "EntitySelect", "带搜索、清理和异步状态的实体多选。"),
   entry("fields", "select", "Select", "可清除的单选下拉与加载、错误状态。"),
 

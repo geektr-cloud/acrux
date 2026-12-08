@@ -72,7 +72,7 @@
       "name": "fields",
       "type": "registry:component",
       "title": "Fields",
-      "description": "受控值编辑与选择组件组：ChoiceGroup/ChoiceItem 原生可见单选与多选、MultiLineInput 多行字符串、SerializedTextArea 泛型序列化文本域、JsonTextArea JSON preset、EntitySelect 实体多选、Select 单选下拉。",
+      "description": "受控值编辑与选择组件组：ChoiceGroup/ChoiceItem 原生可见单选与多选、MultiLineInput 多行字符串、TextArea 纯文本/JSON/泛型 codec、EntitySelect 实体多选、Select 单选下拉。",
       "dependencies": ["cn", "reka-ui", "@geektr.cloud/acrux-core", "@lucide/vue"],
       "registryDependencies": ["@acrux/base", "badge", "button", "input", "popover", "select", "skeleton", "textarea"],
       "files": [
@@ -83,9 +83,8 @@
         { "path": "src/components/acrux-ui/fields/fieldAccessibility.ts", "type": "registry:component" },
         { "path": "src/components/acrux-ui/fields/FieldError.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/fields/MultiLineInput.vue", "type": "registry:component" },
-        { "path": "src/components/acrux-ui/fields/serializedText.ts", "type": "registry:component" },
-        { "path": "src/components/acrux-ui/fields/SerializedTextArea.vue", "type": "registry:component" },
-        { "path": "src/components/acrux-ui/fields/JsonTextArea.vue", "type": "registry:component" },
+        { "path": "src/components/acrux-ui/fields/textArea.ts", "type": "registry:component" },
+        { "path": "src/components/acrux-ui/fields/TextArea.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/fields/EntitySelect.vue", "type": "registry:component" },
         { "path": "src/components/acrux-ui/fields/Select.vue", "type": "registry:component" }
       ]

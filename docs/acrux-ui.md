@@ -40,7 +40,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 | --------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `base`    | 跨组使用的小型行为原语。                                         | `Text`、`Icon`、`IconBtn`、`CopyBtn`、`VSeparator`                                                                   |
 | `display` | 数据呈现，以及复制、展开、下载、二维码等附属动作；不是严格只读。 | `DataView`、`Card`、`CopyTag`、`Link`、`Route`、`Pem`、`Token`、`UUID`、`QrBtn`、`CodeBlock`、`Disclosure`、`Notice` |
-| `fields`  | 受控值的编辑与选择。                                             | `ChoiceGroup`、`ChoiceItem`、`MultiLineInput`、`SerializedTextArea`、`JsonTextArea`、`EntitySelect`、`Select`                              |
+| `fields`  | 受控值的编辑与选择。                                             | `ChoiceGroup`、`ChoiceItem`、`MultiLineInput`、`TextArea`、`EntitySelect`、`Select`                              |
 | `page`    | 页面布局，以及 loading / error / empty / content 表达。          | `PageEntry`、`PageDetail`、`BackButton`                                                                              |
 | `actions` | 确认、删除、模态表单等多步操作流程。                             | `RemovalButton`、`ConfirmPopover` / `useConfirmPopover`、`useFormModel`                                              |
 
@@ -208,8 +208,8 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - `EntitySelect` 的“全选”把当前筛选结果追加为增量选择，不清除已选中的其他项。
 - stale 判断基于未过滤的完整 items，而不是筛选后的可见集合。
 - items 为空时显示空态，不渲染空下拉。
-- `SerializedTextArea<T>` 通过稳定的 `{ format, parse }` codec 编辑泛型值；只有解析成功才更新 model，无效草稿保留在本地，父级等值 clone 不打乱草稿排版，真正外部更新重新格式化并清除内部 invalid。
-- `JsonTextArea` 是 `SerializedTextArea<unknown>` 的 JSON preset；primitive `Textarea` 继续只处理字符串，不承担序列化。
+- `TextArea` 默认编辑字符串；`codec="json"` 使用内置 JSON codec，也可注入泛型 `{ format, parse }`。只有解析成功才更新 model，无效草稿保留在本地，父级等值 clone 不打乱草稿排版，真正外部更新重新格式化并清除内部 invalid。
+- primitive `Textarea` 继续只处理字符串，不承担序列化；fields `TextArea` 统一原纯文本、JSON 与自定义序列化场景，不再提供 SerializedTextArea / JsonTextArea 别名。
 
 ### 9.7 代码块、折叠与状态提示
 
