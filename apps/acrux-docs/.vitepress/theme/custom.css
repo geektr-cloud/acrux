@@ -160,16 +160,17 @@
 }
 
 .component-reference-key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
   margin-block-start: 8px;
   color: var(--vp-c-text-2);
-  font-size: 0.8125rem;
+  line-height: normal;
 }
 
-.component-reference-key code {
-  padding: 0 6px;
+.component-reference-key-separator {
+  margin-inline: 0.5em;
+}
+
+.component-reference-release {
+  font-size: 0.8125rem;
 }
 
 .component-reference-source {
@@ -249,8 +250,14 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+  margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.component-reference-scenario-nav li {
+  display: flex;
+  align-items: center;
 }
 
 .component-reference-scenario-nav li + li {

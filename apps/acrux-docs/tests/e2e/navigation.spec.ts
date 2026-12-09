@@ -105,6 +105,9 @@ test("参考页使用紧凑工具栏、稳定锚点和收紧的源码间距", as
   await expect(page.getByText("下表列出本页组件", { exact: false })).toHaveCount(0);
   await expect(page.getByText("以下代码直接读取本页", { exact: false })).toHaveCount(0);
   const link = page.getByRole("link", { name: "带背景框单选", exact: true });
+  await expect(page.locator(".component-reference-preview-toolbar")).toHaveCSS("height", "34px");
+  await expect(page.locator(".component-reference-scenario-nav ul")).toHaveCSS("margin-top", "0px");
+  await expect(page.locator(".component-reference-scenario-nav ul")).toHaveCSS("margin-bottom", "0px");
   await expect(page.locator(".component-reference-scenario-nav li + li").first()).toHaveCSS("margin-top", "0px");
   await expect(link).toHaveCSS("font-size", "12px");
   await expect(link).toHaveCSS("height", "24px");
@@ -175,11 +178,20 @@ test("组件页与普通文档保留锚点、行内代码间距和正文排版",
   await page.goto("/components/base/download-btn");
   await expect(page.locator("#params-title .header-anchor")).toHaveCSS("margin-left", /^-\d/);
   const referenceKey = page.locator(".component-reference-key code");
-  await expect(referenceKey).toHaveCSS("height", "28px");
-  await expect(referenceKey).toHaveCSS("padding-top", "0px");
-  await expect(referenceKey).toHaveCSS("padding-bottom", "0px");
-  await expect(referenceKey).toHaveCSS("padding-left", "6px");
-  await expect(referenceKey).toHaveCSS("padding-right", "6px");
+  await expect(referenceKey).toHaveCSS("display", "inline");
+  const normalCodeHeight = await page.evaluate(() => {
+    const probe = document.createElement("span");
+    const code = document.createElement("code");
+    probe.style.lineHeight = "normal";
+    code.textContent = "size probe";
+    probe.append(code);
+    document.querySelector(".vp-doc")?.append(probe);
+    const height = code.getBoundingClientRect().height;
+    probe.remove();
+    return height;
+  });
+  const keyHeight = await referenceKey.evaluate((element) => element.getBoundingClientRect().height);
+  expect(keyHeight).toBeCloseTo(normalCodeHeight, 2);
 
   await page.goto("/guide/");
   await expect(page.locator(".vp-doc h1")).toHaveCSS("font-size", "32px");

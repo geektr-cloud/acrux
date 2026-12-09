@@ -34,8 +34,8 @@ const source = computed(() => (codeMode.value === "npm" ? props.entry.source : r
   <p class="component-reference-summary">{{ entry.summary }}</p>
   <p class="component-reference-key">
     <code>{{ componentKey(descriptor.relatedGroup ?? descriptor.group, descriptor.id) }}</code>
-    <span aria-hidden="true">·</span>
-    发布线 {{ acruxUiReleaseLine }}
+    <span class="component-reference-key-separator" aria-hidden="true">·</span>
+    <span class="component-reference-release">发布线 {{ acruxUiReleaseLine }}</span>
   </p>
 
   <section class="component-reference-section" aria-labelledby="reference-states">
