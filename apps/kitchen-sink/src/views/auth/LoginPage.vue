@@ -1,15 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import {
-  AuthLogin,
-  PasskeyRequestError,
-  sanitizeNext,
-  supportsPasskeys,
-  type AuthLoginProvider,
-  type AuthLoginSubmitPayload,
-} from "@geektr.cloud/acrux-auth";
+import { PasskeyRequestError, sanitizeNext, supportsPasskeys } from "@geektr.cloud/acrux-auth";
 import { useAuthStore, AuthLoginError, type AuthProviderInfo } from "@/stores/auth";
+import { AuthLogin, type AuthLoginProvider, type AuthLoginSubmitPayload } from "@geektr.cloud/acrux-ui/auth";
 import { Text } from "@geektr.cloud/acrux-ui/base";
 import { Button } from "@geektr.cloud/acrux-ui/ui/button";
 

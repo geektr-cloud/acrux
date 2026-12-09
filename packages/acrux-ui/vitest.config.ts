@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [vue()],
   test: {
-    environment: "node",
+    environment: "./src/testing/clientNodeEnvironment.ts",
     include: ["src/**/*.test.ts"],
   },
 });

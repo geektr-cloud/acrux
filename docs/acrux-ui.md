@@ -34,15 +34,15 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 
 ## 3. 五组职责
 
-五组保留，一组对应一个 registry item。
+五组保留，一组对应一个 registry item。独立 `auth/` 承载认证 UI，使用单独 item，不计入五组，也不改变根入口的五组语义。
 
 | 组        | 目标职责                                                         | 目标归属示例                                                                                                         |
 | --------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `base`    | 跨组使用的小型行为原语。                                         | `Text`、`Icon`、`IconBtn`、`CopyBtn`                                                                                |
+| `base`    | 跨组使用的小型行为原语。                                         | `Text`、`Icon`、`IconBtn`、`CopyBtn`                                                                                 |
 | `display` | 数据呈现，以及复制、展开、下载、二维码等附属动作；不是严格只读。 | `DataView`、`Card`、`CopyTag`、`Link`、`Route`、`Pem`、`Token`、`UUID`、`QrBtn`、`CodeBlock`、`Disclosure`、`Notice` |
-| `fields`  | 受控值的编辑与选择。                                             | `ChoiceGroup`、`ChoiceItem`、`MultiLineInput`、`TextArea`、`EntitySelect`、`Select`                              |
-| `page`    | 页面布局，以及 loading / error / empty / content 表达。          | `PageEntry`、`PageDetail`、`BackBtn`                                                                              |
-| `actions` | 确认、删除、模态表单等多步操作流程。                             | `RemovalBtn`、`ConfirmPopover` / `useConfirmPopover`、`useFormModel`                                              |
+| `fields`  | 受控值的编辑与选择。                                             | `ChoiceGroup`、`ChoiceItem`、`MultiLineInput`、`TextArea`、`EntitySelect`、`Select`                                  |
+| `page`    | 页面布局，以及 loading / error / empty / content 表达。          | `PageEntry`、`PageDetail`、`BackBtn`                                                                                 |
+| `actions` | 确认、删除、模态表单等多步操作流程。                             | `RemovalBtn`、`ConfirmPopover` / `useConfirmPopover`、`useFormModel`                                                 |
 
 目标归属是规范状态，不代表迁移已经完成。未完成前，当前源码归属以 manifest 与实际文件为准。
 
@@ -51,7 +51,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 - 复用审查以删除后复杂度是否重新出现为准，而不是以代码行数为准。`CopyTag` 保留“可复制标签”的公共语义，内部统一委托私有 `ValueDisplay`，不维护第二份 raw/Badge、空态和复制布局。
 - `ui/alert` 只提供结构原语；`Notice` 额外提供四种 tone、图标、role 策略、filled 和文档流 actions，二者保留。`fields/Select` 提供泛型 items、异步状态、清除与字段无障碍，`ui/select` 保留自由组合原语，二者不合并。
 - 纯固定 props 的 preset 不单独占公共 API。原 `VSeparator` 已删除，调用点直接使用 `ui/separator` 的 `as="span" orientation="vertical" class="mx-1"`；`IconBtn` 等虽薄但统一交互策略的模块仍保留。
-- 文档 sidebar 与页首显示路径用 `relatedGroup` 把 primitive 分流到五组应用职责；`group="primitives"` 仍决定技术层、真实路由与单项安装命令。分类元数据不改变 npm `ui/<primitive>` 入口或 registry 依赖，也不要求合并具有不同职责的两层组件。
+- 文档 sidebar 与页首显示路径用 `relatedGroup` 把 primitive 分流到五组应用职责；`group="primitives"` 仍决定技术层、真实路由与单项安装命令。分类元数据不改变内部 workspace 的 `ui/<primitive>` 入口或 registry 依赖，也不要求合并具有不同职责的两层组件。
 
 ## 4. 视觉
 
@@ -291,7 +291,7 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 其他约定：
 
 - 保留 `Pem`、`Token`、`UUID`；不为了凑数强塞 Memo 专用组件。
-- 纯 Web dogfood 采用 acrux-docs 的 Component reference / State Matrix，通过 `@geektr.cloud/acrux-ui` 使用权威源：覆盖五组与 primitive，包含 `Pem`、`Token`、`UUID` 和 loading / error / empty 等关键状态，并配套浏览器交互与可访问性测试。
+- 纯 Web dogfood 采用 acrux-docs 的 Component reference / State Matrix，通过私有 workspace 的 `@geektr.cloud/acrux-ui` 使用权威源：覆盖五组、独立 auth 模块与 primitive，包含 `Pem`、`Token`、`UUID` 和 loading / error / empty 等关键状态，并配套浏览器交互与可访问性测试。
 - kitchen-sink 只保留真实业务与后端集成 dogfood，不再维护静态组件展示页；dogfood 不要求全部组件进入主业务流程。
 - `FormShell` 由 `MemoEditor`、`TypeEditor`、`AttachmentEditor` 验证真实提交集成，由 acrux-docs 的 FormShell / useFormModel 示例覆盖纯 Web 状态。
 - 不无验证地增加预备组件。
@@ -307,13 +307,14 @@ acrux-ui 是面向**数据密集型后台与开发工具**的 Vue 应用组件�
 
 ## 16. 包、registry 与宿主责任
 
-- 同一份源码通过 public source-only 包 `@geektr.cloud/acrux-ui` 与 shadcn-vue registry 双分发，不维护第二份组件副本。
-- 按五组源码发布，一组一个 registry item，不拆单文件 item。包内相对路径与标准兄弟物理布局是 registry 契约，不能用宿主 alias 替代。
+- 同一份源码只通过 shadcn-vue registry 对外分发，不维护第二份组件副本，也不发布 npm UI 包。`packages/acrux-ui` 保留为私有 workspace 模块，供内部 dogfood、测试和 registry 构建。
+- 按五组源码发布，一组一个 registry item；独立 auth 模块单独一项，不拆单文件 item。包内相对路径与标准兄弟物理布局是 registry 契约，不能用宿主 alias 替代。
+- registry 不附带认证协议、session、WebAuthn/OpenPGP 验签、实体路由或数据库实现；跨模块共享类型和 transport/helper 继续由 npm 非 UI 包提供。
 - 不强制 `cssVars`、字体或全局 CSS。组件包不拥有主题；`components.json` 只让 shadcn CLI 定位包内组件与 kitchen-sink 的唯一主题 CSS。
 - 应用拥有主题、字体与明暗策略；组件只依赖语义 token，不拥有色值。
 - 应用负责提供 `background`、`foreground`、`muted`、`border`、`primary`、`info`、`success`、`warning`、`destructive` 等 token；缺少这些 token 时组件不保证正确显示。状态 token 需有明暗值与对应 `--color-*` Tailwind 映射。直接消费 workspace 源码时，宿主 Tailwind CSS 必须用 `@source` 扫描 `packages/acrux-ui/src`。
 - 使用路由组件的宿主负责安装、注册 vue-router；使用模态组件的宿主负责安装、注册 vue-final-modal 并引入其样式。
-- manifest 的描述、直接依赖、`registryDependencies` 与文件列表必须与源码一致；改源时同步 manifest。
+- manifest 的描述、直接依赖、`registryDependencies`、`meta.acruxVersion` 与文件列表必须与源码一致；改源时同步 manifest。所有 `@geektr.cloud/*` 依赖统一使用对应 minor range，构建时执行校验。
 
 ## 17. 文档职责
 

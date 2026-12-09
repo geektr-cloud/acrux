@@ -1,6 +1,6 @@
 # 鉴权抽成 source-only `@geektr.cloud/acrux-auth`，协议层用 openid-client
 
-**Status**: accepted
+**Status**: accepted; UI 分发由 [0015](0015-registry-only-ui.md) 修订
 
 ## 背景
 

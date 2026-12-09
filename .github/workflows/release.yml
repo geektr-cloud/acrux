@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Version shared by all five Acrux packages (for example, 0.1.0)
+        description: Version shared by the four non-UI Acrux packages (for example, 0.1.0)
         required: true
         type: string
 
@@ -46,7 +46,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]
-          for dir in packages/acrux packages/acrux-server packages/acrux-ui packages/acrux-auth packages/eslint-config; do
+          for dir in packages/acrux packages/acrux-server packages/acrux-auth packages/eslint-config; do
             actual=$(node -p "require('./$dir/package.json').version")
             [[ "$actual" == "$VERSION" ]] || {
               echo "$dir has version $actual; expected $VERSION" >&2
@@ -64,7 +64,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/acrux-release"
-          for dir in packages/acrux packages/acrux-server packages/acrux-ui packages/acrux-auth packages/eslint-config; do
+          for dir in packages/acrux packages/acrux-server packages/acrux-auth packages/eslint-config; do
             pnpm --dir "$dir" pack --pack-destination "$RUNNER_TEMP/acrux-release"
           done
 
@@ -72,7 +72,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for dir in packages/acrux packages/acrux-server packages/acrux-ui packages/acrux-auth packages/eslint-config; do
+          for dir in packages/acrux packages/acrux-server packages/acrux-auth packages/eslint-config; do
             name=$(node -p "require('./$dir/package.json').name")
             tarball="$RUNNER_TEMP/acrux-release/$(echo "${name#@}" | tr '/' '-')-$VERSION.tgz"
             [[ -f "$tarball" ]] || {

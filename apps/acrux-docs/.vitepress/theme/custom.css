@@ -190,9 +190,7 @@
 }
 
 .component-reference-preview-controls,
-.component-reference-preview-controls > div,
-.component-reference-code-controls,
-.component-reference-code-controls > div {
+.component-reference-preview-controls > div {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -204,16 +202,8 @@
   font-size: 12px;
 }
 
-.component-reference-preview-controls > div,
-.component-reference-code-controls > div {
+.component-reference-preview-controls > div {
   gap: 4px;
-}
-
-.component-reference-code-controls {
-  justify-content: flex-end;
-  margin-block: 16px;
-  color: var(--vp-c-text-2);
-  font-size: 12px;
 }
 
 .component-reference-theme-label {
@@ -399,10 +389,6 @@
 
   .component-reference-preview-controls {
     align-items: flex-start;
-  }
-
-  .component-reference-code-controls {
-    justify-content: flex-start;
   }
 
   .acrux-preview {

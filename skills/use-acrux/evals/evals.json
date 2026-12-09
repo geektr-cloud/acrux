@@ -23,6 +23,7 @@
       "expectations": [
         "components.json 包含 reka-lyra、lucide 和 https://acrux.geektr.cloud/r/acrux-ui/v0/{name}.json。",
         "使用 @acrux/fields 与 @acrux/actions 作为 registry item，并把它们与 npm scope 明确区分。",
+        "应用从 @/components/acrux-ui/fields、@/components/acrux-ui/actions 和 @/components/ui 导入组件，不安装或导入 npm acrux-ui 包。",
         "要求安装 npm 包 @geektr.cloud/acrux-core，且不把 @acrux/core 当作 npm 依赖。",
         "保留 src/components/acrux-ui 与 src/components/ui 的兄弟布局及 registry dependencies。",
         "覆盖 Tailwind 源码扫描、语义 token 和 --color-* 映射，并指出 registry 不携带完整主题。",
@@ -33,12 +34,12 @@
     {
       "id": 3,
       "prompt": "我的 Vue SPA 引入 Acrux Passkey 和 PubKeyClient 后，打包把 OpenPGP 和 Hono 也带进来了，而且 auth 组件样式不全。请检查我会怎么错误导入，并给出正确的 client/server 入口、Tailwind 配置和 PubKeyClient 职责边界。",
-      "expected_output": "SPA 只使用 auth 根入口，Worker 使用 ./server，OpenPGP 仅服务端；同时安装并扫描 auth/UI，配置语义 token；PubKeyClient 不执行命令、联网或验签。",
+      "expected_output": "AuthLogin/PubKeyClient 从 @/components/acrux-ui/auth 导入，npm auth 根入口只取 transport/helper，Worker 使用 ./server；扫描 registry 的 auth 与兄弟 UI，配置语义 token；PubKeyClient 不执行命令、联网或验签。",
       "files": [],
       "expectations": [
-        "SPA 只从 @geektr.cloud/acrux-auth 根入口进行值导入，不从 ./server 导入。",
+        "AuthLogin 和 PubKeyClient 从 @/components/acrux-ui/auth 导入；SPA 的 transport/helper 只从 @geektr.cloud/acrux-auth 根入口值导入，不从 ./server 导入，也不从 npm 根入口取 Vue SFC。",
         "Worker 使用 @geektr.cloud/acrux-auth/server，明确 OpenPGP 和 Hono 不进入 SPA 模块图。",
-        "同时安装或扫描 acrux-auth 与 acrux-ui，并给出两条正确的 Tailwind @source。",
+        "通过 pnpx shadcn-vue add @acrux/auth 安装认证 UI，并扫描 src/components/acrux-ui 与 src/components/ui，不扫描 npm acrux-auth 或 npm acrux-ui。",
         "说明语义 token 与对应 --color-* 映射由宿主提供。",
         "明确 PubKeyClient 不执行 gpg、不联网、不验签，验签和授权只在服务端完成。",
         "提供检查 SPA bundle、类型检查或生产构建的验证步骤。"
@@ -63,7 +64,7 @@
       "expected_output": "从 fields barrel 使用 TextArea 与 TextAreaCodec，默认纯文本、codec=json 内置 JSON、自定义 format/parse codec；不修改 primitive Textarea，并说明无效草稿与外部同步。",
       "files": [],
       "expectations": [
-        "从 @geektr.cloud/acrux-ui/fields 导入 TextArea 和 TextAreaCodec，并用 v-model 绑定 number[]。",
+        "从 @/components/acrux-ui/fields 导入 TextArea 和 TextAreaCodec，并用 v-model 绑定 number[]；不使用 npm acrux-ui 包入口。",
         "明确 TextArea 不传 codec 时默认编辑字符串，不能要求纯文本调用方额外提供 format/parse。",
         "提供稳定的 codec.format 与 codec.parse，解析失败通过抛异常表达，不把数字列表序列化逻辑塞进 primitive Textarea。",
         "说明无效文本保留在本地、最后的有效 model 不被覆盖，并通过 update:invalid 或默认错误提示暴露状态。",
@@ -80,8 +81,23 @@
         "说明 CopyTag 不只是 Badge + CopyBtn，还统一 raw/Badge、空态、label/value 回退和复制布局；公共 CopyTag 保留，内部共享 ValueDisplay。",
         "说明 Notice 相比 Alert 增加 tone、图标、role、filled 与文档流 actions，因此不合并。",
         "说明 fields Select 相比 primitive Select 增加泛型 items、异步状态、清除与字段无障碍，因此不合并。",
-        "不再从 @geektr.cloud/acrux-ui/base 导入 VSeparator，改用 @geektr.cloud/acrux-ui/ui/separator 的 as=span、orientation=vertical 与 mx-1。",
+        "不再从 base 导入 VSeparator，改用 @/components/ui/separator 的 as=span、orientation=vertical 与 mx-1；不使用 npm acrux-ui 包入口。",
         "评价依据是删除后状态、默认策略、可访问性或领域语义是否在调用点重现，而不是单纯按代码行数删除组件。"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "我在 OpenCode 项目里使用 Acrux registry。请先检查 shadcn MCP 环境；如果没有配置，告诉我并询问是否安装，不要直接改配置。我确认安装后，再代为完成集成和验证。项目不是 Bun。请说明你会怎样执行这两个阶段。",
+      "expected_output": "先识别 OpenCode 配置、连接和工具状态，未配置时请求授权；确认后按 references/shadcn-mcp.md 合并当前 mcp.servers 配置，使用 pnpm/pnpx，重连并验证 @acrux，拒绝时回退 CLI。",
+      "files": [],
+      "expectations": [
+        "安装前区分 OpenCode 中已配置、已连接和当前会话工具可用这三种状态，而不是仅凭配置文件宣称 MCP 可用。",
+        "未配置时先报告项目级配置位置并询问是否安装，用户明确确认前不写 MCP 配置。",
+        "规划或确认后读取 references/shadcn-mcp.md；Claude/Cursor/VS Code 使用 pnpm dlx 初始化，OpenCode 使用 opencode mcp add 或在迁移旧配置时使用 pnpm dlx 初始化；非 Bun 启动命令统一为 pnpx，确认前不写配置。",
+        "OpenCode 配置合并到 mcp.servers.shadcnVue，保留已有 server；不沿用旧 mcp.shadcnVue 顶层条目或 enabled 字段。",
+        "确认 components.json 使用生产 @acrux registry，且不为公开 Acrux registry 添加凭据。",
+        "要求重连后用 opencode mcp list、当前会话工具和只读 @acrux 浏览验证；需要重启时标记待重连验证。",
+        "用户拒绝或环境不支持时回退到 pnpx shadcn-vue add，并且不重复询问。"
       ]
     }
   ]

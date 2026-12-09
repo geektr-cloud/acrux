@@ -68,6 +68,9 @@ export const componentManifest: ComponentManifestEntry[] = [
   entry("actions", "form-model", "useFormModel", "异步表单模态的创建、编辑与重试。"),
   entry("actions", "stepper", "Stepper", "有门禁、可返回且焦点明确的多步流程。"),
 
+  entry("auth", "auth-login", "AuthLogin", "用户名密码登录、第三方入口与可组合认证界面。"),
+  entry("auth", "pubkey-client", "PubKeyClient", "公钥选择、本地签名命令与 detached armor 签名提交。"),
+
   primitiveEntry("alert", "Alert", "基础提示及标题、正文和操作布局。", "display"),
   primitiveEntry("badge", "Badge", "标签的全部语义变体。", "display"),
   primitiveEntry("button", "Button", "按钮变体、尺寸、禁用与 asChild。", "base"),
@@ -99,5 +102,6 @@ export const groupLabels: Record<ComponentGroup, string> = {
   fields: "Fields · 值编辑与选择",
   page: "Page · 页面布局与四态",
   actions: "Actions · 多步流程",
+  auth: "Auth · 认证界面",
   primitives: "Primitives · 基础原语",
 };

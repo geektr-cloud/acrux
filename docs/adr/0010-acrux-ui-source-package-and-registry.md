@@ -1,6 +1,6 @@
 # acrux-ui 唯一源码包与 registry 双分发
 
-**Status**: accepted
+**Status**: superseded by [0015](0015-registry-only-ui.md)
 
 **Supersedes**: [0003](0003-source-registry-from-kitchen-sink.md)
 

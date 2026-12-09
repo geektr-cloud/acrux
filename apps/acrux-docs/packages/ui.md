@@ -1,35 +1,36 @@
-# @geektr.cloud/acrux-ui
+# Acrux UI 源码与 Registry
 
-本参考面向需要查找 Acrux UI 公共入口和组件边界的 Vue 开发者。你可以在这里选择组 barrel 或基础原语入口，并跳转到每个组件的完整契约。本页不展开安装步骤；npm 与 registry 的安装和宿主配置见[安装指南](/packages/registry)。
+本参考面向需要查找 Acrux UI 公共导入路径和组件边界的 Vue 开发者。你可以在这里选择应用组件组或基础原语，并跳转到每个组件的完整契约。本页不展开安装步骤；registry 安装和宿主配置见[安装指南](/packages/registry)。
 
-`@geektr.cloud/acrux-ui` 是 source-only Vue 组件包，同时作为 shadcn-vue registry 的权威源。五组应用组件位于基础原语与业务视图之间，提供紧凑布局、可访问交互，以及加载、错误和空态等应用模式。
+`packages/acrux-ui` 是唯一内部源码与 workspace 模块，所有 Vue SFC 都通过 shadcn-vue registry 分发。五组应用组件位于基础原语与业务视图之间，提供紧凑布局、可访问交互，以及加载、错误和空态等应用模式；独立 `auth` item 分发认证 UI，不属于五组。
 
-## 包入口
+## 公共导入路径
 
-下表列出包的公共 exports：
+安装 registry item 后，从下表列出的本地 barrel 导入：
 
-| 入口                             | 内容                              |
-| -------------------------------- | --------------------------------- |
-| `@geektr.cloud/acrux-ui`         | 重新导出五组应用组件。            |
-| `@geektr.cloud/acrux-ui/base`    | 跨组行为原语与附属动作。          |
-| `@geektr.cloud/acrux-ui/display` | 数据呈现与异步视图边界。          |
-| `@geektr.cloud/acrux-ui/fields`  | 受控值编辑与选择。                |
-| `@geektr.cloud/acrux-ui/page`    | 页面布局与状态外壳。              |
-| `@geektr.cloud/acrux-ui/actions` | 确认、删除、模态表单与多步流程。  |
-| `@geektr.cloud/acrux-ui/ui/*`    | 指定 shadcn-vue 基础原语 family。 |
+| 入口                            | 内容                              |
+| ------------------------------- | --------------------------------- |
+| `@/components/acrux-ui/base`    | 跨组行为原语与附属动作。          |
+| `@/components/acrux-ui/display` | 数据呈现与异步视图边界。          |
+| `@/components/acrux-ui/fields`  | 受控值编辑与选择。                |
+| `@/components/acrux-ui/page`    | 页面布局与状态外壳。              |
+| `@/components/acrux-ui/actions` | 确认、删除、模态表单与多步流程。  |
+| `@/components/acrux-ui/auth`    | 登录与 OpenPGP 签名引导 UI。      |
+| `@/components/ui/<primitive>`   | 指定 shadcn-vue 基础原语 family。 |
 
 优先从具体组或 primitive 入口导入。以下示例展示公共入口形式：
 
 ```ts
-import { Text } from "@geektr.cloud/acrux-ui/base";
-import { CodeBlock, defineAsyncView, registerCodeLanguage } from "@geektr.cloud/acrux-ui/display";
-import { Select } from "@geektr.cloud/acrux-ui/fields";
-import { PageEntry } from "@geektr.cloud/acrux-ui/page";
-import { RemovalBtn } from "@geektr.cloud/acrux-ui/actions";
-import { Button } from "@geektr.cloud/acrux-ui/ui/button";
+import { Text } from "@/components/acrux-ui/base";
+import { CodeBlock, defineAsyncView, registerCodeLanguage } from "@/components/acrux-ui/display";
+import { Select } from "@/components/acrux-ui/fields";
+import { PageEntry } from "@/components/acrux-ui/page";
+import { RemovalBtn } from "@/components/acrux-ui/actions";
+import { AuthLogin } from "@/components/acrux-ui/auth";
+import { Button } from "@/components/ui/button";
 ```
 
-`./ui/*` 指向各 primitive 目录的 `index.ts`，不是单个 SFC 的通配导出。只有显式 barrel 暴露的名称才属于公共 API。
+`@/components/ui/<primitive>` 指向各 primitive 目录的 `index.ts`，不是单个 SFC 的通配导出。只有显式 barrel 暴露的名称才属于公共 API。
 
 ## 应用组件组
 
@@ -117,7 +118,9 @@ Acrux UI 使用语义 token、方角和单一紧凑密度，不提供多套密�
 
 ## Registry 同源关系
 
-registry 的五个 item 与五个应用组件组一一对应。`packages/acrux-ui/src/components/acrux-ui/**` 和相邻的 `src/components/ui/**` 是唯一权威源；`packages/acrux-ui/registries/acrux-ui.json` 声明每个 item 的文件、npm 依赖和 registry 依赖。
+registry 的 `base`、`display`、`fields`、`page`、`actions` 与五个应用组件组一一对应，独立 `auth` item 对应认证 UI。`packages/acrux-ui/src/components/acrux-ui/**` 和相邻的 `src/components/ui/**` 是唯一权威源；`packages/acrux-ui/registries/acrux-ui.json` 声明每个 item 的文件、npm 依赖和 registry 依赖。
+
+`auth` item 只包含认证 Vue SFC 与 UI 辅助源码，不携带后端实现。认证协议、session、Passkey/OpenPGP、浏览器 transport/helper 和共享类型由 npm 模块 `@geektr.cloud/acrux-auth` 提供。
 
 `acrux-docs` 是 registry host。构建时先检查组件库存，再生成 JSON 到 `public/r/acrux-ui/v0/`，最后构建 VitePress 站点。生产端点采用以下形式：
 
@@ -125,19 +128,20 @@ registry 的五个 item 与五个应用组件组一一对应。`packages/acrux-u
 https://acrux.geektr.cloud/r/acrux-ui/v0/{name}.json
 ```
 
-`{name}` 是 shadcn-vue 配置使用的 item 占位符，取值为 `base`、`display`、`fields`、`page` 或 `actions`。
+`{name}` 是 shadcn-vue 配置使用的 item 占位符，取值为 `base`、`display`、`fields`、`page`、`actions` 或 `auth`。
 
 ### Registry 依赖清单
 
-manifest 为五个 item 声明了以下直接依赖。安装时由 shadcn-vue 写入消费端；组件运行时不会从 registry 拉取源码：
+manifest 为六个 item 声明了以下直接依赖。安装时由 shadcn-vue 写入消费端；组件运行时不会从 registry 拉取源码：
 
-- `base`：npm 依赖为 `cn`、`reka-ui`、`class-variance-authority`、`@lucide/vue`；registry 依赖为 `button`、`separator`。
-- `display`：npm 依赖为 `cn`、`date-fns`、`qrcode`、`@types/qrcode`、`vue-final-modal`、`vue-router`、`@lucide/vue`、`@vueuse/core`、`reka-ui`、`shiki`；registry 依赖为 `@acrux/base`、`alert`、`badge`、`button`、`card`、`collapsible`、`spinner`。
-- `fields`：npm 依赖为 `cn`、`reka-ui`、`@geektr.cloud/acrux-core`、`@lucide/vue`；registry 依赖为 `@acrux/base`、`badge`、`button`、`input`、`popover`、`select`、`skeleton`、`textarea`。
+- `base`：npm 依赖为 `cn`、`reka-ui`、`class-variance-authority`、`@lucide/vue`；registry 依赖为 `button`。
+- `display`：npm 依赖为 `cn`、`date-fns`、`qrcode`、`@types/qrcode`、`vue-final-modal`、`vue-router`、`@lucide/vue`、`@vueuse/core`、`reka-ui`、`shiki`；registry 依赖为 `@acrux/base`、`alert`、`badge`、`button`、`card`、`collapsible`、`separator`、`spinner`。
+- `fields`：npm 依赖为 `cn`、`reka-ui`、`@geektr.cloud/acrux-core@^0.4.0`、`@lucide/vue`；registry 依赖为 `@acrux/base`、`badge`、`button`、`input`、`popover`、`select`、`skeleton`、`textarea`。
 - `page`：npm 依赖为 `cn`、`vue-router`、`@lucide/vue`；registry 依赖为 `@acrux/base`、`button`、`empty`、`skeleton`。
-- `actions`：npm 依赖为 `cn`、`reka-ui`、`@geektr.cloud/acrux-core`、`vue-final-modal`、`@lucide/vue`；registry 依赖为 `@acrux/base`、`@acrux/display`、`button`、`card`、`field`、`popover`、`spinner`。
+- `actions`：npm 依赖为 `cn`、`reka-ui`、`@geektr.cloud/acrux-core@^0.4.0`、`vue-final-modal`、`@lucide/vue`；registry 依赖为 `@acrux/base`、`@acrux/display`、`button`、`card`、`field`、`popover`、`spinner`。
+- `auth`：npm 依赖为 `@geektr.cloud/acrux-auth@^0.4.0`；registry 依赖为 `@acrux/base`、`@acrux/display`、`@acrux/fields`、`@acrux/actions`、`button`、`card`、`input`、`label`、`textarea`。
 
-Fields 与 Actions 的 `@geektr.cloud/acrux-core` 必须从 npm 解析。registry manifest 不使用 `workspace:` 或 `file:` 依赖。
+Fields 与 Actions 的 `@geektr.cloud/acrux-core`、Auth 的 `@geektr.cloud/acrux-auth` 必须从 npm 解析。所有 `@geektr.cloud/*` 依赖都在 manifest 中携带对应 minor range，例如 `^0.4.0`；registry manifest 不使用 `workspace:` 或 `file:` 依赖。
 
 ## 下一步
 

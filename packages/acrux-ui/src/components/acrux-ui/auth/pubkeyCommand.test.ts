@@ -7,7 +7,7 @@ import {
   normalizeFingerprint,
   powershellEscape,
   shellEscape,
-} from "./pubkey-client";
+} from "./pubkeyCommand";
 
 const FINGERPRINT = "ABCD1234EF567890ABCD1234EF567890ABCD1234";
 const SUFFIX = `| gpg --local-user '${FINGERPRINT}' --detach-sign --armor`;

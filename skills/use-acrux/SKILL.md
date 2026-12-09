@@ -1,6 +1,6 @@
 ---
 name: use-acrux
-description: 仅用于在外部 Vue、Hono 或 Cloudflare Workers 宿主项目中消费、安装、集成和排查 Acrux。用户提到 @geektr.cloud/acrux-core/server/ui/auth/eslint-config、@acrux/base/display/fields/page/actions，或相关 TypeScript/Vue SFC 编译、Tailwind、registry、认证导入问题时，应主动使用。覆盖 npm source-only 包、shadcn-vue registry 和 auth client/server 边界。任务若要求修改 Acrux 仓库源码、升级或发布这些包、运行 release workflow 或部署其 apps，不要调用本技能，改用仓库 AGENTS.md 与 RELEASING.md。
+description: 仅用于在外部 Vue、Hono 或 Cloudflare Workers 宿主项目中消费、安装、集成和排查 Acrux。凡任务涉及 @geektr.cloud/acrux-core/server/auth/eslint-config 的 npm 接入，或 @acrux/base/display/fields/page/actions/auth 的 registry 接入，包括 TypeScript/Vue SFC 编译、Tailwind、shadcn MCP、认证 client/server 边界，都应主动使用。覆盖非 UI source-only npm 包、全部 Vue UI 的 registry 源码和可选 shadcn MCP。若位于 Acrux monorepo，或要求修改 Acrux 源码、版本、发布、release workflow 或部署其 apps，绝不调用，改用 AGENTS.md 与 RELEASING.md。
 ---
 
 # 使用 Acrux
@@ -9,11 +9,11 @@ description: 仅用于在外部 Vue、Hono 或 Cloudflare Workers 宿主项目�
 
 ## 1. 选择消费方式
 
-| 需求                                 | 选择                                           |
-| ------------------------------------ | ---------------------------------------------- |
-| 版本化依赖、集合/服务端/认证能力     | 从 npm 安装 `@geektr.cloud/acrux-*`            |
-| 可编辑的 acrux-ui 组件源码副本       | 用 shadcn-vue 安装 `@acrux/<group>`            |
-| AuthLogin、Passkey、OpenPGP、session | 只使用 npm 的 acrux-auth；registry 不分发 auth |
+| 需求                                            | 选择                                |
+| ----------------------------------------------- | ----------------------------------- |
+| 版本化集合、服务端、认证协议与 transport/helper | 从 npm 安装 `@geektr.cloud/acrux-*` |
+| 可编辑的 Vue UI，包括 AuthLogin / PubKeyClient  | 用 shadcn-vue 安装 `@acrux/<item>`  |
+| 跨 module 共享 DTO 与纯类型                     | 使用 npm 包的独立类型子路径         |
 
 `@geektr.cloud` 是 npm scope；`@acrux` 只是 shadcn registry namespace。不要按同一个名字替换它们。
 
@@ -32,7 +32,7 @@ npm 包由宿主 bundler 编译，编辑依赖应通过升级版本完成。regi
 
 ## 3. 准备 source-only 工具链
 
-core、server、UI、auth 直接发布 TypeScript 源码；UI/auth 还包含 Vue SFC。宿主需要：
+core、server、auth 直接发布 TypeScript 源码，不发布 Vue SFC；registry 写入宿主的全部 UI 副本包含 TypeScript 与 Vue SFC。宿主需要：
 
 - ESM 与 TypeScript 感知的 bundler，例如 Vite。
 - UI/auth 的 Vue SFC 编译插件与相应类型检查。
@@ -41,19 +41,18 @@ core、server、UI、auth 直接发布 TypeScript 源码；UI/auth 还包含 Vue
 
 acrux-eslint-config 是例外：它发布 JS 与 `.d.ts`，不要求宿主编译 TypeScript。
 
-## 4. 安装五个 npm 包
+## 4. 安装 npm 包
 
 按能力安装，不要把所有包无差别塞进每个项目。除 Bun 项目使用 `bun` / `bunx` 外，命令一律使用 `pnpm` / `pnpx`，不要混用 `npx` 或 `npm exec`：
 
 ```sh
 pnpm add @geektr.cloud/acrux-core
 pnpm add @geektr.cloud/acrux-server
-pnpm add @geektr.cloud/acrux-ui
-pnpm add @geektr.cloud/acrux-auth @geektr.cloud/acrux-ui
+pnpm add @geektr.cloud/acrux-auth
 pnpm add -D @geektr.cloud/acrux-eslint-config eslint
 ```
 
-同时安装 auth 与 UI 让源码解析和 Tailwind 扫描不依赖包管理器的嵌套物理布局。按 `package.json` 补齐 peers；server 当前要求精确的 `drizzle-orm@1.0.0-rc.6`，不要假设任意 Drizzle 版本都可替换。
+npm 的 acrux-auth 只提供协议、session、Passkey/OpenPGP、transport/helper 和共享类型；AuthLogin 与 PubKeyClient 统一走第 6 节的 `@acrux/auth`。按 `package.json` 补齐 peers；server 当前要求精确的 `drizzle-orm@1.0.0-rc.6`，不要假设任意 Drizzle 版本都可替换。
 
 ### core 与 server 的对应关系
 
@@ -69,30 +68,6 @@ import { createCrudRoutes, ErrorHandler, HttpErr } from "@geektr.cloud/acrux-ser
 ```
 
 集合 hook 返回元组；cached 集合必须传 `maxAge`。服务端 `db`、Drizzle table 和 zod schema 由宿主注入，包不会自动创建 D1、实体目录或 Pinia store。需要写前/写后行为时使用工厂的 `beforeCreate`、`beforeUpdate`、`afterCreate`、`afterUpdate`、`beforeDelete`，列表富化使用批量 `serialize`。
-
-### UI npm 入口
-
-```ts
-import { Text } from "@geektr.cloud/acrux-ui/base";
-import { CodeBlock, Notice, defineAsyncView, registerCodeLanguage } from "@geektr.cloud/acrux-ui/display";
-import { Select, TextArea } from "@geektr.cloud/acrux-ui/fields";
-import type { TextAreaCodec } from "@geektr.cloud/acrux-ui/fields";
-import { PageEntry } from "@geektr.cloud/acrux-ui/page";
-import { RemovalBtn } from "@geektr.cloud/acrux-ui/actions";
-import { Button } from "@geektr.cloud/acrux-ui/ui/button";
-```
-
-只从组 barrel 或 `ui/<primitive>` barrel 导入。宿主负责主题、Tailwind、router/modal 运行时；安装包不会自动注册它们。
-
-`CodeBlock` 默认纯文本，`language` 启用懒加载高亮，内置 bash/json/yaml/markdown；`maxHighlightLength` 默认 262144 个字符。下游用 `registerCodeLanguage("python", () => import("shiki/langs/python.mjs"), ["py"])` 增加语言，无需修改组件副本；名称或别名冲突会报错，失败或超限回退纯文本。
-
-动态视图用 `defineAsyncView(() => import("./View.vue"), { loadingText, errorText, retryLabel })` 获得一致的加载、局部错误和重试边界；重试只重跑 loader。需要自定义状态组件时才使用底层 `createAsyncLoaderRetry`。
-
-`TextArea` 默认编辑字符串，`codec="json"` 使用内置 JSON，也可注入稳定的泛型 `{ format, parse }` codec；`parse` 失败时保留草稿和最后的有效 model。不要为了序列化修改只处理字符串的 primitive `Textarea`。
-
-`RemovalBtn` 的确认层默认使用 destructive 变体和红色 Trash2 图标。通用 `ConfirmPopover` 默认仍是 secondary + Check；只有危险操作才显式传 `confirmVariant="destructive"`。需要文字确认/取消按钮时，两者都使用 `actionLayout="buttons"`。
-
-组件复用按职责选择：`CopyTag` 保留可复制标签语义并共享内部 ValueDisplay；`Notice` 在 Alert 之上提供 tone、图标、role 和 actions 策略；fields `Select` 在 primitive Select 之上提供泛型 items、异步状态、清除与字段无障碍。原 `VSeparator` 已删除，直接使用 `ui/separator` 的 `as="span" orientation="vertical" class="mx-1"`，不要继续从 base 导入它。
 
 ### ESLint 与 Prettier
 
@@ -122,6 +97,18 @@ export default acruxEslintConfig();
 
 ## 6. 用 registry 安装可编辑组件
 
+### 确认 shadcn MCP 环境
+
+涉及 registry 浏览、搜索或安装时，先识别当前 MCP client，核对 shadcn server 的配置、连接状态和当前会话工具，并确认 `components.json` 包含 `@acrux`：
+
+- 已连接时使用 MCP 浏览和搜索；组件写入与版本跟随仍执行本技能的合并和验证规则。
+- 未配置时，报告检测到的 client、项目级配置位置和状态，询问用户是否安装。规划或执行集成前读取 [配置 shadcn-vue MCP](references/shadcn-mcp.md)；只有用户明确确认后才代为合并配置、重连并验证。已配置但未连接时，经用户同意修复。
+- 用户不安装或 client 不支持时，继续下面的 CLI 流程，本次任务不重复询问。
+
+MCP 是可选项，不改变 npm scope 与 registry namespace 的分工。配置写入不等于当前会话已连接；需要重启时明确报告待重连验证。
+
+### 配置 registry
+
 在消费端 `components.json` 合并以下配置；`tailwind.css` 继续使用宿主自己的 CSS 路径：
 
 ```json
@@ -138,6 +125,8 @@ export default acruxEslintConfig();
 
 ```sh
 pnpx shadcn-vue add @acrux/base @acrux/display @acrux/fields @acrux/page @acrux/actions
+# 需要认证 UI 时另装：
+pnpx shadcn-vue add @acrux/auth
 ```
 
 保持标准兄弟布局：
@@ -147,11 +136,36 @@ src/components/acrux-ui/<group>/
 src/components/ui/<primitive>/
 ```
 
-跨组与基础原语通过相对路径引用。不要移动 `ui/`、省略 registry dependencies，或把这些 import 改成宿主 alias。
+应用只从 registry 副本的组 barrel 或基础原语 barrel 导入：
 
-额外检查：
+```ts
+import { Text } from "@/components/acrux-ui/base";
+import { CodeBlock, Notice, defineAsyncView, registerCodeLanguage } from "@/components/acrux-ui/display";
+import { Select, TextArea } from "@/components/acrux-ui/fields";
+import type { TextAreaCodec } from "@/components/acrux-ui/fields";
+import { PageEntry } from "@/components/acrux-ui/page";
+import { RemovalBtn } from "@/components/acrux-ui/actions";
+import { AuthLogin, PubKeyClient } from "@/components/acrux-ui/auth";
+import { Button } from "@/components/ui/button";
+```
 
-- `fields` 与 `actions` 的 npm 依赖是 `@geektr.cloud/acrux-core`，不是 `workspace:` 或 `file:`。
+组件内部的跨组与基础原语引用保持相对路径。不要移动 `ui/`、省略 registry dependencies，或把组件内部的相对 import 改成宿主 alias。宿主负责主题、Tailwind、router/modal 运行时；registry 不会自动注册它们。
+
+### 组件行为
+
+`CodeBlock` 默认纯文本，`language` 启用懒加载高亮，内置 bash/json/yaml/markdown；`maxHighlightLength` 默认 262144 个字符。下游用 `registerCodeLanguage("python", () => import("shiki/langs/python.mjs"), ["py"])` 增加语言，无需修改组件副本；名称或别名冲突会报错，失败或超限回退纯文本。
+
+动态视图用 `defineAsyncView(() => import("./View.vue"), { loadingText, errorText, retryLabel })` 获得一致的加载、局部错误和重试边界；重试只重跑 loader。需要自定义状态组件时才使用底层 `createAsyncLoaderRetry`。
+
+`TextArea` 默认编辑字符串，`codec="json"` 使用内置 JSON，也可注入稳定的泛型 `{ format, parse }` codec；`parse` 失败时保留草稿和最后的有效 model。不要为了序列化修改只处理字符串的 primitive `Textarea`。
+
+`RemovalBtn` 的确认层默认使用 destructive 变体和红色 Trash2 图标。通用 `ConfirmPopover` 默认仍是 secondary + Check；只有危险操作才显式传 `confirmVariant="destructive"`。需要文字确认/取消按钮时，两者都使用 `actionLayout="buttons"`。
+
+组件复用按职责选择：`CopyTag` 保留可复制标签语义并共享内部 ValueDisplay；`Notice` 在 Alert 之上提供 tone、图标、role 和 actions 策略；fields `Select` 在 primitive Select 之上提供泛型 items、异步状态、清除与字段无障碍。原 `VSeparator` 已删除，直接使用 `@/components/ui/separator` 的 `as="span" orientation="vertical" class="mx-1"`，不要继续从 base 导入它。
+
+### 额外检查
+
+- `fields` 与 `actions` 的 npm 依赖是带 minor range 的 `@geektr.cloud/acrux-core`，`auth` 同样使用带 minor range 的 `@geektr.cloud/acrux-auth`，不使用 `workspace:` 或 `file:`。
 - 图标库是 `lucide`，对应 npm 包 `@lucide/vue`。
 - 基础 UI 直接使用 `cn` 包，不要求宿主创建 `@/lib/utils`。
 - 不在 `components.json` 添加 `"font"`，避免每次 add 重复注入 Google Fonts。
@@ -165,26 +179,17 @@ src/components/ui/<primitive>/
 - `background`、`foreground`、`muted`、`border`、`primary`、`info`、`success`、`warning`、`destructive` 等语义 token，以及明暗值和对应 `--color-*` Tailwind 映射。
 - 使用路由组件时注册 `vue-router`。
 - 使用模态组件时注册 `vue-final-modal` 并引入 `vue-final-modal/style.css`。
-- 覆盖实际 package 源码的 Tailwind `@source`。按宿主 CSS 文件位置调整，例如：
-
-```css
-@source "../../node_modules/@geektr.cloud/acrux-auth/src";
-@source "../../node_modules/@geektr.cloud/acrux-ui/src";
-```
-
-只使用 registry 副本时，扫描宿主的 `src/components/acrux-ui/**`。auth 与 UI 两条 package 扫描都需要；只扫描 auth 会漏掉它内部使用的 UI 类。
+- 确保 Tailwind 扫描 registry 写入的 `src/components/acrux-ui/**` 与 `src/components/ui/**`，包括 `acrux-ui/auth`。按宿主 CSS 位置补充 `@source`；路径由宿主文件布局决定。npm 的 acrux-auth 不含 Vue SFC，不需要为其配置 UI 源码扫描。
 
 ## 8. 保持 auth client/server 边界
 
+认证 UI 与协议分开导入。`AuthLogin` / `PubKeyClient` 只从 registry 副本引入；npm 根入口不再导出 Vue SFC。
+
 ```ts
-// SPA：仅 client-safe 根入口。
-import {
-  AuthLogin,
-  PubKeyClient,
-  authenticatePasskey,
-  buildPubKeyCredentialProofMessage,
-  registerPasskey,
-} from "@geektr.cloud/acrux-auth";
+import { AuthLogin, PubKeyClient } from "@/components/acrux-ui/auth";
+
+// SPA：仅从 client-safe npm 根入口取 transport/helper。
+import { authenticatePasskey, buildPubKeyCredentialProofMessage, registerPasskey } from "@geektr.cloud/acrux-auth";
 
 // Worker：仅服务端入口。
 import {
@@ -212,7 +217,7 @@ SPA 出现 Hono、OpenPGP、`openid-client` 或 Node runtime 时，先检查是�
 - **registry 相对 import 失败**：检查兄弟目录、漏装的 registry dependencies 和被改写的相对路径。
 - **fields/actions 类型解析失败**：检查 npm 的 `@geektr.cloud/acrux-core` 是否安装。
 - **图标或基础组件异常**：核对 `reka-lyra`、`lucide` 与 `@lucide/vue`。
-- **样式缺失**：同时检查 auth/UI 的 `@source`、语义 token、`--color-*` 映射和 registry 本地源码扫描。
+- **样式缺失**：检查 registry 本地源码（含 auth）、语义 token 和 `--color-*` 映射，不要扫描不存在的 npm UI。
 - **模态或路由异常**：检查宿主插件注册及 `vue-final-modal/style.css`。
 - **SPA 打入服务端依赖**：检查 auth 根入口与 `./server` 是否混用。
 

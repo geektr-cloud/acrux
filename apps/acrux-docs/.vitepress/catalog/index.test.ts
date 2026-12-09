@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { applicationGroups, componentCatalog, componentKey } from ".";
+import { componentCatalog, componentKey } from ".";
 import { acruxUiReleaseLine } from "./version";
 
 const uiSource = fileURLToPath(new URL("../../../../packages/acrux-ui/src", import.meta.url));
@@ -12,6 +12,9 @@ const kebabCase = (name: string) =>
     .replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2")
     .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
     .toLowerCase();
+
+const componentIds: Record<string, string> = { PubKeyClient: "pubkey-client" };
+const exportedComponentKey = (group: string, name: string) => `${group}/${componentIds[name] ?? kebabCase(name)}`;
 
 const exportedNames = (source: string) => {
   const names = new Set<string>();
@@ -33,6 +36,13 @@ const helperOwners: Record<string, string> = {
   useConfirmPopover: "actions/confirm-popover",
   useFormModel: "actions/form-model",
   createStepperState: "actions/stepper",
+  createPowerShellSignCommand: "auth/pubkey-client",
+  createPubKeySignCommand: "auth/pubkey-client",
+  detectPreferredShell: "auth/pubkey-client",
+  formatPubKeyLongKeyId: "auth/pubkey-client",
+  normalizeFingerprint: "auth/pubkey-client",
+  powershellEscape: "auth/pubkey-client",
+  shellEscape: "auth/pubkey-client",
 };
 
 describe("component catalog", () => {
@@ -51,13 +61,13 @@ describe("component catalog", () => {
     }
   });
 
-  it("maps every primitive to an application sidebar group without changing its technical group", () => {
+  it("maps every primitive to one of five application sidebar groups without changing its technical group", () => {
     const primitives = componentCatalog.filter((entry) => entry.group === "primitives");
     expect(primitives.length).toBeGreaterThan(0);
     for (const entry of primitives) {
-      expect(applicationGroups).toContain(entry.relatedGroup);
+      expect(groups).toContain(entry.relatedGroup);
     }
-    expect(new Set(primitives.map((entry) => entry.relatedGroup))).toEqual(new Set(applicationGroups));
+    expect(new Set(primitives.map((entry) => entry.relatedGroup))).toEqual(new Set(groups));
     for (const entry of componentCatalog.filter((item) => item.group !== "primitives")) {
       expect(entry.relatedGroup).toBeUndefined();
     }
@@ -70,7 +80,7 @@ describe("component catalog", () => {
     for (const group of groups) {
       const source = readFileSync(`${uiSource}/components/acrux-ui/${group}/index.ts`, "utf8");
       for (const name of exportedNames(source)) {
-        if (/^[A-Z]/.test(name)) expected.add(`${group}/${kebabCase(name)}`);
+        if (/^[A-Z]/.test(name)) expected.add(exportedComponentKey(group, name));
         else if (!name.includes("Options") && !name.includes("Loader") && !name.includes("Props")) {
           expect(helperOwners[name], `${group} 的公共辅助导出 ${name} 必须归属参考页`).toBeDefined();
         }
@@ -79,13 +89,35 @@ describe("component catalog", () => {
 
     for (const key of expected) expect(documented.has(key), `缺少组件参考 ${key}`).toBe(true);
     for (const entry of componentCatalog) {
-      if (entry.group !== "primitives") {
+      if (entry.group !== "primitives" && entry.group !== "auth") {
         expect(
           expected.has(componentKey(entry.group, entry.id)) ||
             Object.values(helperOwners).includes(componentKey(entry.group, entry.id)),
           `参考页没有公共导出来源 ${componentKey(entry.group, entry.id)}`,
         ).toBe(true);
       }
+    }
+  });
+
+  it("covers every component and shell helper exported from the independent auth barrel", () => {
+    const documented = new Set(componentCatalog.map((entry) => componentKey(entry.group, entry.id)));
+    const expected = new Set<string>();
+    const source = readFileSync(`${uiSource}/components/acrux-ui/auth/index.ts`, "utf8");
+
+    for (const name of exportedNames(source)) {
+      if (/^[A-Z]/.test(name)) expected.add(exportedComponentKey("auth", name));
+      else if (!name.includes("Options") && !name.includes("Loader") && !name.includes("Props")) {
+        expect(helperOwners[name], `auth 的公共辅助导出 ${name} 必须归属参考页`).toBe("auth/pubkey-client");
+      }
+    }
+
+    for (const key of expected) expect(documented.has(key), `缺少组件参考 ${key}`).toBe(true);
+    for (const entry of componentCatalog.filter((item) => item.group === "auth")) {
+      expect(
+        expected.has(componentKey(entry.group, entry.id)) ||
+          Object.values(helperOwners).includes(componentKey(entry.group, entry.id)),
+        `参考页没有公共导出来源 ${componentKey(entry.group, entry.id)}`,
+      ).toBe(true);
     }
   });
 

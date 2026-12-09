@@ -1,25 +1,22 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, useId, watch } from "vue";
-import { CopyBtn, Text } from "@geektr.cloud/acrux-ui/base";
-import { CodeBlock, Disclosure, Notice } from "@geektr.cloud/acrux-ui/display";
-import { Select } from "@geektr.cloud/acrux-ui/fields";
-import { createStepperState, Stepper } from "@geektr.cloud/acrux-ui/actions";
-import type { StepperItem } from "@geektr.cloud/acrux-ui/actions";
-import { Button } from "@geektr.cloud/acrux-ui/ui/button";
-import { Card } from "@geektr.cloud/acrux-ui/ui/card";
-import { Textarea } from "@geektr.cloud/acrux-ui/ui/textarea";
+import { CopyBtn, Text } from "../base";
+import { CodeBlock, Disclosure, Notice } from "../display";
+import { Select } from "../fields";
+import { createStepperState, Stepper } from "../actions";
+import type { StepperItem } from "../actions";
+import { Button } from "../../ui/button";
+import { Card } from "../../ui/card";
+import { Textarea } from "../../ui/textarea";
 import {
   createPowerShellSignCommand,
   createPubKeySignCommand,
   detectPreferredShell,
   formatPubKeyLongKeyId,
   normalizeFingerprint,
-  type PubKeyClientEmits,
-  type PubKeyClientProps,
-  type PubKeyClientSlots,
-  type PubKeyClientSubmitPayload,
   type PubKeyShell,
-} from "../pubkey-client";
+} from "./pubkeyCommand";
+import type { PubKeyClientEmits, PubKeyClientProps, PubKeyClientSlots, PubKeyClientSubmitPayload } from "./types";
 import AuthError from "./AuthError.vue";
 
 const props = withDefaults(defineProps<PubKeyClientProps>(), {

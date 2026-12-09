@@ -7,9 +7,24 @@ export interface TestNode {
   props: Record<string, unknown>;
   children: TestNode[];
   parent: TestNode | null;
+  focused: boolean;
+  focus: () => void;
 }
 
-const createNode = (type: string, text = ""): TestNode => ({ type, text, props: {}, children: [], parent: null });
+const createNode = (type: string, text = ""): TestNode => {
+  const node: TestNode = {
+    type,
+    text,
+    props: {},
+    children: [],
+    parent: null,
+    focused: false,
+    focus: () => {
+      node.focused = true;
+    },
+  };
+  return node;
+};
 
 const remove = (child: TestNode) => {
   const parent = child.parent;

@@ -105,8 +105,8 @@ _Avoid_: 把 UI 隐藏当成权限控制
 ## 组件分发
 
 **acrux-ui**:
-`packages/acrux-ui/src/components/acrux-ui/` 下按五组组织的应用组件层。它以 public source-only 包 `@geektr.cloud/acrux-ui` 和 shadcn-vue registry 双分发，两种形态共享同一份权威源。
-_Avoid_: 把它当成带 dist 的预编译 npm 包；维护第二份源码副本
+`packages/acrux-ui` 是私有 workspace 模块，`src/components/acrux-ui/` 下按五组组织应用组件，并有独立的 `auth` 应用模块。所有 Vue SFC 只通过 shadcn-vue registry 分发，内部 workspace 直接编译同一份权威源，不发布 npm UI 包。
+_Avoid_: 把它当成带 dist 的预编译 npm 包；维护第二份源码副本；从 npm 导入 Vue SFC
 
 **应用模式层 (Application pattern layer)**:
 acrux-ui 的层级定位：位于 shadcn 基础原语与业务视图之间，承载默认布局、交互、加载/错误/空态与可访问性，让页面只处理实体与业务文案。
@@ -153,8 +153,8 @@ _Avoid_: 把内部文件列为公共组件；只有单一交互示例的演示�
 _Avoid_: 所有可能的运行值、无限组合
 
 **Registry item**:
-registry 的安装单位，按 acrux-ui 的文件夹分组：`base`、`display`、`fields`、`page`、`actions`。一次安装得到该组的完整源码。
-_Avoid_: 单文件 item
+registry 的安装单位，按 acrux-ui 的文件夹分组：`base`、`display`、`fields`、`page`、`actions`，以及非五组的 `auth` 应用模块。一次安装得到对应目录的完整源码与声明的非 UI npm 依赖。
+_Avoid_: 单文件 item；把认证协议或 Worker 实现放进 registry
 
 **Registry source**:
 `packages/acrux-ui` 中维护并被 kitchen-sink 真实业务或 acrux-docs 可执行示例使用的同一份组件源码，是组件内容的唯一权威来源。
@@ -169,9 +169,9 @@ _Avoid_: 把 host 与 source 混为一谈
 _Avoid_: 用 manifest 指构建产物
 
 **Consumer**:
-通过 `shadcn-vue add @acrux/<item>` 把 registry 组件作为可编辑源码装进自己项目的应用。`apps/acme-hub` 是一个独立的消费者仓库，不属于本仓库。
-_Avoid_: 把 consumer 当成 workspace 包
+通过 `shadcn-vue add @acrux/<item>` 把全部 Vue UI 作为可编辑源码装进自己项目的应用；协议、transport/helper 与共享类型仍从 npm 安装。`apps/acme-hub` 是一个独立的消费者仓库，不属于本仓库。
+_Avoid_: 把 consumer 当成 workspace 包；从 npm 导入 Vue SFC
 
 **Dogfood**:
-kitchen-sink 通过 `@geektr.cloud/acrux-ui` 验证真实业务与后端集成，acrux-docs 提供纯 Web 可执行示例与交互测试；组件包的独立检查与两侧验证共同覆盖权威源。不要求每个组件都进入主业务流程。
+kitchen-sink 通过私有 workspace 的 `@geektr.cloud/acrux-ui` 验证真实业务与后端集成，acrux-docs 提供纯 Web 可执行示例与交互测试；组件模块的独立检查、registry 消费验证与两侧验证共同覆盖权威源。不要求每个组件都进入主业务流程。
 _Avoid_: 把 dogfood 理解成测试套件；要求所有组件都出现在主流程；在宿主复制组件源码

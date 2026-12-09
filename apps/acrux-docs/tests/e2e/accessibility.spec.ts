@@ -15,6 +15,8 @@ for (const key of [
   "fields/text-area",
   "actions/form-shell",
   "actions/stepper",
+  "auth/auth-login",
+  "auth/pubkey-client",
   "primitives/button",
   "primitives/field",
   "primitives/table",

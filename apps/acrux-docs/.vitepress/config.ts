@@ -85,7 +85,7 @@ export default defineConfig({
           items: [
             { text: "@geektr.cloud/acrux-core", link: "/packages/core" },
             { text: "@geektr.cloud/acrux-server", link: "/packages/server" },
-            { text: "@geektr.cloud/acrux-ui", link: "/packages/ui" },
+            { text: "Acrux UI 源码与 Registry", link: "/packages/ui" },
             { text: "安装 Acrux UI", link: "/packages/registry" },
           ],
         },

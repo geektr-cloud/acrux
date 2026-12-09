@@ -1,8 +1,8 @@
 {
   "name": "@geektr.cloud/acrux-auth",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "type": "module",
-  "description": "认证 UI 与 Hono 服务端工具：userpass、signed session、OIDC / OAuth provider、Passkey。",
+  "description": "认证协议、浏览器 transport 与 Hono 服务端工具：userpass、signed session、OIDC / OAuth provider、Passkey。",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -27,7 +27,7 @@
     "./server": "./src/server/index.ts"
   },
   "scripts": {
-    "type-check": "vue-tsc --noEmit -p tsconfig.json",
+    "type-check": "tsc --noEmit -p tsconfig.json",
     "test": "vitest",
     "test:run": "vitest run",
     "lint": "eslint --fix ./src && prettier --write ./src"
@@ -37,7 +37,6 @@
     "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
   },
   "dependencies": {
-    "@geektr.cloud/acrux-ui": "workspace:*",
     "@simplewebauthn/server": "^14.1.0",
     "openid-client": "^6.9.1",
     "openpgp": "^6.3.3",
@@ -45,18 +44,16 @@
   },
   "devDependencies": {
     "@geektr.cloud/acrux-eslint-config": "workspace:*",
+    "@types/node": "^26.6.11",
     "eslint": "^10.16.0",
     "hono": "^4.13.23",
     "prettier": "3.10.1",
     "typescript": "~5.9.3",
     "vitest": "^5.1.2",
-    "vue": "^3.5.46",
-    "vue-tsc": "3.3.13",
     "zod": "^4.6.7"
   },
   "peerDependencies": {
     "hono": "^4.13.23",
-    "vue": "^3.5.46",
     "zod": "^4.6.7"
   }
 }

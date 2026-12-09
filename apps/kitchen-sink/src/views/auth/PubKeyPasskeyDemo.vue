@@ -6,7 +6,6 @@ import {
   getPubKeyPasskeyKeys,
   PasskeyRequestError,
   PUBKEY_PROOF_USERNAME_MAX_LENGTH,
-  PubKeyClient,
   PubKeyPasskeyRequestError,
   refreshPubKeyPasskeyKeys,
   registerPasskey,
@@ -17,6 +16,7 @@ import {
   type ResolvedPubKey,
 } from "@geektr.cloud/acrux-auth";
 import { useAuthStore } from "@/stores/auth";
+import { PubKeyClient } from "@geektr.cloud/acrux-ui/auth";
 import { CopyBtn, Text } from "@geektr.cloud/acrux-ui/base";
 import { Notice } from "@geektr.cloud/acrux-ui/display";
 import { Button } from "@geektr.cloud/acrux-ui/ui/button";

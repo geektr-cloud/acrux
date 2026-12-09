@@ -24,11 +24,11 @@ features:
     link: /packages/server
     linkText: 查看 server 参考
   - title: "Acrux UI 组件参考"
-    details: 直接运行公共包源码，按组件提供双主题展示、公共契约，以及 npm / registry 源码与安装命令。
+    details: 直接运行内部权威源码，按组件提供双主题展示、公共契约，以及 registry 源码与安装命令。
     link: /components/
     linkText: 浏览组件参考
   - title: "UI Registry"
-    details: 通过 shadcn-vue 安装可编辑组件源码；权威源为 @geektr.cloud/acrux-ui，由 acrux-docs 托管 registry JSON。
+    details: 通过 shadcn-vue 安装可编辑组件与认证 UI 源码，由 acrux-docs 托管 registry JSON。
     link: /packages/registry
     linkText: 配置 UI 安装
 ---

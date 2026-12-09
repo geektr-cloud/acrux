@@ -50,6 +50,8 @@ const loaders: Record<string, () => Promise<{ default: ReferenceEntry }>> = {
   "actions/confirm-popover": () => import("./entries/actions/ConfirmPopover"),
   "actions/form-model": () => import("./entries/actions/FormModel"),
   "actions/stepper": () => import("./entries/actions/Stepper"),
+  "auth/auth-login": () => import("./entries/auth/AuthLogin"),
+  "auth/pubkey-client": () => import("./entries/auth/PubKeyClient"),
   "primitives/alert": () => import("./entries/primitives/Alert"),
   "primitives/badge": () => import("./entries/primitives/Badge"),
   "primitives/button": () => import("./entries/primitives/Button"),

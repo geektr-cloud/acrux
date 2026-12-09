@@ -1,6 +1,6 @@
 import type { Component } from "vue";
 
-export const applicationGroups = ["base", "display", "fields", "page", "actions"] as const;
+export const applicationGroups = ["base", "display", "fields", "page", "actions", "auth"] as const;
 export type ApplicationGroup = (typeof applicationGroups)[number];
 export const componentGroups = [...applicationGroups, "primitives"] as const;
 export type ComponentGroup = (typeof componentGroups)[number];

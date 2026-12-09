@@ -1,6 +1,6 @@
 # Acrux
 
-Acrux（南十字座 α 星，Alpha Crucis）是一个 pnpm monorepo，沉淀一套 **Cloudflare Workers 上的全栈类型安全 CRUD 范式**：Vue 3 SPA 与 Hono JSON API 跑在同一个 Worker 里，D1（SQLite）+ Drizzle 负责持久化；前端的集合抽象、服务端路由工厂与展示层组件抽成 `@geektr.cloud/acrux-*` 包复用；展示层同时通过 shadcn-vue registry 以源码分发。
+Acrux（南十字座 α 星，Alpha Crucis）是一个 pnpm monorepo，沉淀一套 **Cloudflare Workers 上的全栈类型安全 CRUD 范式**：Vue 3 SPA 与 Hono JSON API 跑在同一个 Worker 里，D1（SQLite）+ Drizzle 负责持久化；集合、服务端路由、认证协议与传输 helper 通过 `@geektr.cloud/acrux-*` 包复用，全部 Vue UI 通过 shadcn-vue registry 以可编辑源码分发。
 
 仓库里同时包含一个验证服务器与后端交互的参考应用、一个托管组件展示、文档与 registry 的 VitePress 站点，以及可复用的抽象包。
 
@@ -18,12 +18,12 @@ apps/
 packages/
   acrux/          @geektr.cloud/acrux-core           Vue 集合 / 异步 / 校验抽象（元组式 API）
   acrux-server/   @geektr.cloud/acrux-server         CRUD / 分页 / cursor 路由工厂 + HTTP / 校验工具
-  acrux-auth/     @geektr.cloud/acrux-auth           认证 UI（AuthLogin）+ 服务端 userpass / session / OIDC 工具
-  acrux-ui/       @geektr.cloud/acrux-ui             五组应用组件 + shadcn 原语；registry 权威源
+  acrux-auth/     @geektr.cloud/acrux-auth           userpass / session / OIDC / Passkey / OpenPGP 与客户端 transport
+  acrux-ui/       私有 workspace UI 模块              五组应用组件 + 独立 auth 模块 + shadcn 原语；registry 权威源
   eslint-config/  @geektr.cloud/acrux-eslint-config  共享 ESLint flat config + Prettier 配置
 ```
 
-`@geektr.cloud/acrux-core`、`@geektr.cloud/acrux-server`、`@geektr.cloud/acrux-auth`、`@geektr.cloud/acrux-ui` 是 **source-only** 包：`exports` 直接指向 `src/`，没有构建步骤，Vite 与 vue-tsc 直接编译源码。`@geektr.cloud/acrux-auth` 通过 `./server` 入口隔离 Hono / openid-client 依赖，SPA 只能从根入口导入。`@geektr.cloud/acrux-ui` 暴露五组子路径与 `./ui/*`，同时保留 shadcn-vue registry 分发。
+`@geektr.cloud/acrux-core`、`@geektr.cloud/acrux-server`、`@geektr.cloud/acrux-auth` 是公开 **source-only** 包：`exports` 直接指向 `src/`，没有构建步骤，Vite 与 vue-tsc 直接编译源码。`@geektr.cloud/acrux-auth` 通过 `./server` 入口隔离 Hono / openid-client 依赖，SPA 只能从根入口导入。`packages/acrux-ui` 是私有 workspace 模块，暴露五组、独立 `auth` 子路径与 `./ui/*` 供内部编译；外部 Vue SFC 统一由 shadcn-vue registry 分发。
 
 ## 要求
 
@@ -68,7 +68,7 @@ pnpm dev
 
 ## 认证
 
-登录协议由 workspace 包 `@geektr.cloud/acrux-auth` 提供：userpass 路由、Cloudflare Access OIDC 路由、Passkey 路由与 signed session cookie。SPA 只从包根入口取 `AuthLogin` 与 Passkey 客户端 helper，协议与 cookie 代码只在 Worker 侧。
+登录协议由 workspace 包 `@geektr.cloud/acrux-auth` 提供：userpass 路由、Cloudflare Access OIDC 路由、Passkey 路由与 signed session cookie。SPA 从包根入口取 Passkey 客户端 helper，`AuthLogin` / `PubKeyClient` 从私有 workspace 的 `@geektr.cloud/acrux-ui/auth` 导入；外部消费者通过 `@acrux/auth` 获得同一 UI 源码。协议与 cookie 代码只在 Worker 侧。
 
 **凭据与 session**
 
@@ -212,7 +212,7 @@ pnpm exec wrangler d1 execute main --local --file=drizzle/<migration>/migration.
 
 ## 组件包与 registry
 
-`packages/acrux-ui/src/components/acrux-ui/**` 与相邻的 `ui/**` 是唯一权威源，按 `base` / `display` / `fields` / `page` / `actions` 五组装载。workspace 应用从 `@geektr.cloud/acrux-ui/<group>` 和 `@geektr.cloud/acrux-ui/ui/<primitive>` 导入源码包；`apps/acrux-docs` 委托 `@geektr.cloud/acrux-ui` 生成并发布同一源码的 shadcn-vue registry。kitchen-sink 负责真实业务与后端集成 dogfood，其 `src/assets/main.css` 通过 `@source` 扫描组件包；acrux-docs 的 Component reference / State Matrix 负责全部纯 Web 组件展示与交互验收。`Notice` 的 `filled` 默认 `false`，保持透明背景；需要轻微区块强调时才开启对应状态色的 `/1` 淡背景。完整 API 与紧凑排版规则见 [acrux-ui 规范](docs/acrux-ui.md) 和 [registry 文档](apps/acrux-docs/packages/registry.md)。
+`packages/acrux-ui/src/components/acrux-ui/**` 与相邻的 `ui/**` 是唯一权威源，按 `base` / `display` / `fields` / `page` / `actions` 五组及独立 `auth` 模块装载。workspace 应用从 `@geektr.cloud/acrux-ui/<group>`、`@geektr.cloud/acrux-ui/auth` 和 `@geektr.cloud/acrux-ui/ui/<primitive>` 导入源码；`apps/acrux-docs` 生成并发布同一源码的 shadcn-vue registry，外部 Vue UI 只通过 registry 分发。kitchen-sink 负责真实业务与后端集成 dogfood，其 `src/assets/main.css` 通过 `@source` 扫描组件模块；acrux-docs 的 Component reference / State Matrix 负责全部纯 Web 组件展示与交互验收。`Notice` 的 `filled` 默认 `false`，保持透明背景；需要轻微区块强调时才开启对应状态色的 `/1` 淡背景。完整 API 与紧凑排版规则见 [acrux-ui 规范](docs/acrux-ui.md) 和 [registry 文档](apps/acrux-docs/packages/registry.md)。
 
 外部消费端在 `components.json` 中配置命名空间：
 

@@ -129,15 +129,13 @@ test("参考页工具栏视觉 @visual", async ({ page }) => {
   await expect(toolbar).toHaveScreenshot("reference-preview-toolbar.png", { animations: "disabled" });
 });
 
-test("参考页默认左置 registry，代码切换联动安装命令且源码始终展开", async ({ page }) => {
+test("参考页固定展示 registry 安装命令与始终展开的源码", async ({ page }) => {
   await page.goto("/components/base/icon");
   const source = page.locator("section[aria-labelledby=reference-source]");
-  const npm = source.getByRole("button", { name: "npm", exact: true });
-  const registry = source.getByRole("button", { name: "registry", exact: true });
 
-  await expect(source.locator(".component-reference-code-controls button")).toHaveText(["registry", "npm"]);
-  await expect(registry).toHaveAttribute("aria-pressed", "true");
-  await expect(npm).toHaveAttribute("aria-pressed", "false");
+  await expect(source.locator(".component-reference-code-controls")).toHaveCount(0);
+  await expect(source.getByRole("button", { name: "npm", exact: true })).toHaveCount(0);
+  await expect(source.getByRole("button", { name: "registry", exact: true })).toHaveCount(0);
   await expect(source.locator("[data-slot=code-block]").filter({ hasText: "registry 安装" })).toContainText(
     "pnpx shadcn-vue add @acrux/base",
   );
@@ -147,31 +145,23 @@ test("参考页默认左置 registry，代码切换联动安装命令且源码�
   await expect(registrySource.locator("pre")).toHaveCSS("max-height", "384px");
   await expect(registrySource.locator("pre")).toContainText("@/components/acrux-ui/base");
   await expect(registrySource.locator('code span[style*="--shiki-light"]').first()).toBeAttached();
-
-  await npm.click();
-  await expect(npm).toHaveAttribute("aria-pressed", "true");
-  await expect(registry).toHaveAttribute("aria-pressed", "false");
-  await expect(source.locator("[data-slot=code-block]").filter({ hasText: "npm 安装" })).toContainText(
-    "pnpm add @geektr.cloud/acrux-ui",
-  );
-  const npmSource = source.locator("[data-slot=code-block]").filter({ hasText: "npm 源码" });
-  await expect(npmSource.locator("[data-slot=code-block-toggle]")).toHaveCount(0);
-  await expect(npmSource.locator("pre")).toBeVisible();
-  await expect(npmSource.locator("pre")).toHaveCSS("max-height", "384px");
-  await expect(npmSource.locator('code span[style*="--shiki-light"]').first()).toBeAttached();
   await expect(source.getByRole("button", { name: /下载/ })).toHaveCount(0);
 
   await page.goto("/components/primitives/select");
   await expect(page.locator("#params-title")).toHaveText("Select");
   await expect(page.locator(".component-reference-key code")).toHaveText("fields/select");
   const primitiveSource = page.locator("section[aria-labelledby=reference-source]");
-  await expect(primitiveSource.getByRole("button", { name: "registry", exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(primitiveSource.locator(".component-reference-code-controls")).toHaveCount(0);
   await expect(primitiveSource.locator("[data-slot=code-block]").filter({ hasText: "registry 安装" })).toContainText(
     "pnpx shadcn-vue add select",
   );
+  const primitiveRegistrySource = primitiveSource
+    .locator("[data-slot=code-block]")
+    .filter({ hasText: "registry 源码" });
+  await expect(primitiveRegistrySource.locator("[data-slot=code-block-toggle]")).toHaveCount(0);
+  await expect(primitiveRegistrySource.locator("pre")).toBeVisible();
+  await expect(primitiveRegistrySource.locator("pre")).toHaveCSS("max-height", "384px");
+  await expect(primitiveRegistrySource.locator("pre")).toContainText("@/components/ui/select");
 });
 
 test("组件页与普通文档保留锚点、行内代码间距和正文排版", async ({ page }) => {

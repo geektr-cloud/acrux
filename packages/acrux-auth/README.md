@@ -1,32 +1,35 @@
 # @geektr.cloud/acrux-auth
 
-认证 UI 与 Hono 服务端工具：userpass、signed session、OIDC / OAuth provider 路由、Passkey（WebAuthn）。
+面向需要认证协议与浏览器集成的应用：userpass、signed session、OIDC / OAuth provider 路由、Passkey（WebAuthn）、OpenPGP、浏览器 transport/helper 与跨 module 共享类型。Vue 认证 UI 由 registry 的 `@acrux/auth` 单独分发，不属于此 npm 包。
 
-source-only 包：`exports` 直接指向 `src/`，没有 `dist` 或构建步骤。前端默认组件直接依赖并值导入同为 source-only 的 `@geektr.cloud/acrux-ui`，不需要先构建 UI 包；`@geektr.cloud/acrux-auth/server` 不导入 Vue 组件或 `@geektr.cloud/acrux-ui`，服务端入口不会进入 UI 模块图。
+source-only 包：`exports` 直接指向 `src/`，没有 `dist` 或构建步骤。本包不包含 Vue SFC，也不依赖 `@geektr.cloud/acrux-ui`；`@geektr.cloud/acrux-auth/server` 不导入 Vue 组件，服务端入口不会进入 UI 模块图。
 
 ## 安装与 import 边界
 
+只使用认证协议、浏览器 transport/helper 或共享类型时，安装 npm 包：
+
 ```bash
-# npm 消费端；直接依赖 UI 也便于 Tailwind 稳定扫描其源码：
-pnpm add @geektr.cloud/acrux-auth @geektr.cloud/acrux-ui
+# npm 消费端：
+pnpm add @geektr.cloud/acrux-auth
 
 # 本仓库 workspace 内：
 pnpm --filter <app> add @geektr.cloud/acrux-auth@workspace:*
 ```
 
+需要认证 UI 的外部应用在配置 `@acrux` registry 后安装本地源码：
+
+```bash
+pnpx shadcn-vue add @acrux/auth
+```
+
+浏览器根入口只导出 Passkey / PubKey 客户端 transport、proof message 纯函数、`sanitizeNext` 与公开类型，不会拖入 Hono / openid-client / Node runtime：
+
 ```ts
-// 前端：只导出 Vue 组件、Passkey / PubKey 客户端流程、proof message 纯函数、sanitizeNext 与公开类型，不会拖入 Hono / openid-client / Node runtime。
 import {
-  AuthLogin,
-  PubKeyClient,
   PubKeyPasskeyRequestError,
   authenticatePasskey,
   buildPubKeyCredentialProofMessage,
   buildPubKeyProofMessage,
-  createPowerShellSignCommand,
-  createPubKeySignCommand,
-  detectPreferredShell,
-  formatPubKeyLongKeyId,
   getPasskeyStatus,
   getPubKeyPasskeyKeys,
   refreshPubKeyPasskeyKeys,
@@ -34,13 +37,30 @@ import {
   registerPubKeyPasskey,
   sanitizeNext,
   supportsPasskeys,
-  type AuthLoginProvider,
   type PasskeyRegistrationMetadata,
   type PubKeyPasskeyKeysResult,
-  type ResolvedPubKey,
 } from "@geektr.cloud/acrux-auth";
+import type { ResolvedPubKey } from "@geektr.cloud/acrux-auth/pubkey-types";
+```
 
-// 服务端：Hono、session、userpass、OIDC / OAuth、Passkey 与 OpenPGP 工具。
+跨 module 共享类型使用 `@geektr.cloud/acrux-auth/pubkey-types` 窄子路径。registry UI 不从 npm 根 barrel 引入这些类型，也不复制 DTO。
+
+外部应用从 registry 写入的本地 barrel 导入组件与 UI 私有类型：
+
+```ts
+import {
+  AuthLogin,
+  PubKeyClient,
+  type AuthLoginProvider,
+  type PubKeyClientSubmitPayload,
+} from "@/components/acrux-ui/auth";
+```
+
+本仓库内部 workspace 从 `@geektr.cloud/acrux-ui/auth` 编译同一份 UI 源码；共享类型仍从 `@geektr.cloud/acrux-auth/pubkey-types` 导入。
+
+服务端入口提供 Hono、session、userpass、OIDC / OAuth、Passkey 与 OpenPGP 工具：
+
+```ts
 import {
   createAuthSession,
   createOidcRoutes,
@@ -61,12 +81,18 @@ import {
 
 不要从根入口导入服务端 API；`./server` 也不应被 SPA 代码引用。`sanitizeNext` 在根入口和 `./server` 同时导出，SPA 不需要复制一份。OpenPGP 只在 `./server` 值导入，SPA 根入口不含 `openpgp`。
 
-## 前端 `AuthLogin`
+## 认证 UI
+
+`@acrux/auth` 分发 `AuthLogin`、内部 `AuthError`、`PubKeyClient`、UI 私有 props / emits / slots 类型与 shell 命令 helper。`AuthLogin` 只处理表单和 provider 链接；`PubKeyClient` 只展示待签名内容与本地命令、收集签名并发出事件，不执行命令、不发起网络请求、不验签。registry 不携带认证后端实现；宿主仍需配置服务端路由、session、凭据和授权策略。
+
+### `AuthLogin`
+
+以下示例使用外部应用的 registry 本地副本；内部 workspace 改从 `@geektr.cloud/acrux-ui/auth` 导入：
 
 ```vue
 <script setup lang="ts">
 import { ref } from "vue";
-import { AuthLogin, type AuthLoginProvider } from "@geektr.cloud/acrux-auth";
+import { AuthLogin, type AuthLoginProvider } from "@/components/acrux-ui/auth";
 
 const username = ref("root");
 const password = ref("");
@@ -111,7 +137,7 @@ const login = async (payload: { username: string; password: string }) => {
 </template>
 ```
 
-### Props
+#### Props
 
 | prop                                                               | 默认值                      | 说明                                       |
 | ------------------------------------------------------------------ | --------------------------- | ------------------------------------------ |
@@ -126,7 +152,7 @@ const login = async (payload: { username: string; password: string }) => {
 
 `submit` 事件参数是 `{ username, password }`。provider 使用 `Button as-child` 包裹 `href` 链接做原生站内跳转，不依赖 router 或 app store。
 
-### Slots
+#### Slots
 
 所有结构都带 `data-slot`，默认表单仍可用；插槽是覆盖点，不是只能整套重写的黑盒。
 
@@ -146,29 +172,30 @@ const login = async (payload: { username: string; password: string }) => {
 | `footer`                     | —                                                       | 卡片底部                                   |
 | `before-form` / `after-form` | —                                                       | 表单前后                                   |
 
-默认样式复用 `@geektr.cloud/acrux-ui` 的 Card、Input、Button 与 Notice，使用语义 token、方角与紧凑密度。根元素支持 `class` 透传。
+默认样式复用 Acrux UI 的 Card、Input、Button 与 Notice，使用语义 token、方角与紧凑密度。根元素支持 `class` 透传。
 
 错误容器始终挂载为 `role="alert"`，无错误时为空且不占 margin；初始 `error`（例如 OIDC callback 返回）或 `error` 从空变为非空时，组件会在 `nextTick` 后聚焦该容器，方便读屏与键盘用户感知。默认 Notice 不再创建第二个 live region，错误文案按纯文本渲染；自定义 `error` slot 仍位于同一错误容器内。
 
 ### Tailwind source 扫描
 
-如果 app 的 Tailwind 没有自动扫描 package 源码，需要由 app 同时显式扫描认证组件与其实际使用的 UI 组件源码。npm 消费端同时直接安装 auth 与 UI 后，可按 CSS 文件位置使用类似路径：
+外部应用需要让 Tailwind 扫描 registry 写入的认证组件、其它 Acrux UI 组件与 shadcn 基础原语。以下路径假设 CSS 文件为 `src/assets/main.css`，registry 保留标准组件布局：
 
 ```css
-@source "../../node_modules/@geektr.cloud/acrux-auth/src";
-@source "../../node_modules/@geektr.cloud/acrux-ui/src";
+@source "../components/acrux-ui";
+@source "../components/ui";
 ```
 
-本仓库 workspace 内则扫描 `packages/acrux-auth/src` 与 `packages/acrux-ui/src`。两条 `@source` 都需要；只扫描 auth 会漏掉 `@geektr.cloud/acrux-ui` 内部的样式类。本包不改任何 app CSS。
+CSS 位于其它目录时按实际相对位置调整 `@source`。本仓库内部 workspace 扫描 `packages/acrux-ui/src`；npm 的 `@geektr.cloud/acrux-auth` 不含 Vue SFC，不需要为其配置 UI 源码扫描。registry 不携带全局 CSS，本包不改 app CSS。
 
-## 前端 `PubKeyClient`
+### `PubKeyClient`
 
-通用的 OpenPGP detached 签名引导组件：用「准备签名 → 在本地签名 → 提交签名」三阶段展示待签名原文、可选公钥、armored 公钥与本地 gpg 命令，收集签名后发出 `submit`。组件不执行命令、不发起网络请求、不做验签，也不导入 `openpgp`；验签只能在服务端完成。
+通用的 OpenPGP detached 签名引导组件：用「准备签名 → 在本地签名 → 提交签名」三阶段展示待签名原文、可选公钥、armored 公钥与本地 gpg 命令，收集签名后发出 `submit`。组件不执行命令、不发起网络请求、不做验签，也不导入 `openpgp`；验签只能在服务端完成。registry 只提供 UI 与 UI 辅助源码，不携带后端实现，示例中的验证端点由宿主提供。
 
 ```vue
 <script setup lang="ts">
 import { ref } from "vue";
-import { PubKeyClient, type PubKeyClientSubmitPayload, type ResolvedPubKey } from "@geektr.cloud/acrux-auth";
+import type { ResolvedPubKey } from "@geektr.cloud/acrux-auth/pubkey-types";
+import { PubKeyClient, type PubKeyClientSubmitPayload } from "@/components/acrux-ui/auth";
 
 const message = ref("待签名内容");
 const keys = ref<ResolvedPubKey[]>([]);
@@ -205,7 +232,7 @@ const submit = async ({ fingerprint, signature }: PubKeyClientSubmitPayload) => 
 </template>
 ```
 
-### Props
+#### Props
 
 | prop                  | 默认值       | 说明                                                  |
 | --------------------- | ------------ | ----------------------------------------------------- |
@@ -221,7 +248,7 @@ const submit = async ({ fingerprint, signature }: PubKeyClientSubmitPayload) => 
 | `variant`             | `"modal"`    | `"page"` 整页拦截；`"modal"` 大模态内布局             |
 | `vulgar`              | `false`      | 使用 `Normal Shell` / `Fucking PowerShell` tab 文案   |
 
-### Emits
+#### Emits
 
 | 事件                 | 参数                            | 说明                                   |
 | -------------------- | ------------------------------- | -------------------------------------- |
@@ -229,11 +256,11 @@ const submit = async ({ fingerprint, signature }: PubKeyClientSubmitPayload) => 
 | `select`             | `(key: ResolvedPubKey \| null)` | 当前所选公钥；初始挂载与变化时都会触发 |
 | `submit`             | `{ fingerprint, signature }`    | 只有消息、公钥、签名都非空时才触发     |
 
-### Slots
+#### Slots
 
 组件内部结构都带 `data-slot`；插槽只覆盖内容，原生 `<form>` 与 submit button 语义保留。
 
-选择器 option 与折叠时的步骤摘要使用 Long Key ID（完整 primary fingerprint 按 RFC 9580 取 v4 的后 16 位、v6 的前 16 位 hex，大写、每 4 位一组），默认 `key` 插槽在准备阶段展示完整规范化的 Primary fingerprint（40/64 位大写无空格）并附复制按钮，方便直接复制到 gpg；Armored public key 放进 `@geektr.cloud/acrux-ui` 的 `Disclosure`，默认折叠，需要完整 armor 时展开，`#key` 插槽仍可整体替换这块内容。公钥、自定义用户名 / Passkey 字段与 key 详情位于同一表单区域，不再拆成独立卡片。`suggested_usernames` 不在默认 UI 中展示，调用方可通过 `select` 事件或 `#default` / `#key` 插槽自行使用。
+选择器 option 与折叠时的步骤摘要使用 Long Key ID（完整 primary fingerprint 按 RFC 9580 取 v4 的后 16 位、v6 的前 16 位 hex，大写、每 4 位一组），默认 `key` 插槽在准备阶段展示完整规范化的 Primary fingerprint（40/64 位大写无空格）并附复制按钮，方便直接复制到 gpg；Armored public key 放进 Acrux UI 的 `Disclosure`，默认折叠，需要完整 armor 时展开，`#key` 插槽仍可整体替换这块内容。公钥、自定义用户名 / Passkey 字段与 key 详情位于同一表单区域，不再拆成独立卡片。`suggested_usernames` 不在默认 UI 中展示，调用方可通过 `select` 事件或 `#default` / `#key` 插槽自行使用。
 
 Long Key ID 只用于选择器与摘要的展示；完整 fingerprint 详情与复制值、`v-model:fingerprint`、`select` / `submit` 事件、签名命令与服务端验签仍使用完整 primary fingerprint。只有一把公钥时选择器禁用（保持当前选中项与 label 布局，hidden fingerprint 输入不受影响），多把时可正常切换。
 
@@ -248,16 +275,16 @@ Long Key ID 只用于选择器与摘要的展示；完整 fingerprint 详情与�
 | `actions`    | `{ disabled, loading }`                                  | 整个动作区；完全替换按钮时才用                                |
 | `error`      | `{ message }`                                            | 组件自身的校验错误；默认 Notice 位于可聚焦 alert 容器         |
 
-### 三阶段与状态推进
+#### 三阶段与状态推进
 
 同一时刻只展开一个阶段。阶段标题是带编号的真实 `h2`，标题内原生 button 提供 `aria-expanded` / `aria-controls`，当前标题用 `aria-current="step"` 标识；非活动 panel 不挂载，不进入 Tab 顺序。折叠按钮不增加方向键或 roving tabindex；chevron 靠近标题，只在允许动效时旋转。自动推进、继续和返回后聚焦新阶段标题。
 
 - `message` 为空时从「准备签名」开始；已有消息的静态用法直接从「在本地签名」开始。后续生成 / 清空消息也会自动进入本地签名 / 准备阶段，不依赖重挂组件。
-- 准备阶段折叠时显示 Long Key ID（默认展示格式，`formatPubKeyLongKeyId` 可单独导入复用），完整 fingerprint 在展开后的公钥详情中可复制；摘要追加 `contentSummary`，真实 Passkey 流程可由调用方传入用户名与 Passkey 状态。已解锁阶段可通过标题返回查看，单纯切换面板不会清空签名。
+- 准备阶段折叠时显示 Long Key ID，完整 fingerprint 在展开后的公钥详情中可复制；摘要追加 `contentSummary`，真实 Passkey 流程可由调用方传入用户名与 Passkey 状态。已解锁阶段可通过标题返回查看，单纯切换面板不会清空签名。
 - 本地签名阶段中，待签名内容与签名命令是等权主工作区，宽屏两列、窄屏单列；命令可用时「继续提交签名」才进入第三阶段。
 - key 或 message 变化会清空已填签名、重置已解锁进度并回到本地签名（消息为空则回准备），避免旧签名误提交。提交阶段的格式提示、校验错误与原生 submit button 位于同一主区域。
 
-### 布局形态
+#### 布局形态
 
 `variant` 只改变外层布局，插槽与提交行为完全一致：
 
@@ -266,15 +293,15 @@ Long Key ID 只用于选择器与摘要的展示；完整 fingerprint 详情与�
 
 两种形态提供同一组 slots；未覆盖 `guide` 时都有同一条默认说明，`page-aside` 也都会在三阶段之后渲染。两者都使用语义 token、方角和紧凑密度。
 
-### 命令 tab 与 shell 选择
+#### 命令 tab 与 shell 选择
 
 签名命令区提供 `Unix-like Shell` / `PowerShell` 两个 tab。`vulgar` 为 `true` 时文案变为 `Normal Shell` / `Fucking PowerShell`。tab 是 `role="tablist"` 下的原生 `button type="button"`，带 `role="tab"`、`aria-selected`、roving `tabindex` 与对应的 `role="tabpanel"`；`ArrowLeft` / `ArrowRight` / `Home` / `End` 移动并同步选中（selection follows focus）。选中态用下划线加字重，不只靠颜色区分，两个 tab 等宽等高。
 
-默认 tab 由 `detectPreferredShell(navigator.userAgent)` 决定：Windows → `powershell`，其他 → `unix`；SSR / Node 没有 `navigator` 时安全回退 `unix`。组件挂载后应用该默认值，首屏服务端渲染始终是 `unix`，避免 hydration 不一致。`detectPreferredShell` 可单独导入测试。
+默认 tab 由 registry 安装到宿主的 UI 本地 shell helper 根据 `navigator.userAgent` 决定：Windows → `powershell`，其他 → `unix`；SSR / Node 没有 `navigator` 时安全回退 `unix`。组件挂载后应用该默认值，首屏服务端渲染始终是 `unix`，避免 hydration 不一致。
 
-签名命令由纯函数生成，也可单独导入复用。
+签名命令由同一 UI 源码中的本地纯函数生成，不属于 npm 包公共 API。
 
-Unix 使用 `createPubKeySignCommand`。常规消息：
+Unix-like Shell 的常规消息命令：
 
 ```
 echo -n '<message>' | gpg --local-user '<fingerprint>' --detach-sign --armor
@@ -290,7 +317,7 @@ printf '%s' '<message>' | gpg --local-user '<fingerprint>' --detach-sign --armor
 - 单引号按 POSIX shell 规则转义（`'` → `'\''`），消息里的换行、引号与元字符不会被解释。
 - fingerprint 不追加 `!`，让 gpg 按默认规则为该 primary key 选择 signing subkey。
 
-PowerShell 使用 `createPowerShellSignCommand`：
+PowerShell 使用临时文件生成命令：
 
 ```
 $m='<message>'; $f=[IO.Path]::GetTempFileName(); [IO.File]::WriteAllText($f,$m,[Text.UTF8Encoding]::new($false)); gpg --local-user '<fingerprint>' --detach-sign --armor --output - $f; Remove-Item $f
@@ -457,7 +484,7 @@ PASSKEY_PUBLIC_KEY="<register 返回的 public_key，未填充 base64url COSE>"
 
 在静态 `PASSKEY_*` 之外，用 OpenPGP detached 签名授权新的 Passkey 凭据。用户先匿名创建 Passkey，再用 PGP 私钥签署一条包含 credential 的消息。默认 `store` 模式在验签通过后把凭据加入同一个 per-isolate store；`completeRegistration` 模式把最终登记交给宿主，可接 D1 等外部持久化。两种模式都不写 session，包本身也不保存 username 或账户关系。
 
-OpenPGP 只在 `@geektr.cloud/acrux-auth/server` 值导入；SPA 只拿 `PubKeyClient`、client-safe proof message helper 与公开纯类型，不会打包 `openpgp`。
+OpenPGP 只在 `@geektr.cloud/acrux-auth/server` 值导入。SPA 的 `PubKeyClient` 来自 registry 本地 `@/components/acrux-ui/auth`，client-safe proof message helper 与 transport 来自包根；`ResolvedPubKey` 等跨 module 共享纯类型从 `@geektr.cloud/acrux-auth/pubkey-types` 导入。这些浏览器入口都不会打包 `openpgp`。
 
 ### 公钥解析
 
@@ -524,7 +551,11 @@ const valid = await verifyDetachedSignature({
 ### 路由
 
 ```ts
-import { createPasskeyCredentialStore, createPubKeyPasskeyRoutes, createPubKeyResolver } from "@geektr.cloud/acrux-auth/server";
+import {
+  createPasskeyCredentialStore,
+  createPubKeyPasskeyRoutes,
+  createPubKeyResolver,
+} from "@geektr.cloud/acrux-auth/server";
 
 const resolver = createPubKeyResolver(env.INITIAL_PUBLIC_KEY);
 const store = createPasskeyCredentialStore(staticCredential);
@@ -593,10 +624,18 @@ createPubKeyPasskeyRoutes({
 包根的 client-safe 传输模块集中封装固定路径、fetch 参数、JSON 解析与响应 runtime 校验，不返回 `Response`：
 
 ```ts
+import {
+  buildPubKeyCredentialProofMessage,
+  getPubKeyPasskeyKeys,
+  refreshPubKeyPasskeyKeys,
+  registerPasskey,
+  registerPubKeyPasskey,
+} from "@geektr.cloud/acrux-auth";
+
 const snapshot = await getPubKeyPasskeyKeys();
 const refreshed = await refreshPubKeyPasskeyKeys();
 
-// 保持现有顺序：app 生成 UUIDv7 → 共享 builder → PubKeyClient 收集本地签名 → register。
+// 保持现有顺序：app 生成 UUIDv7 → 共享 builder → registry 的 PubKeyClient 收集本地签名 → register。
 // 与上面路由示例的 proofMode: "credential-only" 对应；legacy 模式改用 buildPubKeyProofMessage。
 const registration = await registerPasskey();
 const credential = { id: registration.id, public_key: registration.public_key };
@@ -615,7 +654,7 @@ const result = await registerPubKeyPasskey({
 - keys / refresh 返回规范化的 `{ status?, keys }`。服务端当前契约仍是 `{ status, keys }`；为保持 demo 已有兼容性，也接受顶层 `ResolvedPubKey[]`，此时没有 `status`。数组中的 malformed key 条目会被过滤，malformed 顶层数据或未知 `status` 会被拒绝。
 - register 的成功响应必须同时满足 `registered === true` 与非空字符串 `id`，否则按无效响应处理，不在客户端伪造成功或回退 id。
 - 非 2xx 与 2xx 的 malformed JSON / 数据统一抛 `PubKeyPasskeyRequestError`，通过只读 `status` 保留 HTTP 状态；网络失败原样抛出，不伪装成 HTTP 错误。调用方据此区分 404 disabled、503 not ready、403 origin、502 refresh 失败、409 conflict 与 410 expired。
-- 传输层不含 UI 文案，不操作 Pinia / auth store，也不调用 `auth.loadPasskeyStatus()`。视图状态、中文文案、失败时旧缓存保留、成功后的 `registeredId` 与 Passkey 状态刷新都由 app 负责。完整动态 PGP 授权流程仍只由 kitchen-sink `/auth` 页面组合，不进入 acme-hub。
+- 传输层不含 UI 文案，不操作 Pinia / auth store，也不调用 `auth.loadPasskeyStatus()`。视图状态、中文文案、失败时旧缓存保留、成功后的 `registeredId` 与 Passkey 状态刷新都由 app 负责。完整动态 PGP 授权流程仍只由 kitchen-sink `/auth` 页面组合，不进入 acme-hub。registry 的 `@acrux/auth` 只提供可编辑 UI，不携带这些后端路由或自动注册逻辑。
 
 ### 消息、时效与重放
 
@@ -655,7 +694,7 @@ createPasskeyRoutes({ /* ... */ store, allowAnonymousRegistration: true });
 ```
 
 1. 浏览器调用 `registerPasskey()`：`POST /register/options` → `navigator.credentials.create` → `POST /register/verify`。匿名路径只返回 `{ id, public_key, metadata }`，不写 session、不加入 store。
-2. 前端用 UUIDv7 实现生成 UUID，按宿主选择的 proof mode 调用 `buildPubKeyProofMessage`（legacy）或 `buildPubKeyCredentialProofMessage`（credential-only）组出消息，展示 `PubKeyClient` 的 gpg 命令。
+2. 前端用 UUIDv7 实现生成 UUID，按宿主选择的 proof mode 调用 `buildPubKeyProofMessage`（legacy）或 `buildPubKeyCredentialProofMessage`（credential-only）组出消息，使用 registry 的 `PubKeyClient` 展示 gpg 命令并收集本地签名。
 3. 用户在本地生成 detached armor 签名并粘贴。
 4. `POST /register` 验签；默认模式成功才把凭据加入 store，completion 模式则等待宿主确认登记。
 
@@ -672,7 +711,14 @@ createPasskeyRoutes({ /* ... */ store, allowAnonymousRegistration: true });
 ## OIDC / OAuth
 
 ```ts
-import { cloudflare, createOidcRoutes, customOidc, defineAuthProviders, github, google } from "@geektr.cloud/acrux-auth/server";
+import {
+  cloudflare,
+  createOidcRoutes,
+  customOidc,
+  defineAuthProviders,
+  github,
+  google,
+} from "@geektr.cloud/acrux-auth/server";
 
 const providers = defineAuthProviders({
   github: github({
@@ -794,4 +840,13 @@ pnpm --filter @geektr.cloud/acrux-auth test:run
 pnpm --filter @geektr.cloud/acrux-auth type-check
 ```
 
-Vitest 只跑 Node 纯逻辑，不需要 Workers pool；OIDC 测试通过注入 `Configuration` 避免外网。安全回归覆盖：cookie 用途改名重放、tx 服务端过期、未知 provider 不清理 tx、publicOrigin 下的 token `redirect_uri`、Origin/Content-Type、GitHub verified email 选择；Passkey 覆盖挑战前缀 / mode / 过期、503 与 404 语义、canonical base64url / COSE 配置校验，以及能力位为 false 时仍支持安全密钥。签名命令 helper 覆盖 POSIX / PowerShell 转义、fingerprint 规范化与 userAgent 默认 shell；三阶段流程状态与 SSR accordion 结构由 `@geektr.cloud/acrux-ui` 的 Stepper 测试覆盖。Vue 布局与 tab / accordion 浏览器交互不为组件强行引入测试框架。
+`acrux-auth` 的 Vitest 只跑 Node 纯逻辑，不需要 Workers pool，也不包含 Vue SFC 或 shell 命令 UI helper 测试；OIDC 测试通过注入 `Configuration` 避免外网。安全回归覆盖：cookie 用途改名重放、tx 服务端过期、未知 provider 不清理 tx、publicOrigin 下的 token `redirect_uri`、Origin/Content-Type、GitHub verified email 选择；Passkey 覆盖挑战前缀 / mode / 过期、503 与 404 语义、canonical base64url / COSE 配置校验，以及能力位为 false 时仍支持安全密钥。
+
+认证 UI、shell 命令 helper 与 Stepper 的测试由 `@geektr.cloud/acrux-ui` 维护：
+
+```bash
+pnpm --filter @geektr.cloud/acrux-ui test:run
+pnpm --filter @geektr.cloud/acrux-ui type-check
+```
+
+这些测试覆盖 `AuthLogin` / `PubKeyClient` 组件行为、POSIX / PowerShell 转义、fingerprint 规范化、userAgent 默认 shell、三阶段流程状态与 SSR accordion 结构。Vue 布局与 tab / accordion 浏览器交互不为组件强行引入测试框架。

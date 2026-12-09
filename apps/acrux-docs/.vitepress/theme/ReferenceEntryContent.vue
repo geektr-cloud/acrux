@@ -8,26 +8,20 @@ import ReferenceMatrix from "./ReferenceMatrix.vue";
 
 const props = defineProps<{ descriptor: ComponentDescriptor; entry: ReferenceEntry }>();
 
-type CodeMode = "npm" | "registry";
-
 const previewTheme = ref<PreviewTheme>("dark");
-const codeMode = ref<CodeMode>("registry");
 const themeLabelId = `${useId()}-preview-theme`;
-const codeModeLabelId = `${useId()}-code-mode`;
 
 const registrySource = computed(() =>
   props.entry.source
     .replaceAll("@geektr.cloud/acrux-ui/ui/", "@/components/ui/")
-    .replaceAll(/@geektr\.cloud\/acrux-ui\/(base|display|fields|page|actions)/g, "@/components/acrux-ui/$1"),
+    .replaceAll(/@geektr\.cloud\/acrux-ui\/(base|display|fields|page|actions|auth)/g, "@/components/acrux-ui/$1"),
 );
 
-const installCommand = computed(() => {
-  if (codeMode.value === "npm") return "pnpm add @geektr.cloud/acrux-ui";
-  return props.descriptor.group === "primitives"
+const installCommand = computed(() =>
+  props.descriptor.group === "primitives"
     ? `pnpx shadcn-vue add ${props.descriptor.id}`
-    : `pnpx shadcn-vue add @acrux/${props.descriptor.group}`;
-});
-const source = computed(() => (codeMode.value === "npm" ? props.entry.source : registrySource.value));
+    : `pnpx shadcn-vue add @acrux/${props.descriptor.group}`,
+);
 </script>
 
 <template>
@@ -79,45 +73,9 @@ const source = computed(() => (codeMode.value === "npm" ? props.entry.source : r
 
   <section class="component-reference-section" aria-labelledby="reference-source">
     <h2 id="reference-source">代码</h2>
-    <div class="component-reference-code-controls">
-      <span :id="codeModeLabelId" class="component-reference-theme-label">分发</span>
-      <div role="group" :aria-labelledby="codeModeLabelId">
-        <Button
-          type="button"
-          size="xs"
-          :variant="codeMode === 'registry' ? 'default' : 'outline'"
-          :aria-pressed="codeMode === 'registry'"
-          @click="codeMode = 'registry'"
-        >
-          registry
-        </Button>
-        <Button
-          type="button"
-          size="xs"
-          :variant="codeMode === 'npm' ? 'default' : 'outline'"
-          :aria-pressed="codeMode === 'npm'"
-          @click="codeMode = 'npm'"
-        >
-          npm
-        </Button>
-      </div>
-    </div>
     <div class="component-reference-source">
-      <CodeBlock
-        :key="`${codeMode}-install`"
-        :label="`${codeMode} 安装`"
-        :value="installCommand"
-        language="bash"
-        copy
-      />
-      <CodeBlock
-        :key="`${codeMode}-source`"
-        :label="`${codeMode} 源码`"
-        :value="source"
-        language="vue"
-        max-height="24rem"
-        copy
-      />
+      <CodeBlock label="registry 安装" :value="installCommand" language="bash" copy />
+      <CodeBlock label="registry 源码" :value="registrySource" language="vue" max-height="24rem" copy />
     </div>
   </section>
 

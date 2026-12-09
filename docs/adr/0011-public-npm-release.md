@@ -1,6 +1,6 @@
 # 公开 npm 包使用 geektr.cloud scope 并保留 registry namespace
 
-**Status**: accepted
+**Status**: accepted; npm 发布范围由 [0015](0015-registry-only-ui.md) 修订
 
 **Amends**: [0002](0002-source-only-workspace-packages.md)、[0010](0010-acrux-ui-source-package-and-registry.md)
 
