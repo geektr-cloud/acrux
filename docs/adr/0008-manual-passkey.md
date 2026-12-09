@@ -15,7 +15,7 @@
 - **单凭据、手工配置**：整个 kitchen-sink 只注册一把 passkey，用于验证登录流程。注册成功后接口返回 `id` 与 `public_key`，由部署者人工写入 `PASSKEY_CREDENTIAL_ID` / `PASSKEY_PUBLIC_KEY` 两个 env 值（本地 `.dev.vars`，生产 Worker vars 或 secret）；二者齐备时 passkey 登录才启用，否则路由仍挂载但 `GET /status` 为 `false`、登录端点返回 503，注册仍可用于首次引导。配置变更必须重新部署并重启 Worker 才生效，进程启动时读取一次，不做热更新。
 - **参考应用接入**：kitchen-sink 在 `server/core/auth/passkey.ts` 装配路由并挂到 `/api/auth/passkey`，`rpName` 为 `Memos`，用户名取 `INITIAL_USER`；手动注册入口放在 `/auth` 认证验证页，不新增凭据管理路由或 CRUD。
 - **先登录再注册**：注册接口要求已有有效 session，且 registration challenge 绑定当前 session 的 identity（写进签名值），防止匿名注册或被替换。注册完成后不自动建立新 session，登录仍走独立的 authentication 流程。
-- **challenge 传递**：challenge 与 registration 绑定信息放进签名 cookie，用途前缀 `pk1.`，与 session（`s1.`）、OIDC transaction（`tx1.`）共用同一个 HMAC secret，靠前缀隔离；有效期 5 分钟。校验时删除浏览器侧 cookie，但不引入服务端 challenge 存储，因此不是服务端原子一次性：被捕获的 cookie 在 5 分钟有效期内仍有重放窗口。
+- **challenge 传递**：challenge 与 registration 绑定信息放进签名 cookie，用途前缀 `pk1.`，与 session（`s2.`）、OIDC transaction（`tx1.`）共用同一个 HMAC secret，靠前缀隔离；有效期 5 分钟。校验时删除浏览器侧 cookie，但不引入服务端 challenge 存储，因此不是服务端原子一次性：被捕获的 cookie 在 5 分钟有效期内仍有重放窗口。
 - **无存储依赖**：凭据不落 KV、D1 或 Durable Object，不引入新的 binding。唯一状态是两个 env 值与短期的签名 cookie。
 - **计数固定 0**：接受并忽略 `signCount`，注册时记录为 0，认证时不比较。没有克隆检测；签名验证、challenge 有效期与 origin / rpID 校验仍然生效。
 - **非 discoverable**：只做 `residentKey: discouraged` / 非 conditional 的显式流程，不做 passkey autofill、不做用户名无关登录，也不做多用户凭据管理。

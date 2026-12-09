@@ -349,7 +349,7 @@ session.clear(c);
 - signed cookie：`HttpOnly; Secure; SameSite=Lax; Path=/`。
 - 默认名以 `__Host-` 开头。
 - 不保存 access token / refresh token / ID token。
-- cookie 值内部带 `s1.` 版本/用途前缀；没有该前缀的 signed value 一律拒绝。旧版本 session 会失效，需要重新登录。
+- cookie 值内部带 `s2.` 版本/用途前缀；没有该前缀的 signed value 一律拒绝。旧版本 session 会失效，需要重新登录。
 - OIDC transaction 使用独立的 `tx1.` 前缀。Hono signed cookie 只签 value、不绑 cookie 名，因此两个方向都必须做用途隔离，防止把匿名 tx 改名成 session 绕过登录。
 
 `createRequireAuth(session, { allowRead: true })` 可用于 app 自己的权限层：`GET` / `HEAD` 未登录放行，写请求返回 401；通过后 identity 在 `c.get("authIdentity")`。`session.get` 本身也公开，便于 app 实现更细规则。
@@ -429,7 +429,7 @@ app.route(
 - `credential` / `store` 都缺省时注册仍可用，`GET /status` 为 `false`，登录端点返回 503。404 只保留给认证断言的 `credential.id` 不匹配。静态配置只有一把凭据；运行时 `store.add` 可追加动态凭据（见下节）。
 - 注册 `user.name` / `user.displayName` 非空；`attestationType: "none"`，`userVerification: "required"`，`residentKey: "discouraged"`（非 discoverable），已配置凭据会进入 `excludeCredentials`。
 - `expectedOrigin` 是 `publicOrigin`（未配置则为请求 origin）的完整 origin；RP ID 是它的 hostname，不含端口。生产配置 `publicOrigin`；本地经 Vite 代理时把 `publicOrigin` 设为浏览器地址 `http://localhost:5173`，否则会按内部请求 origin 校验而失败。
-- 挑战放在签名 `HttpOnly; Secure; SameSite=Lax; Path=/` cookie，默认名 `__Host-acrux_passkey`，值带 `pk1.` 用途前缀，绑定 mode、identity（仅注册）、origin、rpID 与 `iat`，5 分钟有效，读取后立即删除。`pk1.` 与 session `s1.`、OIDC `tx1.` 不能互换。
+- 挑战放在签名 `HttpOnly; Secure; SameSite=Lax; Path=/` cookie，默认名 `__Host-acrux_passkey`，值带 `pk1.` 用途前缀，绑定 mode、identity（仅注册）、origin、rpID 与 `iat`，5 分钟有效，读取后立即删除。`pk1.` 与 session `s2.`、OIDC `tx1.` 不能互换。
 - 启动时校验 `credential.id` 是非空、canonical、未填充 base64url 且长度模 4 不为 1；`publicKey` 还必须能由 `@simplewebauthn/server` helper 解码为合法 COSE 公钥，否则立即抛错。
 - `/register/verify` 与 `/login/verify` 只接受 `application/json`（允许 charset），其他 Content-Type 返回 415；两个 options 端点没有请求体，不要求 Content-Type。
 - 注册挑战绑定发起时的 opaque session identity；换 session 后校验失败。
@@ -823,7 +823,7 @@ Cloudflare 登录走 **Access for SaaS OIDC**，不是 dashboard self-managed OA
 
 - `secret` 必须是足够长的随机值；不要放进 SPA bundle。`createOidcRoutes` 拒绝空 secret。
 - session cookie 只存 opaque identity；OIDC transaction 只存 state / codeVerifier / nonce / next / provider / iat。
-- signed cookie value 做双向用途隔离：session 用 `s1.`，OIDC transaction 用 `tx1.`；改名重放会被拒绝。
+- signed cookie value 做双向用途隔离：session 用 `s2.`，OIDC transaction 用 `tx1.`；改名重放会被拒绝。
 - token 与 claims 不下发 SPA，也不写日志；`onSuccess` 只拿到规范化 identity。
 - 授权回调的 `error_description` 可能包含 IdP 文本，只能作为纯文本展示，不要当可信 HTML 或拼进 HTML 属性。
 - 授权码流程使用 S256 PKCE + state；OIDC 强制 nonce。

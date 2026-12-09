@@ -15,7 +15,7 @@
 - **协议层**：选 `openid-client` v6 作为 OIDC/OAuth 客户端，理由是官方支持 Workers、维护活跃、且是 OpenID Certified 实现；不采用已弃用的 Arctic，也不手写授权码、token 交换与 discovery。
 - **Provider 分类**：GitHub 是纯 OAuth2（无 OIDC discovery）；Google、Cloudflare 与 Custom 走 OIDC discovery。Cloudflare 走 Access SaaS OIDC：issuer 为 `https://<team>.cloudflareaccess.com/cdn-cgi/access/sso/oidc/<clientId>`，scope `openid email profile`，身份取 ID token 的 `sub` 与 `email`；不是自托管 Access 的 `Cf-Access-Jwt-Assertion`，也不是自管 OAuth client。
 - **身份模型**：identity 以 `provider + sub` 为键，同一自然人用不同 provider 登录得到不同 identity；不按 email 做隐式合并，合并需要显式绑定。
-- **登录态校验**：`state`、`nonce`、PKCE verifier 放进一次性的签名 cookie，回调时校验并立即失效，不依赖服务端 session 存储。session 与 OIDC transaction 共用同一个 HMAC secret，但 signed value 带独立用途前缀（session `s1.`、transaction `tx1.`），并在 `get` 时校验前缀，防止跨 cookie 改名把匿名事务提升为登录态。
+- **登录态校验**：`state`、`nonce`、PKCE verifier 放进一次性的签名 cookie，回调时校验并立即失效，不依赖服务端 session 存储。session 与 OIDC transaction 共用同一个 HMAC secret，但 signed value 带独立用途前缀（session `s2.`、transaction `tx1.`），并在 `get` 时校验前缀，防止跨 cookie 改名把匿名事务提升为登录态。
 - **回调 origin**：OIDC 的 `redirect_uri` 由 `PUBLIC_ORIGIN` 推导，必须显式配置。本地经 Vite 时 Worker 看到的请求 origin 可能丢弃 5173 端口，自动推导会得到 `http://localhost/...`，与 Access 登记的回调地址不符；本地用 `http://localhost:5173`，生产用 `https://memos.geektr.cloud`，不要依赖请求 origin。
 - **app 定制点**：包只负责登录流程与 identity，是否建立 session、允许哪些 identity 由 app 的 `onSuccess` 决定。kitchen-sink 的 allowlist 只放行 `geektheripper@gmail.com`。
 - **组件边界**：登录组件只负责展示与触发，不感知 app 的登录态与路由；需要额外内容时由 slots 注入，而不是往组件里塞业务分支。

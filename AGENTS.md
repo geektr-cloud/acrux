@@ -148,5 +148,5 @@ SQLite 注意：`ALTER TABLE ADD COLUMN ... NOT NULL DEFAULT '<literal>'` 可用
 - 旧的“登录后手动注册、复制 `PASSKEY_*` 到 env”流程保留，登录成功写 `passkey:<username>` session。没有凭据管理、多用户绑定、conditional UI 或自动登录；`counter` 固定 0。手动注册与 PGP 授权页面的组装保持 app-local，可复用认证 UI 由 `@acrux/auth` 分发。
 - 授权策略：`GET` / `HEAD` 匿名放行；其他方法必须 `session.get` 有效，否则 `HttpErr(401)`。前端隐藏写入口只是交互，不是安全边界。
 - Cloudflare 登录走 Access SaaS OIDC：`CLOUDFLARE_ACCESS_TEAM_DOMAIN` + `CLOUDFLARE_ACCESS_CLIENT_ID` / `CLOUDFLARE_ACCESS_CLIENT_SECRET` 三项齐备才注册；scope 为 `openid email profile`，身份取 ID token 的 `sub` 与 `email`，不走自托管 Access 的 `Cf-Access-Jwt-Assertion`。
-- session 只写 opaque identity（`userpass:<username>`、`cloudflare:<subject>`、`passkey:<username>`）；OIDC 只允许写死的 `geektheripper@gmail.com`（小写归一），其他身份跳 `/login?error=forbidden` 且不写 session。session、OIDC transaction 与 Passkey challenge 共用 secret，靠 signed value 的 `s1.` / `tx1.` / `pk1.` 用途前缀隔离，不能改名复用或假设使用不同 secret。
+- session 只写 opaque identity（`userpass:<username>`、`cloudflare:<subject>`、`passkey:<username>`）；OIDC 只允许写死的 `geektheripper@gmail.com`（小写归一），其他身份跳 `/login?error=forbidden` 且不写 session。session、OIDC transaction 与 Passkey challenge 共用 secret，靠 signed value 的 `s2.` / `tx1.` / `pk1.` 用途前缀隔离，不能改名复用或假设使用不同 secret。
 - 认证配置文件在 `apps/kitchen-sink/server/core/auth/`，中间件在 `server/middlewares/auth.ts`。不要把 secret 传到前端或写进日志。

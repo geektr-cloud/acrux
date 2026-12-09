@@ -74,7 +74,7 @@ pnpm dev
 
 - 初始账号由 `INITIAL_USER`（默认 `root`）与必需的 `INITIAL_PASSWORD` 决定，没有注册流程，也不落库。
 - `INITIAL_PASSWORD` 同时是 session 与 OIDC 事务 cookie 的 HMAC 密钥，不能再缺失或用其他 secret 代替。
-- session 与 OIDC 事务共用同一 secret（`INITIAL_PASSWORD`），但 signed value 带独立用途前缀（session `s1.`、OIDC 事务 `tx1.`），读取时校验前缀，防止跨 cookie 改名重放；不要据此认为它们使用不同 secret。
+- session 与 OIDC 事务共用同一 secret（`INITIAL_PASSWORD`），但 signed value 带独立用途前缀（session `s2.`、OIDC 事务 `tx1.`），读取时校验前缀，防止跨 cookie 改名重放；不要据此认为它们使用不同 secret。
 - Passkey 挑战 cookie 也共用同一 secret，前缀为 `pk1.`。
 - cookie 只保存 opaque identity（`userpass:<username>`、`cloudflare:<subject>` 或 `passkey:<username>`），不保存 token 或 claims。
 
