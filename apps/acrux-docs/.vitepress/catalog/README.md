@@ -60,3 +60,5 @@ pnpm --filter acrux-docs test:e2e
 ```bash
 pnpm --filter acrux-docs test:e2e:update
 ```
+
+提交到 main 的基线统一通过 `Update E2E snapshots` workflow 在 CI Ubuntu/Chromium 中生成；下载 `chromium-linux-snapshots` artifact 并审查差异后再提交。本地更新只用于临时核对，避免不同主机的字体与渲染差异污染基线。

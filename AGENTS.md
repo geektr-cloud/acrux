@@ -17,7 +17,7 @@
 - `apps/kitchen-sink/worker-configuration.d.ts` ← `pnpm cf-typegen`
 - `apps/kitchen-sink/drizzle/**/migration.sql` ← `pnpm drizzle-kit generate`
 - `apps/acrux-docs/public/r/**` ← `pnpm --filter @geektr.cloud/acrux-ui registry:build`
-- `apps/acrux-docs/tests/e2e/**-snapshots/**` ← `pnpm --filter acrux-docs test:e2e:update`（审查差异后作为视觉基线提交）
+- `apps/acrux-docs/tests/e2e/**-snapshots/**` ← `pnpm --filter acrux-docs test:e2e:update`（审查差异后作为视觉基线提交；提交到 main 的基线统一通过 `Update E2E snapshots` workflow 在 CI Ubuntu/Chromium 中生成并下载 artifact，避免本地渲染环境差异）
 
 `@geektr.cloud/acrux-core`、`@geektr.cloud/acrux-server` 与 `@geektr.cloud/acrux-ui` 是 source-only 包（`exports` 指向 `src/`）。不要给它们加构建步骤或 `dist` 入口。
 
