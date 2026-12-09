@@ -11,7 +11,7 @@ const props = defineProps<{ descriptor: ComponentDescriptor; entry: ReferenceEnt
 type CodeMode = "npm" | "registry";
 
 const previewTheme = ref<PreviewTheme>("dark");
-const codeMode = ref<CodeMode>("npm");
+const codeMode = ref<CodeMode>("registry");
 const themeLabelId = `${useId()}-preview-theme`;
 const codeModeLabelId = `${useId()}-code-mode`;
 
@@ -85,20 +85,20 @@ const source = computed(() => (codeMode.value === "npm" ? props.entry.source : r
         <Button
           type="button"
           size="xs"
-          :variant="codeMode === 'npm' ? 'default' : 'outline'"
-          :aria-pressed="codeMode === 'npm'"
-          @click="codeMode = 'npm'"
-        >
-          npm
-        </Button>
-        <Button
-          type="button"
-          size="xs"
           :variant="codeMode === 'registry' ? 'default' : 'outline'"
           :aria-pressed="codeMode === 'registry'"
           @click="codeMode = 'registry'"
         >
           registry
+        </Button>
+        <Button
+          type="button"
+          size="xs"
+          :variant="codeMode === 'npm' ? 'default' : 'outline'"
+          :aria-pressed="codeMode === 'npm'"
+          @click="codeMode = 'npm'"
+        >
+          npm
         </Button>
       </div>
     </div>

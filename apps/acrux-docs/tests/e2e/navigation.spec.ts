@@ -125,25 +125,13 @@ test("参考页工具栏视觉 @visual", async ({ page }) => {
   await expect(toolbar).toHaveScreenshot("reference-preview-toolbar.png", { animations: "disabled" });
 });
 
-test("参考页代码切换联动安装命令并默认展开", async ({ page }) => {
+test("参考页默认左置 registry，代码切换联动安装命令并默认展开", async ({ page }) => {
   await page.goto("/components/base/icon");
   const source = page.locator("section[aria-labelledby=reference-source]");
   const npm = source.getByRole("button", { name: "npm", exact: true });
   const registry = source.getByRole("button", { name: "registry", exact: true });
 
-  await expect(npm).toHaveAttribute("aria-pressed", "true");
-  await expect(source.locator("[data-slot=code-block]").filter({ hasText: "npm 安装" })).toContainText(
-    "pnpm add @geektr.cloud/acrux-ui",
-  );
-  const npmSource = source.locator("[data-slot=code-block]").filter({ hasText: "npm 源码" });
-  await expect(npmSource.getByRole("button", { name: "收起 npm 源码", exact: true })).toHaveAttribute(
-    "aria-expanded",
-    "true",
-  );
-  await expect(npmSource.locator("pre")).toBeVisible();
-  await expect(npmSource.locator('code span[style*="--shiki-light"]').first()).toBeAttached();
-
-  await registry.click();
+  await expect(source.locator(".component-reference-code-controls button")).toHaveText(["registry", "npm"]);
   await expect(registry).toHaveAttribute("aria-pressed", "true");
   await expect(npm).toHaveAttribute("aria-pressed", "false");
   await expect(source.locator("[data-slot=code-block]").filter({ hasText: "registry 安装" })).toContainText(
@@ -156,14 +144,48 @@ test("参考页代码切换联动安装命令并默认展开", async ({ page }) 
   );
   await expect(registrySource.locator("pre")).toContainText("@/components/acrux-ui/base");
   await expect(registrySource.locator('code span[style*="--shiki-light"]').first()).toBeAttached();
+
+  await npm.click();
+  await expect(npm).toHaveAttribute("aria-pressed", "true");
+  await expect(registry).toHaveAttribute("aria-pressed", "false");
+  await expect(source.locator("[data-slot=code-block]").filter({ hasText: "npm 安装" })).toContainText(
+    "pnpm add @geektr.cloud/acrux-ui",
+  );
+  const npmSource = source.locator("[data-slot=code-block]").filter({ hasText: "npm 源码" });
+  await expect(npmSource.getByRole("button", { name: "收起 npm 源码", exact: true })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await expect(npmSource.locator("pre")).toBeVisible();
+  await expect(npmSource.locator('code span[style*="--shiki-light"]').first()).toBeAttached();
   await expect(source.getByRole("button", { name: /下载/ })).toHaveCount(0);
 
   await page.goto("/components/primitives/select");
   await expect(page.locator("#params-title")).toHaveText("Select");
   await expect(page.locator(".component-reference-key code")).toHaveText("fields/select");
   const primitiveSource = page.locator("section[aria-labelledby=reference-source]");
-  await primitiveSource.getByRole("button", { name: "registry", exact: true }).click();
+  await expect(primitiveSource.getByRole("button", { name: "registry", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await expect(primitiveSource.locator("[data-slot=code-block]").filter({ hasText: "registry 安装" })).toContainText(
     "pnpx shadcn-vue add select",
   );
+});
+
+test("组件页与普通文档保留锚点、行内代码间距和正文排版", async ({ page }) => {
+  await page.goto("/components/base/download-btn");
+  await expect(page.locator("#params-title .header-anchor")).toHaveCSS("margin-left", /^-\d/);
+  const referenceKey = page.locator(".component-reference-key code");
+  await expect(referenceKey).toHaveCSS("padding-left", "6px");
+  await expect(referenceKey).toHaveCSS("padding-right", "6px");
+
+  await page.goto("/guide/");
+  await expect(page.locator(".vp-doc h1")).toHaveCSS("font-size", "32px");
+  const firstParagraph = page.locator(".vp-doc p").first();
+  await expect(firstParagraph).toHaveCSS("margin-top", "16px");
+  await expect(firstParagraph).toHaveCSS("margin-bottom", "16px");
+  const inlineCode = page.locator(".vp-doc :not(pre) > code").first();
+  await expect(inlineCode).toHaveCSS("padding-left", "6px");
+  await expect(inlineCode).toHaveCSS("padding-right", "6px");
 });

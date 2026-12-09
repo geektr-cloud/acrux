@@ -1,4 +1,4 @@
-@layer vitepress, theme, base, components, utilities;
+@layer theme, base, vitepress, components, utilities;
 
 @import "tailwindcss";
 @import "tw-animate-css";
