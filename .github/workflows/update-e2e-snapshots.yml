@@ -1,0 +1,32 @@
+name: Update E2E snapshots
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter acrux-docs build
+      - run: pnpm --filter acrux-docs exec playwright install --with-deps chromium
+      - run: pnpm --filter acrux-docs test:e2e:update --project=chromium
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: chromium-linux-snapshots
+          path: apps/acrux-docs/tests/e2e/**-snapshots/**/*.png
+          if-no-files-found: error
+          retention-days: 7
