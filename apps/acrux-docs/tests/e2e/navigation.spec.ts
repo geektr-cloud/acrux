@@ -105,6 +105,7 @@ test("参考页使用紧凑工具栏、稳定锚点和收紧的源码间距", as
   await expect(page.getByText("下表列出本页组件", { exact: false })).toHaveCount(0);
   await expect(page.getByText("以下代码直接读取本页", { exact: false })).toHaveCount(0);
   const link = page.getByRole("link", { name: "带背景框单选", exact: true });
+  await expect(page.locator(".component-reference-scenario-nav li + li").first()).toHaveCSS("margin-top", "0px");
   await expect(link).toHaveCSS("font-size", "12px");
   await expect(link).toHaveCSS("height", "24px");
   await expect(page.getByRole("button", { name: "Dark", exact: true })).toHaveCSS("height", "24px");
@@ -125,7 +126,7 @@ test("参考页工具栏视觉 @visual", async ({ page }) => {
   await expect(toolbar).toHaveScreenshot("reference-preview-toolbar.png", { animations: "disabled" });
 });
 
-test("参考页默认左置 registry，代码切换联动安装命令并默认展开", async ({ page }) => {
+test("参考页默认左置 registry，代码切换联动安装命令且源码始终展开", async ({ page }) => {
   await page.goto("/components/base/icon");
   const source = page.locator("section[aria-labelledby=reference-source]");
   const npm = source.getByRole("button", { name: "npm", exact: true });
@@ -138,10 +139,9 @@ test("参考页默认左置 registry，代码切换联动安装命令并默认�
     "pnpx shadcn-vue add @acrux/base",
   );
   const registrySource = source.locator("[data-slot=code-block]").filter({ hasText: "registry 源码" });
-  await expect(registrySource.getByRole("button", { name: "收起 registry 源码", exact: true })).toHaveAttribute(
-    "aria-expanded",
-    "true",
-  );
+  await expect(registrySource.locator("[data-slot=code-block-toggle]")).toHaveCount(0);
+  await expect(registrySource.locator("pre")).toBeVisible();
+  await expect(registrySource.locator("pre")).toHaveCSS("max-height", "384px");
   await expect(registrySource.locator("pre")).toContainText("@/components/acrux-ui/base");
   await expect(registrySource.locator('code span[style*="--shiki-light"]').first()).toBeAttached();
 
@@ -152,11 +152,9 @@ test("参考页默认左置 registry，代码切换联动安装命令并默认�
     "pnpm add @geektr.cloud/acrux-ui",
   );
   const npmSource = source.locator("[data-slot=code-block]").filter({ hasText: "npm 源码" });
-  await expect(npmSource.getByRole("button", { name: "收起 npm 源码", exact: true })).toHaveAttribute(
-    "aria-expanded",
-    "true",
-  );
+  await expect(npmSource.locator("[data-slot=code-block-toggle]")).toHaveCount(0);
   await expect(npmSource.locator("pre")).toBeVisible();
+  await expect(npmSource.locator("pre")).toHaveCSS("max-height", "384px");
   await expect(npmSource.locator('code span[style*="--shiki-light"]').first()).toBeAttached();
   await expect(source.getByRole("button", { name: /下载/ })).toHaveCount(0);
 
@@ -177,6 +175,9 @@ test("组件页与普通文档保留锚点、行内代码间距和正文排版",
   await page.goto("/components/base/download-btn");
   await expect(page.locator("#params-title .header-anchor")).toHaveCSS("margin-left", /^-\d/);
   const referenceKey = page.locator(".component-reference-key code");
+  await expect(referenceKey).toHaveCSS("height", "28px");
+  await expect(referenceKey).toHaveCSS("padding-top", "0px");
+  await expect(referenceKey).toHaveCSS("padding-bottom", "0px");
   await expect(referenceKey).toHaveCSS("padding-left", "6px");
   await expect(referenceKey).toHaveCSS("padding-right", "6px");
 

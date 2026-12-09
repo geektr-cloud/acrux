@@ -115,8 +115,7 @@ const source = computed(() => (codeMode.value === "npm" ? props.entry.source : r
         :label="`${codeMode} 源码`"
         :value="source"
         language="vue"
-        collapsible
-        default-expanded
+        max-height="24rem"
         copy
       />
     </div>

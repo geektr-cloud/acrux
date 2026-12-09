@@ -168,6 +168,10 @@
   font-size: 0.8125rem;
 }
 
+.component-reference-key code {
+  padding: 0 6px;
+}
+
 .component-reference-source {
   display: grid;
   gap: 8px;
@@ -247,6 +251,10 @@
   gap: 4px;
   padding: 0;
   list-style: none;
+}
+
+.component-reference-scenario-nav li + li {
+  margin-top: 0;
 }
 
 .component-reference-scenario-link {
